@@ -669,6 +669,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T003_RepoInventoryDescription.md
 - [x] S019.T004 — design-flow P0: description, near-miss evals, ADR-0066 text, loop handover, Claude Code manager
   .ai/tasks/S019.T004_DesignFlowP0.md
+- [x] S019.T005 — design-flow P1: brief schema and home, testable criteria, reader test, decompose into .ai/
+  .ai/tasks/S019.T005_DesignFlowP1.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

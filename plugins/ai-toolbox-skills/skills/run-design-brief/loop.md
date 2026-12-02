@@ -32,9 +32,11 @@ accepted design for it does. Start here when the work is large enough that
 implementing the wrong thing would be expensive.
 
 **Not for:** a change whose shape is already settled — go straight to
-`loops/project-build/`. Not for re-opening an already-accepted brief
-either: that is a new run of this loop against the existing brief as input,
-not an in-place edit (`ADR-0019` clause 1.4).
+`loops/project-build/`. Not for editing an already-accepted brief either:
+re-opening a design is a **new brief** whose frontmatter has `supersedes:`
+naming the accepted one, written by a new run of this loop with the old brief
+as input (`ADR-0019` clause 1.4, `ADR-0069`). The locked brief is never
+edited.
 
 **Requires a human in the session.** Step 1 and step 6 both need answers
 only the human can give. This loop cannot be run unattended, and the
@@ -62,8 +64,9 @@ Steps 1 and 7 run once. Steps 2–6 are **the cycle**, and one pass through
 2→6 is **one iteration** for the purposes of the cap below.
 
 1. **Clarify (manager, once).** Establish what the human actually wants:
-   the problem, the constraints, what is explicitly out of scope, and how
-   success would be recognised. Ask about what is genuinely ambiguous;
+   the problem, the constraints, what is explicitly out of scope, and the
+   acceptance criteria, each with a priority and how it is measured. Ask
+   about what is genuinely ambiguous;
    assume what is merely unstated and **record the assumption as an
    assumption**.
    Expected: a written problem statement and a constraint list the human
@@ -86,28 +89,49 @@ Steps 1 and 7 run once. Steps 2–6 are **the cycle**, and one pass through
    and write the brief. Record what was rejected **and why** — a brief that
    records only the winner invites the discarded options to be re-proposed
    later.
-   Expected: a brief at the path agreed in step 1, containing what
-   `skills/design-flow/` requires, with the rejected alternatives named.
+   Expected: a brief at `docs/design/<slug>-brief.md` (`ADR-0069`), containing what
+   `skills/design-flow/` requires, with the rejected alternatives named and
+   the acceptance criteria written as the `AC-n` table of project-workflow's
+   `design` schema (priority and measurement on each row).
 
-5. **Verify the brief against the constraints (manager).** Re-read step 1's
-   constraint list and check the brief satisfies each one, naming any it
-   knowingly violates.
+5. **Verify the brief (manager, then a fresh `critic`).** Two parts, in order:
+
+   (a) **Against the constraints (manager).** Re-read step 1's constraint
+   list and check the brief satisfies each one, naming any it knowingly
+   violates.
    Expected: a constraint-by-constraint pass, or an explicit, justified
    exception. This step exists because the brief is written from the
    critique, and the critique is about candidates rather than about the
-   original constraints — so drift enters here and nowhere else.
+   original constraints — so drift enters here and nowhere else. The
+   manager writes this pass into the brief's `## Verification against the
+   constraints (step 5)` section.
+
+   (b) **The reader test (a fresh `critic` call).** A new `critic` call,
+   never the one that critiqued the candidates, reads only the brief as
+   `loops/project-build/`'s planner would and lists every question it would
+   have to ask before planning. The manager turns each question into a brief
+   edit (then re-checks (a) for the edited parts) or a named entry under Open
+   questions. Method: `skills/design-flow/references/reader-test.md`.
+   Expected: every reader question answered in the brief or named under Open
+   questions. One reader test per iteration; it is a filter, never acceptance
+   (`ADR-0019` clause 1.3).
 
 6. **Present for acceptance (manager).** Give the human the brief, the
-   rejected alternatives with reasons, the assumptions from step 1, and any
-   constraint exception from step 5.
+   rejected alternatives with reasons, the assumptions from step 1, any
+   constraint exception from step 5(a), and the reader's questions from step
+   5(b) with what was done with each.
    Expected: one of three answers — **accepted**, **changes requested**
    (return to step 2 with the feedback as a new constraint), or
    **rejected** (exit; see below). Silence, approval of a summary, or the
-   critic finding nothing are **not** acceptance.
+   critic finding nothing are **not** acceptance. The manager records what
+   the human decided, with the date, under `## Decided at step 6`.
 
 7. **Lock (manager, then `git-ops`, once).** On acceptance only:
    - The manager sets `status: accepted`, `accepted_by:` (who accepted it)
-     and `accepted_on:` (the date) in the brief's frontmatter.
+     and `accepted_on:` (the date) in the brief's frontmatter, only after
+     both `## Verification against the constraints (step 5)` and
+     `## Decided at step 6` are filled; otherwise the pre-commit gate rejects
+     the lock commit.
    - The manager then delegates the commit to **`git-ops`**, telling it what
      changed and why. The brief is committed on its own, with a subject line
      naming what was accepted.
@@ -133,6 +157,9 @@ Steps 1 and 7 run once. Steps 2–6 are **the cycle**, and one pass through
   acceptance, step 7's frontmatter and commit are both in place, and the
   working tree is clean. `loops/project-build/` may now read the brief.
   **It reads and does not edit** (`ADR-0019` clause 1.4).
+  Next: project-workflow's decompose step
+  (`skills/project-workflow/references/decompose.md`) turns the brief into
+  ADRs and task briefs; this loop writes nothing in `.ai/`.
 
 - **Cap reached — 3 iterations without acceptance: stop and escalate.**
   One iteration is one pass through steps 2–6. After the third pass

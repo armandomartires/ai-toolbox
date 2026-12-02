@@ -9,6 +9,7 @@ rendered body is identical at every level. Standard library only.
 Owner: skills/project-workflow/scripts/artifact_lib.py. project-migration
 holds a byte-identical copy written by scripts/sync-artifact-engine.sh (B-036).
 """
+import datetime
 import os
 import re
 import sys
@@ -22,6 +23,9 @@ PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 LEFTOVER = re.compile(r"<!--\s*FILL:")
 # A marker inside an inline code span is being shown, not left behind.
 SHOWN = re.compile(r"`[^`]*<!--\s*FILL:[^`]*`")
+# The states a lockable artifact (a design brief) may be in: empty or accepted.
+LOCK_STATES = ("", "accepted")
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def die(msg):
@@ -40,6 +44,18 @@ def trim(lines):
 
 
 def parse_schema(path):
+    """(frontmatter, preamble, sections): the shape every checker reads."""
+    fm, _front, preamble, sections = parse_schema_full(path)
+    return fm, preamble, sections
+
+
+def lock_names(fm):
+    """The schema's lock field names (state, who accepted, when), or []."""
+    return [k.strip() for k in fm.get("lock_fields", "").split(",") if k.strip()]
+
+
+def parse_schema_full(path):
+    """parse_schema plus the `!frontmatter` pseudo-section (or None)."""
     try:
         with open(path, encoding="utf-8") as fh:
             lines = fh.read().split("\n")
@@ -67,7 +83,7 @@ def parse_schema(path):
         return {"heading": heading, "phase": "before", "required": True,
                 "guidance": {}, "body": []}
 
-    preamble, sections, cur, sink = None, [], None, None
+    preamble, front, sections, cur, sink = None, None, [], None, None
     for raw in lines[end + 1:]:
         if HEADING.match(raw):
             cur = new_section(raw.rstrip())
@@ -88,6 +104,15 @@ def parse_schema(path):
                     preamble = new_section(None)
                 cur = preamble
                 sink = cur["body"]
+            elif name == "frontmatter":
+                # A pseudo-section rendered as a `---` YAML block before the
+                # H1, for an artifact carrying fields a gate reads (a design
+                # brief's lock). Body only: guidance would land inside the
+                # YAML block.
+                if front is None:
+                    front = new_section(None)
+                cur = front
+                sink = cur["body"]
             elif name == "body":
                 if cur is None:
                     die("%s: !body before any heading" % path)
@@ -95,6 +120,9 @@ def parse_schema(path):
             elif name in LEVELS:
                 if cur is None:
                     die("%s: !%s before any heading" % (path, name))
+                if cur is front:
+                    die("%s: !%s under !frontmatter; the block takes !body only"
+                        % (path, name))
                 cur["guidance"][name] = []
                 sink = cur["guidance"][name]
             elif name == "phase":
@@ -118,7 +146,10 @@ def parse_schema(path):
         if not sec["guidance"].get("standard"):
             die("%s: section %r has no !standard guidance; every other level "
                 "falls back to it" % (path, sec["heading"]))
-    return fm, preamble, sections
+    if "lock_fields" in fm and len(lock_names(fm)) != 3:
+        die("%s: lock_fields names three fields: state, who accepted, when"
+            % path)
+    return fm, front, preamble, sections
 
 
 ADR_FILE = re.compile(r"^(?:ADR-)?(\d{4})-")
@@ -183,13 +214,16 @@ def as_comment(lines):
 
 
 def render(schema_path, level, template_mode):
-    fm, preamble, sections = parse_schema(schema_path)
+    fm, front, preamble, sections = parse_schema_full(schema_path)
     subs = substitutions(fm, template_mode)
     sub = lambda t: apply_subs(t, subs)
 
+    out = []
+    if front is not None and trim(front["body"]):
+        out += ["---"] + [sub(l) for l in trim(front["body"])] + ["---", ""]
     # title_prefix is "# " for an artifact that owns its file, and "### " for
     # an entry generated into a shared list such as 35.AD_HOC_TASKS.md.
-    out = [sub(fm.get("title_prefix", "# ") + fm.get("title_pattern", "{id}")), ""]
+    out += [sub(fm.get("title_prefix", "# ") + fm.get("title_pattern", "{id}")), ""]
     for sec in ([preamble] if preamble else []) + sections:
         if sec["heading"]:
             out += [sec["heading"], ""]
@@ -202,16 +236,78 @@ def render(schema_path, level, template_mode):
     return "\n".join(trim(out))
 
 
+def frontmatter_end(lines):
+    """1-based line of the `---` closing a leading frontmatter block, else 0.
+    Its lines are fields and YAML comments, never headings."""
+    if lines and lines[0].lstrip("﻿").strip() == "---":
+        for n in range(1, len(lines)):
+            if lines[n].strip() == "---":
+                return n + 1
+    return 0
+
+
+def read_frontmatter(lines):
+    """({key: value}, [problems]) of an artifact's leading block, or (None, [])
+    when it has none. Scalars only; a ` #` starts a comment."""
+    end = frontmatter_end(lines)
+    if not end:
+        return None, []
+    meta, bad = {}, []
+    for raw in lines[1:end - 1]:
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            continue
+        if ":" not in s:
+            bad.append("frontmatter line is not 'key: value': %r" % s[:50])
+            continue
+        k, v = s.split(":", 1)
+        v = re.sub(r"(^|\s)#.*$", "", v).strip().strip('"').strip("'")
+        meta[k.strip()] = v
+    return meta, bad
+
+
+def lock_problems(meta, names):
+    """What is wrong with a lockable artifact's three fields (state, who, when).
+    The commit is the lock, but an accepted brief with nobody's name on it, or
+    a draft carrying one, is a record that cannot be trusted."""
+    state, who, when = names
+    missing = ["frontmatter lacks the lock field '%s'" % k
+               for k in names if k not in meta]
+    if missing:
+        return missing
+    out = []
+    if meta[state] not in LOCK_STATES:
+        out.append("%s must be empty or 'accepted', not '%s'"
+                   % (state, meta[state]))
+    elif meta[state] == "accepted":
+        if not meta[who]:
+            out.append("%s is accepted but %s is empty" % (state, who))
+        try:
+            if not ISO_DATE.match(meta[when]):
+                raise ValueError
+            datetime.date.fromisoformat(meta[when])
+        except ValueError:
+            out.append("%s is accepted but %s is not a YYYY-MM-DD date: '%s'"
+                       % (state, when, meta[when]))
+    elif meta[who] or meta[when]:
+        out.append("%s is empty but %s or %s is filled; they are written on "
+                   "acceptance only" % (state, who, when))
+    return out
+
+
 def headings_of(path):
     """Headings in a finished artifact, skipping fenced code blocks -- task
-    files routinely contain ``` blocks whose lines start with #."""
+    files routinely contain ``` blocks whose lines start with # -- and a
+    leading frontmatter block."""
     try:
         with open(path, encoding="utf-8") as fh:
             lines = fh.read().split("\n")
     except OSError as exc:
         die("cannot read artifact %s: %s" % (path, exc))
-    found, fenced = [], False
+    found, fenced, skip = [], False, frontmatter_end(lines)
     for n, line in enumerate(lines, 1):
+        if n <= skip:
+            continue
         if FENCE.match(line):
             fenced = not fenced
             continue
@@ -246,6 +342,19 @@ def check(artifact_path, schema_path):
     superseded = [s.strip() for s in fm.get("superseded", "").split(",") if s.strip()]
     allow_extra = fm.get("allow_extra", "true") == "true"
     problems = []
+
+    # A schema with lock_fields owns a lockable artifact (a design brief): its
+    # frontmatter is required and its lock fields checked, and "complete"
+    # means accepted rather than a status line reading done.
+    lock, accepted = lock_names(fm), False
+    if lock:
+        meta, bad = read_frontmatter(lines)
+        if meta is None:
+            problems.append("frontmatter required: the artifact must begin with "
+                            "a '---' block holding %s" % ", ".join(lock))
+        else:
+            problems += bad + lock_problems(meta, lock)
+            accepted = meta.get(lock[0], "") == "accepted"
 
     for sec in sections:
         if sec["required"] and sec["heading"] not in present:
@@ -282,7 +391,11 @@ def check(artifact_path, schema_path):
                             % (used, budget))
 
     blob = "\n".join(lines).lower()
-    if re.search(r"status.{0,40}\b(completed|done)\b", blob):
+    if lock:
+        complete = accepted
+    else:
+        complete = re.search(r"status.{0,40}\b(completed|done)\b", blob)
+    if complete:
         for sec in sections:
             if sec["phase"] != "after" or not sec["required"]:
                 continue
@@ -293,6 +406,18 @@ def check(artifact_path, schema_path):
                     "written after the work, so an empty one means the claim "
                     "is unverified" % sec["heading"])
     return problems
+
+
+def with_banner(banner, rendered):
+    """The generated-file banner on top, or after the closing `---` when the
+    output opens with frontmatter: a block that is not on line 1 is not
+    frontmatter to a reader."""
+    lines = rendered.split("\n")
+    end = frontmatter_end(lines)
+    if not end:
+        return banner + "\n\n" + rendered
+    return "\n".join(lines[:end]) + "\n\n" + banner + "\n\n" \
+        + "\n".join(lines[end:]).lstrip("\n")
 
 
 def sync():
@@ -317,8 +442,8 @@ def sync():
         if not pair or ":" not in pair:
             continue
         schema, dest = pair.split(":", 1)
-        text = banner.replace("{schema}", schema) + "\n\n" \
-            + render(schema, "standard", True) + "\n"
+        text = with_banner(banner.replace("{schema}", schema),
+                           render(schema, "standard", True)) + "\n"
         dest_path = os.path.join(out_root, dest)
         if check_only:
             try:
@@ -410,7 +535,16 @@ def main():
         if os.environ.get("FILENAME_ONLY") == "1":
             fm, _, _ = parse_schema(schema)
             subs = substitutions(fm, os.environ.get("TEMPLATE") == "1")
-            print(apply_subs(fm.get("filename_pattern", "{id}.md"), subs))
+            name = apply_subs(fm.get("filename_pattern", "{id}.md"), subs)
+            # The pattern is relative to .ai/, except for a schema saying
+            # `filename_root: repo` (a design brief: docs/design/...). With
+            # ROOT set the full path under that repository root is printed.
+            root = os.environ.get("ROOT", "")
+            if root:
+                base = root if fm.get("filename_root") == "repo" \
+                    else os.path.join(root, ".ai")
+                name = os.path.join(base, name).replace(os.sep, "/")
+            print(name)
             return
         print(render(schema, os.environ.get("GUIDANCE", "standard"),
                      os.environ.get("TEMPLATE") == "1"))

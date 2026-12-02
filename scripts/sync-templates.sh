@@ -14,7 +14,10 @@
 # docs/registry.md and scripts/sync-decision-standard.sh already use.
 #
 # 10.CURRENT_STATE.md, 40.RISK_REGISTER.md and a session record are
-# generated too (S017.T003): each is one instance of a schema.
+# generated too (S017.T003): each is one instance of a schema. So is
+# design-flow's brief template (ADR-0069): its shape is project-workflow's
+# schemas/design.md. It opens with frontmatter, so its banner follows the
+# closing `---` rather than sitting on line 1.
 #
 # NOT regenerated: 20.PLAN.md, 30.ROADMAP.md and 35.AD_HOC_TASKS.md. Those are
 # indexes holding many entries, not instances of one artifact. The ad-hoc
@@ -44,6 +47,7 @@ skills/project-workflow/schemas/current-state.md:skills/project-workflow/templat
 skills/project-workflow/schemas/risk-register.md:skills/project-workflow/templates/40.RISK_REGISTER.md
 skills/project-workflow/schemas/session.md:skills/project-workflow/templates/sessions/0000_TEMPLATE.md
 skills/project-workflow/schemas/review.md:skills/project-workflow/templates/reviews/0000_TEMPLATE.md
+skills/project-workflow/schemas/design.md:skills/design-flow/templates/brief.md
 skills/project-migration/schemas/plan.md:skills/project-migration/templates/PLAN.md
 "
 

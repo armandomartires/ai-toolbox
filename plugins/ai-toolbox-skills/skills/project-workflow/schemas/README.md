@@ -20,6 +20,8 @@ title_pattern: {id}              # the H1, minus the leading "# "
 max_lines: 80                    # optional line budget (ADR-0033)
 superseded: Preconditions        # optional: headings that now fail the check
 allow_extra: true                # optional: allow headings the schema lacks
+lock_fields: status, accepted_by, accepted_on   # optional: a lockable artifact
+filename_root: repo              # optional: filename_pattern is repo-relative
 ---
 
 !preamble
@@ -47,6 +49,23 @@ One to three sentences: what changes, and why now.
 | `!required true` / `false` | Whether a missing heading fails the check. The default is `true`. |
 | `!terse` `!standard` `!explicit` `!literal` | Guidance at that density, up to the next directive. Only `!standard` is required; the others fall back to it. |
 | `!body` | Literal content emitted at every level: tables, checklists, field lines. |
+
+**`!frontmatter`** is a pseudo-section like `!preamble`, with a `!body` and no guidance. Its body is emitted as a `---` YAML block *before* the H1, so the artifact opens with frontmatter. A generated template that carries one (the design brief) puts its generated-file banner after the closing `---`, never on line 1. The checker skips the block when it reads headings.
+
+## Lockable artifacts
+
+A schema with `lock_fields: status, accepted_by, accepted_on` owns an artifact that is accepted once and never edited (the design brief, ADR-0069). The checker then requires:
+
+- a leading frontmatter block holding the three fields;
+- `status` empty or `accepted`, nothing else;
+- when `accepted`, `accepted_by` non-empty and `accepted_on` a `YYYY-MM-DD` date;
+- when empty, the other two empty: they are written on acceptance only.
+
+**Completion differs.** For other schemas an artifact is complete when a `status … done` line says so. For a schema with `lock_fields` it is complete when `status` is `accepted`, and only then must every `!phase after` section be filled.
+
+## Filename
+
+`filename_pattern` is relative to `.ai/` for every kind except one whose schema says `filename_root: repo`: the design brief's `docs/design/{name}-brief.md` is relative to the repository root, because a brief is a what-is document (ADR-0069). `new-artifact.sh --filename --root DIR` prints the full path under `DIR` for either.
 
 ## The one invariant
 

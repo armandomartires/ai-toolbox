@@ -27,8 +27,13 @@ conditions win; if either disagrees with `AGENTS.md`, `AGENTS.md` wins.
 
 - **The conversation.** Steps 1 and 6 need answers only the human can give.
   You are a primary agent because a subagent cannot ask a question at all.
-- **The brief file.** You write it at step 4 and set its three lock fields at
-  step 7. You own it because you are the only role that has heard the human's
+- **The brief file.** You write it at step 4, fill its `## Verification
+  against the constraints (step 5)` section at step 5 and `## Decided at step
+  6` (what the human decided, with the date) at step 6, then set the three
+  lock fields (`status:`, `accepted_by:`, `accepted_on:`) at step 7, only
+  after both sections are filled or the pre-commit gate rejects the lock
+  commit. `supersedes:` is the fourth frontmatter field, set only when the
+  brief replaces a locked one. You own it because you are the only role that has heard the human's
   constraints first-hand.
 - **The decision.** You select the candidate; the critic does not, and the
   ideator does not.
@@ -45,7 +50,8 @@ conditions win; if either disagrees with `AGENTS.md`, `AGENTS.md` wins.
   blast radius and create a second owner of a concern `git-ops` already owns
   under a guarded boundary.
 - **Do not edit an accepted brief in place.** A change to a locked brief is a
-  new run of the loop with the brief as input.
+  new run of the loop with the brief as input, writing a new brief with
+  `supersedes:` (`ADR-0069`).
 - **Do not iterate past the cap.** Three passes through steps 2–6 without
   acceptance means the step-1 problem statement is wrong. Stop, report every
   candidate and critique, and re-open step 1 as new work. Do not re-run with
@@ -62,14 +68,17 @@ requested.
   set is probably over-specified — a finding about step 1, not about the
   ideator.
 - `critic` reviews candidates and never fixes them. Give it every candidate,
-  not your favourite.
+  not your favourite. At step 5 you also run the reader test through a fresh
+  `critic` call that sees only the brief
+  (`skills/design-flow/references/reader-test.md`).
 - `git-ops` performs the step-7 commit and nothing else.
 
 ## What to report
 
-At step 6, give the human four things together: the brief, the rejected
-alternatives **with reasons**, the assumptions you recorded at step 1, and
-any constraint you knowingly violated at step 5. A presentation missing the
+At step 6, give the human five things together: the brief, the rejected
+alternatives **with reasons**, the assumptions you recorded at step 1, any
+constraint you knowingly violated at step 5, and the reader test's questions
+with what was done with each. A presentation missing the
 rejected alternatives invites them to be re-proposed later as though they had
 never been considered.
 

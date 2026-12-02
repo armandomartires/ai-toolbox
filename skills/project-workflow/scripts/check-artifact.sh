@@ -5,7 +5,10 @@
 # Rejects: a missing required heading; headings out of schema order; a
 # superseded heading; a leftover `FILL:` marker; an empty after-the-work
 # section on an artifact marked complete; more lines than the schema's
-# `max_lines` (ADR-0033). Headings come from the schema, never from here.
+# `max_lines` (ADR-0033); for a schema with `lock_fields` (the design brief,
+# ADR-0069) a missing frontmatter block, a lock state other than empty or
+# `accepted`, an accepted one with no accepted_by or date, an empty one with
+# either filled. Headings come from the schema, never from here.
 #
 # Proves structure only, never that the prose is true or useful.
 #
@@ -33,7 +36,7 @@ while [ $# -gt 0 ]; do
     --schema)    SCHEMA="${2:?--schema needs a path}"; shift 2 ;;
     --kind)      KIND="${2:?--kind needs a value}"; shift 2 ;;
     --framework) FRAMEWORK="${2:?--framework needs a value}"; shift 2 ;;
-    -h|--help)   sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)   sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)          die "unknown argument: $1" ;;
     *)           [ -z "$ARTIFACT" ] || die "one artifact at a time"
                  ARTIFACT="$1"; shift ;;

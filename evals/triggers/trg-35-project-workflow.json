@@ -1,0 +1,9 @@
+{
+  "id": "trg-35-project-workflow",
+  "category": "trigger",
+  "expected": {
+    "skill": "project-workflow"
+  },
+  "input": "The brief is accepted and committed. Break it into ADRs for each commitment and sprint tasks I can hand to the build loop.",
+  "mock_response": "{\"skill\": \"project-workflow\"}"
+}

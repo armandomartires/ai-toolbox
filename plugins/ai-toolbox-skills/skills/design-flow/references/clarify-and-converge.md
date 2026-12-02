@@ -16,10 +16,14 @@ Establish four things, and get the human to confirm them:
   2 escalate usefully when the constraint set is over-specified.
 - **What is explicitly out of scope.** Cheaper to state now than to defend
   in every critique.
-- **How success would be recognised** — the observation that would settle
-  it, not a feeling.
+- **The acceptance criteria**, each an observation that would settle it,
+  not a feeling. Ask for each one a **priority** (must, should or later) and
+  **how it is measured**: a command, a test, a count, a reviewer's check. A
+  criterion nobody can measure is a wish; say so and ask for one that can be.
+  They become the `AC-n` rows of the brief, and task briefs cite them.
 
-Also agreed here: **the brief's path.** Step 4 writes to it and step 7
+Also fixed here: **the brief's path**, `docs/design/<slug>-brief.md`
+(`ADR-0069`); only the slug is chosen. Step 4 writes to it and step 7
 commits it; both need it fixed in advance.
 
 ### Ask, or assume and record?
@@ -46,9 +50,11 @@ The brief contains, at minimum:
 
 1. **The problem statement and the constraint list** from step 1, including
    which constraints were assumed.
-2. **The chosen approach**, and the load-bearing commitment that makes it
+2. **The chosen approach**, and the load-bearing commitments that make it
    the choice (see `distinctness.md` — the commitment that distinguished it
-   is usually the reason it won).
+   is usually the reason it won). Number each one `C1`, `C2`, … with what
+   a rewrite would cost if it proves wrong: decomposition writes one ADR per
+   commitment.
 3. **The rejected alternatives, with reasons.** Not a courtesy: a brief
    recording only the winner invites the discarded options to be re-proposed
    by the next reader, and the reasons are the cheapest defence against
@@ -60,9 +66,14 @@ The brief contains, at minimum:
    defect waiting to be discovered.
 6. **What is deliberately not being built**, from step 1's out-of-scope list
    plus anything the critique raised and the brief declines.
-7. **The three lock fields** — `status`, `accepted_by`, `accepted_on` —
-   present and empty, so step 7 has somewhere to write. See
-   `templates/brief.md`.
+7. **The acceptance criteria**, one row each (`AC-1`, …) with its priority
+   and how it is measured; and, when the work runs past one sprint, **the
+   phasing**: which criteria each phase delivers and what says it is done.
+8. **The lock fields** — `status`, `accepted_by`, `accepted_on` — present and
+   empty, so step 7 has somewhere to write; and `supersedes:`, filled only
+   when this brief replaces a locked one. See `templates/brief.md`, which is
+   rendered from project-workflow's `schemas/design.md`. A locked brief is
+   never edited: re-opening a design writes a new brief that supersedes it.
 
 ### Combining candidates
 

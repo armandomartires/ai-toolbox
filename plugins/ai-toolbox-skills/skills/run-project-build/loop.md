@@ -46,8 +46,9 @@ is a finding to record, not to silently reconcile.
 
 ## Trigger
 
-An **accepted, locked** design brief exists and its implementation has not
-started.
+An **accepted, locked** design brief exists, **and its decomposed task
+briefs** (`skills/project-workflow/references/decompose.md`) exist, and the
+implementation of the task has not started.
 
 Locked means what `loops/design-brief/` step 7 produced: `status: accepted`,
 `accepted_by:` naming **a person**, `accepted_on:` dated — **and a commit
@@ -57,7 +58,9 @@ a field can be flipped by the next agent to open the file.
 **Do not start without one.** A brief that is merely written, or approved in
 conversation, has not been accepted (`ADR-0019` clause 1.1). If no brief
 exists, the work belongs in `loops/design-brief/` first — unless the change's
-shape is already settled and small, in which case neither loop is needed.
+shape is already settled and small, in which case neither loop is needed. A
+locked brief with no task brief for the work goes to the decompose step
+first; this loop does not decompose.
 
 **The brief is read, never edited** (`ADR-0019` clause 1.4). A change to a
 locked brief re-enters the design loop as a new run; it is not amended during
@@ -76,18 +79,21 @@ Steps 1–2 run once. Steps 3–4 are **the fix cycle**. Step 5 can return to
 step 2 without consuming the fix cycle's budget — see Exit conditions, where
 the two bounds are kept deliberately separate.
 
-1. **Plan the work (`plan`).** Decompose the locked brief into a story or
-   spec artifact. No code is written here.
-   Expected: a story/spec naming the goal, the acceptance criteria, and what
-   is explicitly out of scope. It must trace to the brief — a plan that
-   introduces a requirement the brief does not contain is out of scope, not
-   an improvement.
+1. **Read the task brief (`plan`), S###.T###.** Read the task brief for the
+   work, written by the decompose step. No code is written here.
+   Expected: a task brief naming the goal, the acceptance criteria and what
+   is explicitly out of scope, whose criteria each cite an `AC-n` of the
+   locked brief. It must trace to the brief — a plan that introduces a
+   requirement the brief does not contain is out of scope, not an
+   improvement. **A missing brief, a criterion that cites no `AC-n`, or new
+   scope stops the loop**: report it and send the work to the decompose step
+   or the design loop; do not write the task brief here.
 
-2. **Implement (`build`).** Write the implementation against the story. May
-   consult read-only researchers (`explore`, `scout`, `general`); writes the
-   implementation itself.
-   Expected: a working change, and a note of anything in the story it could
-   not satisfy. **An unsatisfied acceptance criterion is reported, never
+2. **Implement (`build`).** Write the implementation against the task brief.
+   May consult read-only researchers (`explore`, `scout`, `general`); writes
+   the implementation itself.
+   Expected: a working change, and a note of anything in the task brief it
+   could not satisfy. **An unsatisfied acceptance criterion is reported, never
    quietly dropped.**
 
 3. **Test (`qa-test`).** Write and run tests — positive **and** negative
@@ -103,14 +109,14 @@ the two bounds are kept deliberately separate.
    unresolved failures reported. `qa-test` never fixes application code; it
    reports and hands back.
 
-5. **Review (`review`, read-only).** The release gate. Diff analysis, spec
-   conformance against the story, and risk findings.
+5. **Review (`review`, read-only).** The release gate. Diff analysis,
+   conformance to the task brief, and risk findings.
    Expected: a verdict of **pass** or **blocked** with specific findings.
    `review` **never fixes what it finds** — that is what makes its verdict
    trustworthy about what it read. A block returns control to step 2.
 
 6. **Document (`build`).** Update the documentation the change invalidates:
-   normative docs if behaviour changed, and the task or story record either
+   normative docs if behaviour changed, and the task brief's record either
    way.
    Expected: no document left describing the previous behaviour as current.
    This step is in `ADR-0019` clause 2.1's autonomous list and is **absent
@@ -178,7 +184,7 @@ proceed. If it does not, stop.
   The bound is 3, matching `loops/release-check/` and `agent-tiers`' fix
   loop. Repeated identical failure means the **diagnosis** is wrong, not
   that the fix needs another pass — so the correct response is to re-open the
-  story with the human, as new work.
+  task brief with the human, as new work.
 
 - **`review` returned blocked: return to step 2. This does NOT consume the
   fix cycle's budget.** The two bounds are separate and must not be merged:
@@ -188,7 +194,7 @@ proceed. If it does not, stop.
 
   A review block is nonetheless not unlimited: if the **same** finding
   survives three review rounds, stop and escalate. That is a disagreement
-  between `review` and `build` about what the story requires, and it is the
+  between `review` and `build` about what the task brief requires, and it is the
   human's to settle.
 
 - **A genuinely ambiguous requirement: stop and ask.** The brief did not
@@ -196,7 +202,12 @@ proceed. If it does not, stop.
   ambiguous and what the options are; do not choose one and proceed. This is
   a **success** of the boundary, not a failure of the loop.
 
-- **The story cannot be satisfied as written:** stop. An acceptance criterion
+- **No task brief, or one that does not trace (step 1):** stop. The brief
+  is missing, a criterion cites no `AC-n` of the locked brief, or the work
+  needs scope the brief does not contain. Decomposition and re-opening a
+  design are not this loop's; report which one is needed.
+
+- **The task brief cannot be satisfied as written:** stop. An acceptance criterion
   that turns out impossible or contradictory is a finding about the brief,
   which means the design loop, not something to work around in
   implementation.

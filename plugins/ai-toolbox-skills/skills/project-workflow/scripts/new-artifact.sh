@@ -12,6 +12,10 @@
 #                                       # (default .ai/decisions), ADR-NNNN-title.md
 #   new-artifact.sh --schema PATH ...        # explicit schema, overrides --kind
 #   new-artifact.sh --filename --kind task --id ...   # print target path only
+#   new-artifact.sh --filename --root DIR --kind design --name x
+#                                  # path under the repo root DIR: a kind's
+#                                  # pattern is .ai/-relative, except a schema
+#                                  # with `filename_root: repo` (docs/design/)
 #
 # Owner: skills/project-workflow/scripts/; project-migration holds a
 # byte-identical copy written by scripts/sync-artifact-engine.sh (B-036).
@@ -31,6 +35,7 @@ OUT=""
 TEMPLATE=0
 FILENAME_ONLY=0
 DECISIONS=""
+ROOT=""
 declare -a SUBS=()
 
 die() { echo "new-artifact.sh: $*" >&2; exit 1; }
@@ -45,9 +50,10 @@ while [ $# -gt 0 ]; do
     --template)  TEMPLATE=1; shift ;;
     --decisions) DECISIONS="${2:?--decisions needs a directory}"; shift 2 ;;
     --filename)  FILENAME_ONLY=1; shift ;;
+    --root)      ROOT="${2:?--root needs a directory}"; shift 2 ;;
     --id|--name|--title|--sprint|--task|--date)
                  SUBS+=("${1#--}=${2:?$1 needs a value}"); shift 2 ;;
-    -h|--help)   sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)   sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)           die "unknown argument: $1" ;;
   esac
 done
@@ -78,7 +84,7 @@ fi
 
 RENDERED="$(
   SCHEMA="$SCHEMA" GUIDANCE="$GUIDANCE" TEMPLATE="$TEMPLATE" \
-  FILENAME_ONLY="$FILENAME_ONLY" DECISIONS_DIR="$DECISIONS" SUBS="$(printf '%s\n' ${SUBS[@]+"${SUBS[@]}"})" \
+  FILENAME_ONLY="$FILENAME_ONLY" ROOT="$ROOT" DECISIONS_DIR="$DECISIONS" SUBS="$(printf '%s\n' ${SUBS[@]+"${SUBS[@]}"})" \
   python3 "$HERE/artifact_lib.py" render
 )" || exit 1
 

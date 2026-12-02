@@ -1,10 +1,10 @@
 ---
 name: project-workflow
-description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/develop/test/validate convention of sprint-prefixed task briefs, ADRs, roadmap, ad-hoc task list and review checkpoints - generating each artifact from the schema that owns its shape. USE FOR: scaffolding .ai or a new project's documentation structure, writing a task brief or ADR, recording a decision, tracking sprint history, building the agile HTML delivery dashboard (burn-up, velocity, forecast) or publishing it to GitHub or GitLab Pages, and mapping artifacts to issues, milestones, boards and the wiki on a GitLab or GitHub tracker. DO NOT USE FOR: normative project documentation (AGENTS.md, docs/ reference guides) - this skill owns only the WHY/WHAT'S-NEXT layer, never the WHAT-IS layer."
+description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/develop/test/validate convention of sprint-prefixed task briefs, ADRs, roadmap, ad-hoc task list and review checkpoints - generating each artifact from the schema that owns its shape. USE FOR: scaffolding .ai or a new project's documentation structure, writing a task brief or ADR, recording a decision, decomposing an accepted design brief into ADRs and tasks, tracking sprint history, building the agile HTML delivery dashboard (burn-up, velocity, forecast) or publishing it to GitHub or GitLab Pages, and mapping artifacts to issues, milestones, boards and the wiki on a GitLab or GitHub tracker. DO NOT USE FOR: normative project documentation (AGENTS.md, docs/ reference guides) - this skill owns only the WHY/WHAT'S-NEXT layer, never the WHAT-IS layer."
 license: MIT
 metadata:
   author: armando.martires
-  version: "8.1.0"
+  version: "9.0.0"
 ---
 
 # project-workflow
@@ -63,7 +63,7 @@ Both skills share one convention (ADR-0066): this skill's numbered layout, with 
 Generate the skeleton; never copy a template and imitate it.
 
 ```
-scripts/new-artifact.sh --kind task|adr|review|adhoc \
+scripts/new-artifact.sh --kind task|adr|review|adhoc|design \
     [--framework project-migration] [--guidance terse|standard|explicit|literal] \
     --id S002.T004_CacheHeaders --sprint S002_Performance --date 2026-01-31 --out PATH
 ```
@@ -80,6 +80,12 @@ scripts/new-artifact.sh --kind task|adr|review|adhoc \
 **Task brief:** `tasks/S###.T###_Name.md`. Goal, Inputs and Plan are written before the work. Verification (including the fails-when-reverted check), Outputs and Status notes are written after it. Inputs and Outputs are the handover contract (`templates/reference/session-handover.md`).
 
 **ADR:** `decisions/ADR-NNNN-title.md`, for calls that are expensive to reverse. Link the affected doc; don't restate it.
+
+**Design brief:** `docs/design/<slug>-brief.md`, relative to the repository root rather than `.ai/` (`--filename --root .` prints it). Lock fields in frontmatter, a 150-line budget, `AC-n` criteria and `C#` commitments are checked; design-flow's `templates/brief.md` is rendered from this schema.
+
+## Decomposing an accepted design brief
+
+An accepted brief (`docs/design/<slug>-brief.md`, `--kind design`; `ADR-0069` in ai-toolbox) becomes `.ai/` artifacts here, not in `loops/design-brief/`. The step checks that the brief is locked, then writes one `proposed` ADR per commitment, task briefs whose criteria cite the brief's `AC-n` ids, a roadmap row and `35` entries for open questions and unverified assumptions; `scripts/check-trace.py` fails an unknown `AC` id and an uncovered `must`. Procedure and preconditions: `references/decompose.md`. A locked brief is never edited: a change is a new brief with `supersedes:`.
 
 ## The dashboard
 

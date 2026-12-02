@@ -1,0 +1,9 @@
+{
+  "id": "trg-36-design-flow",
+  "category": "trigger",
+  "expected": {
+    "skill": "design-flow"
+  },
+  "input": "We locked the cache design last month but the traffic numbers changed. Let's reconsider and pick a different approach, with the alternatives weighed again.",
+  "mock_response": "{\"skill\": \"design-flow\"}"
+}

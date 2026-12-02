@@ -59,6 +59,7 @@ gen review.md --schema "$here/tests/legacy-schemas/review-v1.md" --id REVIEW-000
 gen session.md --schema "$here/tests/legacy-schemas/session-v1.md" --id 2026-11-13 --title Sess
 gen wtask.md --kind task --framework project-workflow --id S012.T002_Fresh --sprint S012_Fresh
 gen wreview.md --kind review --framework project-workflow --id S012-checkpoint
+gen design.md --kind design --framework project-workflow --title Fresh --name fresh
 # A generated skeleton carries FILL markers, which the schema check rejects;
 # these stand-ins are "filled" by dropping the markers (shape, not content).
 python3 - "$P" <<'PY'
@@ -71,6 +72,20 @@ PY
 # The two closers an ad-hoc entry may cite must read as finished.
 sed -i 's/^- Status: planned/- Status: done/' "$P/task-v1.md" "$P/task-v2.md"
 sed -i 's/^\*\*Status\*\*: not started/**Status**: completed/' "$P/wtask.md"
+# The generated design brief, accepted and with both after-the-work sections
+# written: the shape of a finished one (the lock rule is artifact_lib.py's).
+python3 - "$P/design.md" <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+s = re.sub(r"(?m)^status:.*$", "status: accepted", s)
+s = re.sub(r"(?m)^accepted_by:.*$", "accepted_by: A Person", s)
+s = re.sub(r"(?m)^accepted_on:.*$", "accepted_on: 2026-11-24", s)
+s = re.sub(r"(?m)^supersedes:.*$", "supersedes:", s)
+s = s.replace("## Verification against the constraints (step 5)\n",
+              "## Verification against the constraints (step 5)\n\nVerified at step five.\n")
+s = s.replace("## Decided at step 6\n", "## Decided at step 6\n\nDecided at step six.\n")
+open(sys.argv[1], "w", encoding="utf-8", newline="\n").write(s)
+PY
 printf '# junk\nnot a contract brief, and below the boundary\n' > "$P/junk.md"
 
 RISK='Last reviewed: 2026-11-13
@@ -98,6 +113,7 @@ mknew() {  # the numbered layout, in $1
   cp_to junk.md "$d/.ai/reviews/2026-09-02-odd.md"
   cp_to wreview.md "$d/.ai/reviews/S012-checkpoint.md"
   cp_to session.md "$d/.ai/sessions/2026-11-13-sess.md"
+  cp_to design.md "$d/docs/design/fresh-brief.md"
   printf '# State\n' > "$d/.ai/10.CURRENT_STATE.md"
   printf '# Plan\n' > "$d/.ai/20.PLAN.md"
   printf '%s\n' "$RISK" > "$d/.ai/40.RISK_REGISTER.md"
@@ -191,6 +207,56 @@ fresh; : > "$T/x/TODO.md"
 planning retired "$T/x"; check "P15 a TODO.md is rejected by the retired-layout check" "$([ $? -ne 0 ] && has "TODO.md exists"; echo $?)" "$OUT"
 planning retired "$NEW"; check "P16 the numbered fixture passes the retired-layout check" $? "$OUT"
 
+# --- D: design briefs under docs/design/ (ADR-0069) --------------------------
+# The generated, accepted brief of the fixture passes the design schema; each
+# defect below breaks one rule of it. The two briefs locked before the schema
+# are checked unedited against design-v1 from a closed list, and the same shape
+# under any other name fails.
+BR="$T/x/docs/design/fresh-brief.md"
+dbrief() { fresh; "$@"; planning groups "$T/x"; }
+planning groups "$NEW"; check "D1 a generated, accepted brief passes the design schema" $? "$OUT"
+dbrief sed -i 's/^accepted_by:.*/accepted_by:/' "$BR"
+check "D2 an accepted brief with an empty accepted_by fails" \
+  "$([ $? -ne 0 ] && has "accepted_by is empty"; echo $?)" "$OUT"
+dbrief sed -i '/^Verified at step five\.$/d' "$BR"
+check "D3 an accepted brief with an empty step-5 section fails" \
+  "$([ $? -ne 0 ] && has "(step 5) is empty"; echo $?)" "$OUT"
+dbrief sed -i '/^Decided at step six\.$/d' "$BR"
+check "D4 an accepted brief with an empty step-6 section fails" \
+  "$([ $? -ne 0 ] && has "Decided at step 6 is empty"; echo $?)" "$OUT"
+dbrief sed -i 's/^status:.*/status: draft/' "$BR"
+check "D5 status: draft fails" "$([ $? -ne 0 ] && has "must be empty or 'accepted'"; echo $?)" "$OUT"
+dbrief sed -i -e 's/^status:.*/status:/' -e 's/^accepted_by:.*/accepted_by:/' -e 's/^accepted_on:.*/accepted_on:/' \
+  -e '/^Verified at step five\.$/d' -e '/^Decided at step six\.$/d' "$BR"
+check "D6 an unaccepted brief with its lock fields empty passes, and its after sections may be empty" \
+  "$([ $? -eq 0 ]; echo $?)" "$OUT"
+dbrief sed -i 's/^accepted_on:.*/accepted_on: soon/' "$BR"
+check "D7 an accepted_on that is not a date fails" "$([ $? -ne 0 ] && has "YYYY-MM-DD"; echo $?)" "$OUT"
+fresh; sed -i '1,/^---$/d' "$BR"
+planning groups "$T/x"; check "D8 a brief with no frontmatter fails" "$([ $? -ne 0 ] && has "frontmatter required"; echo $?)" "$OUT"
+
+fresh; cp "$here/docs/design/ansible-ops-brief.md" "$here/docs/design/task-compass-ai-planning-brief.md" "$T/x/docs/design/"
+planning groups "$T/x"; check "D9 the two locked briefs pass design-v1 by name, unedited" $? "$OUT"
+fresh; cp "$here/docs/design/ansible-ops-brief.md" "$T/x/docs/design/unlisted-brief.md"
+planning groups "$T/x"; check "D10 a brief in the legacy shape under any other name fails the design schema" \
+  "$([ $? -ne 0 ] && has "unlisted-brief.md" && has "missing required section: ## Acceptance criteria"; echo $?)" "$OUT"
+grep -q 'LEGACY_DESIGN_BRIEFS = ("ansible-ops-brief.md", "task-compass-ai-planning-brief.md")$' "$PLANNING_PY"
+check "D11 the legacy list holds exactly the two locked briefs" $?
+
+# supersedes: names an existing brief whose status is accepted.
+fresh; cp "$BR" "$T/x/docs/design/next-brief.md"
+sed -i 's#^supersedes:.*#supersedes: docs/design/fresh-brief.md#' "$T/x/docs/design/next-brief.md"
+planning groups "$T/x"; check "D12 supersedes naming an accepted brief passes" $? "$OUT"
+sed -i 's#^supersedes:.*#supersedes: docs/design/gone-brief.md#' "$T/x/docs/design/next-brief.md"
+planning groups "$T/x"; check "D13 supersedes naming a missing file fails" \
+  "$([ $? -ne 0 ] && has "docs/design/gone-brief.md, which does not exist"; echo $?)" "$OUT"
+sed -i -e 's/^status:.*/status:/' -e 's/^accepted_by:.*/accepted_by:/' -e 's/^accepted_on:.*/accepted_on:/' "$BR"
+sed -i 's#^supersedes:.*#supersedes: docs/design/fresh-brief.md#' "$T/x/docs/design/next-brief.md"
+planning groups "$T/x"; check "D14 supersedes naming a brief that is not accepted fails" \
+  "$([ $? -ne 0 ] && has "whose status is not accepted"; echo $?)" "$OUT"
+fresh; printf '\xef\xbb\xbf' | cat - "$BR" > "$T/bom.md" && mv "$T/bom.md" "$BR"
+planning groups "$T/x"; check "D15 a BOM-prefixed accepted brief passes the lock check" $? "$OUT"
+
 # --- B: scripts/check-backlog-closures.py ------------------------------------
 passes python3 "$BACKLOG_PY" "$NEW"; check "B1 the backlog check passes" $? "$OUT"
 fresh; sed -i 's#by `S012.T002`#by `S012.T999`#' "$T/x/.ai/35.AD_HOC_TASKS.md"
@@ -248,6 +314,17 @@ for f in templates/10.CURRENT_STATE.md templates/40.RISK_REGISTER.md templates/s
 done
 check "S8 the ADR template is ADR-0000-TEMPLATE.md" \
   "$([ -s "$r/skills/project-workflow/templates/decisions/ADR-0000-TEMPLATE.md" ] && [ ! -e "$r/skills/project-workflow/templates/decisions/0000-TEMPLATE.md" ]; echo $?)"
+# The design brief template opens with frontmatter, so its banner follows the
+# closing `---` instead of sitting on line 1 (ADR-0069).
+BT="$r/skills/design-flow/templates/brief.md"
+check "S9 the generated brief template has --- on line 1 and the banner after the frontmatter" \
+  "$([ "$(sed -n 1p "$BT")" = "---" ] \
+     && [ "$(awk 'NR>1 && /^---$/ {c=NR; exit} END {print c}' "$BT")" -lt "$(grep -n '^<!-- Rendered by ai-toolbox' "$BT" | head -1 | cut -d: -f1)" ] \
+     && [ "$(grep -c 'Rendered by ai-toolbox' "$BT")" = 1 ]; echo $?)"
+echo stale >> "$BT"
+passes bash -c "cd '$r' && bash scripts/sync-templates.sh --check"
+check "S10 a drifted brief template fails --check" "$([ $? -ne 0 ] && has "design-flow/templates/brief.md"; echo $?)" "$OUT"
+bash -c "cd '$r' && bash scripts/sync-templates.sh" >/dev/null 2>&1
 
 # --- A: new-artifact.sh --kind adr renders ADR-NNNN-title.md -----------------
 NA="$here/$PW/scripts/new-artifact.sh"
@@ -266,6 +343,18 @@ check "A3 with no --id the next number follows the highest of NNNN- and ADR-NNNN
 passes bash -c "cd '$T/d' && bash '$NA' --filename --kind adr --name next-one"
 check "A4 an old-shape file with the highest number is counted too" \
   "$([ "$OUT" = "decisions/ADR-0091-next-one.md" ]; echo $?)" "$OUT"
+# A design brief's filename is relative to the repository root, not to .ai/.
+passes bash "$NA" --filename --kind design --name one-thing
+check "A5 the design brief file name is docs/design/one-thing-brief.md" "$([ "$OUT" = "docs/design/one-thing-brief.md" ]; echo $?)" "$OUT"
+passes bash "$NA" --filename --root rr --kind design --name one-thing
+check "A6 with --root a design brief is under the root, an ADR under its .ai/" \
+  "$([[ "$OUT" == rr/docs/design/one-thing-brief.md ]] && ! [[ "$OUT" == */.ai/* ]]; echo $?)" "$OUT"
+passes bash "$NA" --filename --root rr --kind adr --id ADR-0067 --name one-thing
+check "A7 with --root an ADR is under <root>/.ai/decisions/" "$([[ "$OUT" == rr/.ai/decisions/ADR-0067-one-thing.md ]]; echo $?)" "$OUT"
+passes bash "$NA" --kind design --title Fresh --name fresh
+check "A8 a rendered design brief opens with frontmatter whose lock fields are empty, then the H1" \
+  "$([ "$(sed -n 1p <<<"$OUT")" = "---" ] && grep -qx 'status:        # empty | accepted' <<<"$OUT" \
+     && [ "$(grep -n '^# Design brief' <<<"$OUT" | head -1 | cut -d: -f1)" -gt "$(grep -n '^---$' <<<"$OUT" | sed -n 2p | cut -d: -f1)" ]; echo $?)" "$(head -3 <<<"$OUT")"
 
 # --- W: scripts/worktree.sh takes S###.T### only as a task id -----------------
 git init -q -b master "$T/repo"

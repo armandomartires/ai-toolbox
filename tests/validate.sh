@@ -1780,6 +1780,16 @@ if ! LAYOUT_OUT="$(bash tests/test-planning-layout.sh 2>&1)"; then
 fi
 
 # --------------------------------------------------------------------------
+# The decompose step's trace check (ADR-0069): a task criterion must cite an
+# AC id its design brief defines, and a `must` AC must be cited by a task.
+# tests/test-decompose.sh runs check-trace.py on a fixture brief and task
+# briefs under mktemp, green and red. Unconditional (ADR-0009).
+if ! DECOMPOSE_OUT="$(bash tests/test-decompose.sh 2>&1)"; then
+  printf '%s\n' "$DECOMPOSE_OUT" | grep -v '^PASS' | sed 's/^/DECOMPOSE: /'
+  fail=1
+fi
+
+# --------------------------------------------------------------------------
 # Planning templates are derived from the schemas that own their shape
 # (ADR-0027, TASK-0109), so they get the same staleness gate docs/registry.md
 # and decision-standard.md already carry. Rendered to a scratch tree and
@@ -1831,9 +1841,17 @@ for f in skills/project-migration/templates/*.md \
          skills/project-workflow/templates/tasks/0000_TEMPLATE.md \
          skills/project-workflow/templates/decisions/ADR-0000-TEMPLATE.md          skills/project-workflow/templates/10.CURRENT_STATE.md          skills/project-workflow/templates/40.RISK_REGISTER.md          skills/project-workflow/templates/sessions/0000_TEMPLATE.md \
          skills/project-workflow/templates/reviews/0000_TEMPLATE.md \
+         skills/design-flow/templates/brief.md \
          skills/unattended-ops/templates/bindings/opencode/decision-standard.md; do
   [ -r "$f" ] || { echo "BANNER: $f is missing"; fail=1; continue; }
-  if ! head -1 "$f" | grep -q "^<!-- Rendered by ai-toolbox's scripts/sync-"; then
+  # A template opening with frontmatter (the design brief) carries its banner
+  # on the first line after the closing `---`: a block not on line 1 is not
+  # frontmatter. Every other template is read at line 1.
+  first="$(awk 'NR==1 && $0!="---" {print; exit}
+                NR==1 {fm=1; next}
+                fm==1 && $0=="---" {fm=2; next}
+                fm==2 && NF {print; exit}' "$f")"
+  if ! printf '%s\n' "$first" | grep -q "^<!-- Rendered by ai-toolbox's scripts/sync-"; then
     echo "BANNER: $f does not name ai-toolbox's generator on its first line; a"
     echo "BANNER: copy in another repo would read its paths as local (B-051)"
     fail=1
@@ -1858,6 +1876,34 @@ assert any("over budget" in p for p in lib.check(art, schema)), "over budget sho
 PY
 )"; then
     echo "BUDGET: max_lines is not enforced: $BUDGET_OUT"
+    fail=1
+  fi
+  # lock_fields is enforced (ADR-0069): an accepted brief names who accepted
+  # it, a draft carries no acceptance, and a brief with no frontmatter fails.
+  if ! LOCK_OUT="$(python3 - <<'PY' 2>&1
+import os, sys, tempfile
+sys.path.insert(0, "skills/project-workflow/scripts")
+import artifact_lib as lib
+d = tempfile.mkdtemp()
+schema, art = os.path.join(d, "s.md"), os.path.join(d, "a.md")
+open(schema, "w").write("---\nkind: t\nlock_fields: status, accepted_by, accepted_on\n---\n"
+                        "## A\n!required false\n!standard\nx\n")
+def brief(status, by, on):
+    open(art, "w").write("---\nstatus: %s\naccepted_by: %s\naccepted_on: %s\n---\n\n# T\n\n## A\n"
+                         % (status, by, on))
+brief("accepted", "", "2026-01-02")
+assert any("accepted_by is empty" in p for p in lib.check(art, schema)), "accepted, nobody: should fail"
+brief("accepted", "A Person", "2026-01-02")
+assert lib.check(art, schema) == [], "accepted and filled should pass"
+brief("", "", "")
+assert lib.check(art, schema) == [], "an empty draft should pass"
+brief("draft", "", "")
+assert lib.check(art, schema), "status draft should fail"
+open(art, "w").write("# T\n\n## A\n")
+assert any("frontmatter required" in p for p in lib.check(art, schema)), "no frontmatter should fail"
+PY
+)"; then
+    echo "LOCK: lock_fields is not enforced: $LOCK_OUT"
     fail=1
   fi
 fi

@@ -18,6 +18,10 @@ keeps its boundary by way of the id map: its new name resolves to its old
 TASK-NNNN. A brief the map does not name was written after the rename and is
 current. Raise a boundary to absorb a change; never lower one.
 
+A design brief (`docs/design/*.md`, relative to the repository root, not to `.ai/`)
+meets schemas/design.md, except the two named in LEGACY_DESIGN_BRIEFS (design-v1).
+A non-empty `supersedes:` must name an existing brief whose status is accepted.
+
 Usage: check-planning.py <handover|live|risk|idmap|groups|retired|all> [--root DIR]
 Exit 0 clean, 1 on any finding. Python 3 standard library only.
 """
@@ -36,6 +40,11 @@ FIRST_V2_TASK = 153           # at or above: the current task schema
 FIRST_V2_ADR = 34             # at or above: the v2 adr shape (tests/legacy-schemas/adr-v2.md)
 FIRST_PW_ADR = 66             # at or above: project-workflow's adr schema (ADR-0066 onward)
 FIRST_PW_SESSION = "SESSION-20261114"   # a session file from this name on: project-workflow's schema
+# Two design briefs were locked before schemas/design.md existed (ADR-0069).
+# They are checked against the frozen tests/legacy-schemas/design-v1.md by name,
+# and the list is closed: a new brief that needs v1 is a defect, not an entry.
+# Never add a name here.
+LEGACY_DESIGN_BRIEFS = ("ansible-ops-brief.md", "task-compass-ai-planning-brief.md")
 REQUIRED = ["## Inputs", "## Outputs / handover"]
 NEW_TASK = re.compile(r"^S(\d{3})\.T(\d{3})_")
 
@@ -265,7 +274,50 @@ def groups(lay):
         if os.path.basename(f) != "INDEX.md":
             add(os.path.join(pw, "session.md") if is_new_session(f)
                 else os.path.join(legacy, "session-v1.md"), f)
+
+    # Design briefs live under docs/design/, outside .ai/ (ADR-0069).
+    for f in sorted(glob.glob(lay.p("docs/design/*.md"))):
+        add(os.path.join(legacy, "design-v1.md")
+            if os.path.basename(f) in LEGACY_DESIGN_BRIEFS
+            else os.path.join(pw, "design.md"), f)
     return out
+
+
+def brief_fields(path):
+    """The leading frontmatter of a design brief as {key: value}, `#` comments
+    and trailing ` #` notes dropped; {} when it has none."""
+    with open(path, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    meta = {}
+    for raw in lines[1:]:
+        s = raw.strip()
+        if s == "---":
+            break
+        if not s or s.startswith("#") or ":" not in s:
+            continue
+        k, v = s.split(":", 1)
+        meta[k.strip()] = re.sub(r"(^|\s)#.*$", "", v).strip().strip("\"'")
+    return meta
+
+
+def check_supersedes(lay):
+    """A brief that supersedes another names a brief that exists and is
+    accepted: a locked brief is never edited, only replaced by a new brief."""
+    bad = []
+    for f in sorted(glob.glob(lay.p("docs/design/*.md"))):
+        target = brief_fields(f).get("supersedes", "")
+        if not target:
+            continue
+        rel = os.path.relpath(f, lay.root).replace(os.sep, "/")
+        old = lay.p(target)
+        if not os.path.isfile(old):
+            bad.append("%s: supersedes %s, which does not exist" % (rel, target))
+        elif brief_fields(old).get("status", "") != "accepted":
+            bad.append("%s: supersedes %s, whose status is not accepted: only an "
+                       "accepted brief is superseded" % (rel, target))
+    return bad
 
 
 def check_groups(lay):
@@ -273,15 +325,17 @@ def check_groups(lay):
     if not (os.path.isdir(os.path.join(REPO, "skills/project-workflow/schemas"))
             and os.path.isfile(lib)):
         return []
+    bad_sup = check_supersedes(lay)
     gs = groups(lay)
     if not gs:
-        return []
+        return bad_sup
     env = dict(os.environ, ARTIFACT_GROUPS="".join("%s\t%s\n" % g for g in gs))
     r = subprocess.run([sys.executable, lib, "check-groups"], env=env, cwd=REPO,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode == 0:
-        return []
-    return [ln for ln in r.stdout.splitlines() if ln.strip()] or ["check-groups failed"]
+        return bad_sup
+    return bad_sup + ([ln for ln in r.stdout.splitlines() if ln.strip()]
+                      or ["check-groups failed"])
 
 
 CHECKS = {"handover": ("HANDOVER", check_handover), "live": ("LIVE", check_live),

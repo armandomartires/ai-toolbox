@@ -56,9 +56,9 @@ evals-live:
   parallel:
     matrix:
       - EVAL_PROVIDER: [anthropic, xai, openai]
-  # Q9=C (TASK-0278): k=5 trials per task. 34 tasks x 5 trials = 170 calls per
+  # Q9=C (TASK-0278): k=5 trials per task. 36 tasks x 5 trials = 180 calls per
   # provider. One call is estimated at 20 s (a 4096-token answer; the harness
-  # retries add up to 15 s on 429/5xx), so ~57 min serial: over the 30m base.
+  # retries add up to 15 s on 429/5xx), so ~60 min serial: over the 30m base.
   # The estimate is NOT measured (no live run yet); 2h leaves about 2x margin,
   # and 2h is not verified against the runner's maximum job timeout.
   # Read `elapsed_seconds` in the first evals-<provider>.json and resize.

@@ -1,10 +1,10 @@
 ---
 name: design-flow
-description: "Choose between design approaches and write the design doc, RFC or design brief: generate genuinely distinct alternatives, critique them, converge on a proposal a human accepts. USE FOR: 'which approach should we take', 'write a design doc / RFC / design brief', 'compare these options and their trade-offs', a hard-to-reverse architecture decision, checking whether two options really differ. Wins over general architecture or brainstorming help when alternatives must be generated, critiqued and accepted by a human. DO NOT USE FOR: an ADR or task brief for a choice already made, or planning docs (project-workflow, project-migration); implementation sequencing (loops/project-build/); UI or visual critique."
+description: "Choose between design approaches and write the design doc, RFC or design brief: generate genuinely distinct alternatives, critique them, converge on a proposal a human accepts. USE FOR: 'which approach should we take', 'write a design doc / RFC / design brief', 'compare these options and their trade-offs', a hard-to-reverse architecture decision, checking whether two options really differ. Wins over general architecture or brainstorming help when alternatives must be generated, critiqued and accepted by a human. DO NOT USE FOR: an ADR or task brief for a choice already made, or planning docs (project-workflow, project-migration); breaking an accepted brief into ADRs and tasks (project-workflow); implementation sequencing (loops/project-build/); UI or visual critique."
 license: MIT
 metadata:
   author: armando.martires
-  version: "1.1.0"
+  version: "2.0.0"
 ---
 
 # design-flow
@@ -20,7 +20,8 @@ second owner that drifts.
 | 2 ideate | `references/distinctness.md` |
 | 3 critique | `references/critique-obligations.md` |
 | 4 converge | `references/clarify-and-converge.md` + `templates/brief.md` |
-| 5–7 | The loop. Sequence, not method — nothing here |
+| 5 reader test | `references/reader-test.md` |
+| 6–7 | The loop. Sequence, not method — nothing here |
 
 ## The three things that make this work
 
@@ -39,14 +40,19 @@ Everything else is detail in `references/`.
 
 ## The brief
 
-`templates/brief.md` → the path agreed in step 1. Carries the three lock
-fields (`status`, `accepted_by`, `accepted_on`) empty, so step 7 has
-somewhere to write on acceptance. **The commit is the lock**, not the
-fields — the loop explains why.
+Its path is `docs/design/<slug>-brief.md` (`ADR-0069`). Generate it with
+`skills/project-workflow/scripts/new-artifact.sh --kind design --name <slug> --title "<title>" --out docs/design/<slug>-brief.md`
+(`--filename --root .` prints the repo-relative path) when project-workflow is
+installed; without it, copy the rendered `templates/brief.md` to that path. Check it with
+`skills/project-workflow/scripts/check-artifact.sh <brief> --kind design`.
+The lock fields (`status`, `accepted_by`, `accepted_on`, `supersedes`) start
+empty, so step 7 has somewhere to write on acceptance. **The commit is the
+lock**, not the fields — the loop explains why.
 
 **Copy, never symlink.** A project's brief is its own; lessons learned
-writing one propagate back into this template, never retroactively into an
-already-written brief.
+writing one propagate back into the schema, never retroactively into an
+already-written brief. **A locked brief is never edited:** re-opening a design
+is a new brief with `supersedes:` naming it.
 
 ## What this skill is not
 
@@ -54,7 +60,10 @@ already-written brief.
 sprints, no `.ai/` layout opinion, no status enum beyond the two lock
 values. That layer is the one convention owned by `project-workflow`
 (`00.CONVENTIONS.md` + `20/30/35`, `S###.T###`), with `project-migration` to
-retrofit it (ADR-0066); this skill adds none.
+retrofit it (ADR-0066); this skill adds none. The brief's **shape** is
+project-workflow's `design` schema (`ADR-0069`), and **decomposing** an
+accepted brief into ADRs and task briefs is project-workflow's too
+(`references/decompose.md` there).
 
 The pull is real: a brief with a status field starts to resemble a task
 brief, which invites an ID scheme, which invites a sprint. It stops at the
