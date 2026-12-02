@@ -1,6 +1,6 @@
 # ADR-0069 — Design briefs live in docs/design and are never edited
 
-**Status**: proposed
+**Status**: accepted 2026-12-02 by the human, as written
 **Date**: 2026-11-24
 **Sprint / task**: `S019.T005`
 
