@@ -353,8 +353,10 @@ Two hooks, tracked here because `.claude/` is gitignored, replace that default
 (`settings.hooks.json` is the fragment; the scripts are in `hooks/`):
 
 - `WorktreeCreate` -> `hooks/worktree-create.sh` reads `name` (a slug such as
-  `bold-oak-a3f2`) from the hook JSON, runs `scripts/worktree.sh add <name>`
-  with its output on stderr, and prints the worktree's absolute path as the
+  `bold-oak-a3f2`) and `cwd` from the hook JSON, runs `scripts/worktree.sh add
+  <name> --from <HEAD of cwd>` with its output on stderr (no `--from` when
+  `cwd` is not a checkout of this repository; the base rule is the runbook's,
+  *Worktrees*), and prints the worktree's absolute path as the
   last stdout line, which is Claude Code's contract. The path is
   `<repo>-worktrees/<slug>`, beside the repo.
 - `WorktreeRemove` -> `hooks/worktree-remove.sh` reads `worktree_path` and runs

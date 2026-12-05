@@ -29,7 +29,27 @@ esac
 repo="${CLAUDE_PROJECT_DIR:-}"
 [ -f "$repo/scripts/worktree.sh" ] || repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 [ -f "$repo/scripts/worktree.sh" ] || { echo "worktree-create: no scripts/worktree.sh under $repo" >&2; exit 1; }
-WORKTREE_SKIP_GATE=1 bash "$repo/scripts/worktree.sh" add "$name" >&2 || exit 1
+# Start the worktree at the HEAD of the checkout that asked for it (the
+# input's `cwd`), so an isolated subagent spawned from a session worktree
+# sees that session's commits, not the main checkout's master (S019.T008).
+# Only when `cwd` is a checkout of this same repository; otherwise git's
+# default, the main checkout's HEAD.
+cwd=$(python3 -c 'import json,sys
+d=json.load(sys.stdin)
+v=d.get("cwd", "")
+sys.stdout.write(v if isinstance(v, str) else "")' <<<"$input")
+cwd=${cwd%$'\r'}
+from=()
+if [ -n "$cwd" ] && [ -d "$cwd" ]; then
+  theirs=$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || theirs=""
+  ours=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || ours=""
+  if [ -n "$theirs" ] && [ "$theirs" = "$ours" ]; then
+    head=$(git -C "$cwd" rev-parse --verify --quiet HEAD) && from=(--from "$head")
+  elif [ -n "$theirs" ]; then
+    echo "worktree-create: cwd $cwd is another repository ($theirs, not $ours); starting at the main checkout's HEAD" >&2
+  fi
+fi
+WORKTREE_SKIP_GATE=1 bash "$repo/scripts/worktree.sh" add "$name" ${from[@]+"${from[@]}"} >&2 || exit 1
 # Ask git where it put it, in the host's own path form.
 main=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
 main="${main%/.git}"

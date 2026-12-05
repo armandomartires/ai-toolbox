@@ -180,6 +180,29 @@ git worktree add -q -b claude/hk "$wt/hk" >/dev/null 2>&1
 out="$(printf '{"worktree_path":"%s"}' "$repo_g-worktrees/hk" | CLAUDE_PROJECT_DIR="$tmp/repo" bash configs/claude-code/hooks/worktree-remove.sh 2>&1)"; rc=$?
 check "W10 remove hook on an unpushed commit exits 0 and leaves the worktree"   "$([ "$rc" -eq 0 ] && [ -d "$wt/hk" ] && has_s "$out" REFUSING; echo $?)" "$out"
 
+# W11 (S019.T008): a worktree starts at the HEAD of the checkout that asked
+# for it. A session worktree one commit ahead of master spawns an isolated
+# subagent; before, the hook ignored its cwd and the new worktree started at
+# the main checkout's master, one commit behind.
+git worktree add -q -b claude/ahead "$wt/ahead" >/dev/null 2>&1
+(cd "$wt/ahead" && echo a > ahead.txt && git add ahead.txt && git commit -qm ahead) >/dev/null 2>&1
+ahead="$(git -C "$wt/ahead" rev-parse HEAD)"; main_head="$(git rev-parse HEAD)"
+out="$(printf '{"name":"w11a","cwd":"%s"}' "$wt/ahead" | CLAUDE_PROJECT_DIR="$tmp/repo" bash configs/claude-code/hooks/worktree-create.sh 2>&1)"; rc=$?
+check "W11 create hook starts the worktree at the caller's HEAD, not master"   "$( [ "$rc" -eq 0 ] && [ "$(git -C "$wt/w11a" rev-parse HEAD 2>/dev/null)" = "$ahead" ]; echo $?)" "rc=$rc ahead=$ahead got=$(git -C "$wt/w11a" rev-parse HEAD 2>&1) $out"
+mkdir -p "$tmp/elsewhere"
+git init -q -b master "$tmp/other" && (cd "$tmp/other" && echo o > o && git add o && git commit -qm o) >/dev/null 2>&1
+out="$(printf '{"name":"w11o","cwd":"%s"}' "$tmp/other" | CLAUDE_PROJECT_DIR="$tmp/repo" bash configs/claude-code/hooks/worktree-create.sh 2>&1)"; rc=$?
+check "W11 a cwd in another repository starts at the main checkout's HEAD and says so"   "$( [ "$rc" -eq 0 ] && [ "$(git -C "$wt/w11o" rev-parse HEAD 2>/dev/null)" = "$main_head" ] && has_s "$out" 'another repository'; echo $?)" "rc=$rc $out"
+out="$(printf '{"name":"w11b","cwd":"%s"}' "$tmp/elsewhere" | CLAUDE_PROJECT_DIR="$tmp/repo" bash configs/claude-code/hooks/worktree-create.sh 2>&1)"; rc=$?
+check "W11 a cwd outside the repository falls back to the main checkout's HEAD"   "$( [ "$rc" -eq 0 ] && [ "$(git -C "$wt/w11b" rev-parse HEAD 2>/dev/null)" = "$main_head" ]; echo $?)" "rc=$rc $out"
+out="$(scripts/worktree.sh add w11c --from "$ahead" 2>&1)"; rc=$?
+check "W11 add --from <rev> starts a new branch at <rev>"   "$( [ "$rc" -eq 0 ] && [ "$(git -C "$wt/w11c" rev-parse HEAD 2>/dev/null)" = "$ahead" ]; echo $?)" "rc=$rc $out"
+out="$(scripts/worktree.sh add w11d --from no-such-rev 2>&1)"; rc=$?
+check "W11 add --from an unknown revision exits 2 and creates nothing"   "$( [ "$rc" -eq 2 ] && [ ! -e "$wt/w11d" ] && ! git show-ref --verify --quiet refs/heads/agent/w11d; echo $?)" "rc=$rc $out"
+git worktree remove "$wt/w11c" >/dev/null 2>&1
+out="$(scripts/worktree.sh add w11c --from "$main_head" 2>&1)"; rc=$?
+check "W11 resuming a branch ignores --from and says so"   "$( [ "$rc" -eq 0 ] && has_s "$out" 'ignoring --from'; echo $?)" "rc=$rc $out"
+
 if [ "$fails" -ne 0 ]; then
   echo "test-worktree.sh: $fails of $cases case(s) FAILED"; exit 1
 fi

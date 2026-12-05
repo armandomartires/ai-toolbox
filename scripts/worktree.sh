@@ -3,12 +3,13 @@
 # working tree or an index.
 #
 # Usage:
-#   worktree.sh add <S###.T###|name>
+#   worktree.sh add <S###.T###|name> [--from <rev>]
 #                                     create (or report) the worktree; a task id
 #                                     gets <root>-worktrees/<id> on branch
 #                                     agent/<id>, and an existing branch is
 #                                     resumed, not recreated (S###.T### is the
-#                                     ADR-0066 task id)
+#                                     ADR-0066 task id); a new branch starts at
+#                                     <rev>, else at the main checkout's HEAD
 #   worktree.sh list                  every worktree; marks the main checkout,
 #                                     NESTED ones and foreign branch prefixes
 #   worktree.sh remove <name|path>    remove it (a name, or a path to ANY
@@ -53,7 +54,7 @@ BRANCH_PREFIX="agent/"
 # outside removes the whole class rather than guarding each case.
 WT_ROOT="$(dirname "$REPO")/$(basename "$REPO")-worktrees"
 
-usage() { sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; }
 
 name_ok() {
   case "$1" in
@@ -69,6 +70,19 @@ case "$cmd" in
   add)
     name="${1:-}"
     name_ok "$name" || { echo "worktree.sh: need a name of [A-Za-z0-9._-]" >&2; exit 2; }
+    shift
+    # --from <rev>: where a NEW branch starts. Without it, git's default, the
+    # main checkout's HEAD (we cd'd there above). The WorktreeCreate hook
+    # passes the spawning checkout's HEAD, so an isolated subagent starts
+    # where its session stands, not at master (S019.T008).
+    from=""
+    if [ "${1:-}" = "--from" ]; then
+      [ -n "${2:-}" ] || { echo "worktree.sh: --from needs a revision" >&2; exit 2; }
+      from=$(git rev-parse --verify --quiet "${2}^{commit}") || {
+        echo "worktree.sh: --from '${2}' is not a commit in this repository" >&2; exit 2; }
+      shift 2
+    fi
+    [ $# -eq 0 ] || { echo "worktree.sh: unexpected argument '$1'" >&2; exit 2; }
     path="$WT_ROOT/$name"
     branch="$BRANCH_PREFIX$name"
 
@@ -93,7 +107,12 @@ case "$cmd" in
     mkdir -p "$WT_ROOT" || exit 1
     if git show-ref --verify --quiet "refs/heads/$branch"; then
       echo "resuming existing branch $branch"
+      if [ -n "$from" ] && [ "$(git rev-parse "refs/heads/$branch")" != "$from" ]; then
+        echo "note: ignoring --from $from; the existing branch keeps its own commits"
+      fi
       git worktree add "$path" "$branch" || exit 1
+    elif [ -n "$from" ]; then
+      git worktree add -b "$branch" "$path" "$from" || exit 1
     else
       git worktree add -b "$branch" "$path" || exit 1
     fi

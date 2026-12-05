@@ -304,7 +304,8 @@ WSL and failed at `set: pipefail\r: invalid option name` (2026-11-08,
 & 'C:\Program Files\Git\bin\bash.exe' scripts/install.sh --client claude-code
 ```
 
-The `` came from `core.autocrlf=true`, Git for Windows' installer
+The `
+` came from `core.autocrlf=true`, Git for Windows' installer
 default: with no `.gitattributes`, it checked out 88 of the 91 tracked
 scripts CRLF. Git Bash tolerates the carriage return, which is why the
 pre-commit gate passed on every run here and never saw it. `.gitattributes`
@@ -413,8 +414,11 @@ follow the sibling rule through a hook:
 1. `bash scripts/install.sh --client claude-code` emits a
    `WorktreeCreate`/`WorktreeRemove` hook pair into the project's
    `.claude/settings.json` (source: `configs/claude-code/hooks/`, tracked;
-   `.claude/` is not). The create hook runs `worktree.sh add <slug>` and
-   answers the sibling path; the remove hook runs `worktree.sh remove
+   `.claude/` is not). The create hook runs `worktree.sh add <slug> --from
+   <HEAD of the input's cwd>` (when that `cwd` is a checkout of this
+   repository; otherwise the main checkout's HEAD) and answers the sibling
+   path, so an isolated subagent starts at its session's commits (committed
+   ones only: uncommitted changes in the caller are not carried over); the remove hook runs `worktree.sh remove
    <path>` and keeps the worktree when that refuses.
 2. The desktop fires `WorktreeCreate` for a Code-tab worktree session
    (measured 2026-11-09), with `$CLAUDE_PROJECT_DIR` **empty** and through
