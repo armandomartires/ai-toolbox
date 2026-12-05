@@ -679,6 +679,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T008_WorktreeBaseFromCaller.md
 - [x] S019.T009 — The runbook says why mods need `/reload-plugins --force`
   .ai/tasks/S019.T009_RunbookForcedReload.md
+- [>] S019.T010 — The nightly anthropic eval fits its call cap, so GitLab Pages deploys again
+  .ai/tasks/S019.T010_EvalCallCap.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

@@ -63,13 +63,16 @@ evals-live:
   # and 2h is not verified against the runner's maximum job timeout.
   # Read `elapsed_seconds` in the first evals-<provider>.json and resize.
   # --max-calls is the per-job cap on HTTP attempts, retries included: the run
-  # refuses to start above 250 and stops when 250 attempts have been made.
+  # refuses to start above 400 and stops when 400 attempts have been made.
+  # 58 tasks x 5 trials = 290 calls since S019.T004; 400 keeps the ~1.4x retry
+  # headroom 250 gave over 180 (S019.T010). At ~20 s a call that is ~97 min
+  # serial, inside the 2h timeout with less margin: resize from elapsed_seconds.
   # Not interruptible: a newer pipeline must not cancel a nightly run half-way.
   # Transcripts and a partial JSON are written as work finishes, so a timeout keeps them.
   timeout: 2h
   interruptible: false
   script:
-    - python3 evals/run.py --provider "$EVAL_PROVIDER" --trials 5 --max-calls 250 --out "evals-$EVAL_PROVIDER.json" --junit "evals-$EVAL_PROVIDER.xml" --transcripts "evals-$EVAL_PROVIDER-transcripts"
+    - python3 evals/run.py --provider "$EVAL_PROVIDER" --trials 5 --max-calls 400 --out "evals-$EVAL_PROVIDER.json" --junit "evals-$EVAL_PROVIDER.xml" --transcripts "evals-$EVAL_PROVIDER-transcripts"
   artifacts:
     when: always
     # Kept a year so scores can be tracked run over run. The transcripts hold
