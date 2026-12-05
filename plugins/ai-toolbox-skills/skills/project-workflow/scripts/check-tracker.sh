@@ -69,7 +69,7 @@ expect() {
     echo "FAIL  $desc (exit $code, want $want)"; printf '%s\n' "$out" | sed 's/^/        /'
     fails=$((fails + 1)); return
   fi
-  if [ -n "$pat" ] && ! printf '%s' "$out" | grep -q -- "$pat"; then
+  if [ -n "$pat" ] && ! grep -q -- "$pat" <<<"$out"; then
     echo "FAIL  $desc (output lacks '$pat')"; printf '%s\n' "$out" | sed 's/^/        /'
     fails=$((fails + 1)); return
   fi

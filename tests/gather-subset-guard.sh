@@ -108,7 +108,7 @@ run_fixture() {
 config_ok() {
   local out
   out="$(run_fixture f2-play-keyword-exclusion.yml)"
-  if printf '%s' "$out" | grep -q "Invalid configuration file"; then
+  if grep -q "Invalid configuration file" <<<"$out"; then
     echo "FAIL: ansible-lint rejected the harness config -- nothing was linted."
     printf '%s\n' "$out" | sed 's/^/       /'
     exit 1
@@ -123,8 +123,8 @@ pass=0
 expect_fire() {
   local fx="$1" want="$2" label="$3" out
   out="$(run_fixture "$fx")"
-  if printf '%s' "$out" | grep -Eq "$FIRED"; then
-    if printf '%s' "$out" | grep -q "$want"; then
+  if grep -Eq "$FIRED" <<<"$out"; then
+    if grep -q "$want" <<<"$out"; then
       echo "  PASS  $fx -> fired, $label"
       pass=$((pass + 1))
     else
@@ -143,7 +143,7 @@ expect_fire() {
 expect_silent() {
   local fx="$1" label="$2" out
   out="$(run_fixture "$fx")"
-  if printf '%s' "$out" | grep -Eq "$FIRED"; then
+  if grep -Eq "$FIRED" <<<"$out"; then
     echo "  FAIL  $fx -> FIRED but should be silent ($label)"
     printf '%s\n' "$out" | sed 's/^/        /'
     fail=1
@@ -200,7 +200,7 @@ cat > "$WORK/.ansible-lint" <<EOF
 profile: production
 EOF
 ctrl="$(run_fixture f6-bare-hostname-no-exclusion.yml)"
-if printf '%s' "$ctrl" | grep -Eq "$FIRED"; then
+if grep -Eq "$FIRED" <<<"$ctrl"; then
   echo "  FAIL  rule fired without enable_list -- the documented trap did not"
   echo "        reproduce, so this harness is not proving what it claims"
   fail=1

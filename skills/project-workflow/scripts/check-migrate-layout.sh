@@ -199,7 +199,7 @@ git -C "$R" add -A
 git -C "$R" commit -q -m "migrate"
 FOLLOW="$(git -C "$R" log --follow --format=%s -- .ai/tasks/S002.T001_AddParser.md)"
 check "git log --follow finds the moved brief's history" test "$(printf '%s\n' "$FOLLOW" | grep -c .)" -ge 2
-printf '%s\n' "$FOLLOW" | grep -qx "old layout" && ok "  ... including the commit before the move" || bad "  ... including the commit before the move"
+grep -qx "old layout" <<<"$FOLLOW" && ok "  ... including the commit before the move" || bad "  ... including the commit before the move"
 RENAMES="$(git -C "$R" show --stat --format= -M HEAD | grep -c '=>')"
 # The fixture's files are a few lines each, so a rewritten link can push a file
 # under git's 50% similarity; the files with no reference are the stable ones.

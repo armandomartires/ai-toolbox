@@ -65,7 +65,7 @@ ro=0
 scopes="$(printf '%s' "$tools" | grep -oE 'Bash\([^)]*\)')"
 while IFS= read -r sc; do
   [ -n "$sc" ] || continue
-  printf '%s' "$sc" | grep -qE '^Bash\(python3 (\*/repo-inventory/)?scripts/repo_inventory\.py \*\)$' || ro=1
+  grep -qE '^Bash\(python3 (\*/repo-inventory/)?scripts/repo_inventory\.py \*\)$' <<<"$sc" || ro=1
 done <<< "$scopes"
 rest="$(printf '%s' "$tools" | sed -E 's/Bash\([^)]*\)//g')"
 for t in $rest; do

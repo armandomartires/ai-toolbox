@@ -30,7 +30,7 @@ printf -- '---\nname: somebody-elses-refuter\n---\n' > "$T/refuter.md"
 out=$(python3 scripts/emit-agents.py claude-code "$T" 2>&1) || true
 
 check "stale emitted file for an undeclared role is pruned"   '[ ! -e "$T/designer-manager.md" ]'
-check "the pruning is announced"                               'printf "%s" "$out" | grep -q "agent pruned: designer-manager -> claude-code"'
+check "the pruning is announced"                               'grep -q "agent pruned: designer-manager -> claude-code" <<<"$out"'
 check "an unrelated file is left alone"                        '[ -f "$T/my-own-agent.md" ]'
 # Git Bash on Windows makes `ln -s` a copy unless MSYS asks for real links, and
 # a regular file naming the role IS ours to prune: there the case cannot be

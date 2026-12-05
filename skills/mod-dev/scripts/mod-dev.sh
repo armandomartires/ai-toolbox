@@ -51,7 +51,7 @@ cmd_check() { "$PY" scripts/check-mods.py; }
 cmd_scaffold() {
   name="${1:-}"
   [ -n "$name" ] || { echo "mod-dev: scaffold needs a name" >&2; exit 2; }
-  printf '%s' "$name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' || {
+  grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' <<<"$name" || {
     echo "mod-dev: '$name' is not lowercase kebab-case (the manifest rule)" >&2; exit 2; }
   if [ -e "mods/$name" ]; then echo "mod-dev: mods/$name exists; scaffold changes nothing" >&2; exit 2; fi
   cp -R mods/_template "mods/$name"

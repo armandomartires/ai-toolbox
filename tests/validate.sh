@@ -1851,7 +1851,7 @@ for f in skills/project-migration/templates/*.md \
                 NR==1 {fm=1; next}
                 fm==1 && $0=="---" {fm=2; next}
                 fm==2 && NF {print; exit}' "$f")"
-  if ! printf '%s\n' "$first" | grep -q "^<!-- Rendered by ai-toolbox's scripts/sync-"; then
+  if ! grep -q "^<!-- Rendered by ai-toolbox's scripts/sync-" <<<"$first"; then
     echo "BANNER: $f does not name ai-toolbox's generator on its first line; a"
     echo "BANNER: copy in another repo would read its paths as local (B-051)"
     fail=1
@@ -2146,6 +2146,22 @@ fi
 rm -rf "$scrub_dir"
 python3 scripts/sandbox/vault-fetch.py --self-test || fail=1
 bash -n scripts/sandbox/assert-sandbox.sh || fail=1
+
+# No printf piped into grep -q in a pipefail script (S019.T013). WHY: grep -q
+# exits at the first match, printf then dies of SIGPIPE, and pipefail turns the
+# match into a failure; on CI it made check-vendor fail now and then (pipeline
+# 1464). WHAT THIS PROVES: no tracked .sh with pipefail pipes printf or echo
+# into grep -q; the seeded line is the red proof. Use: grep -q PAT <<<"$var".
+pipe_q_re='(printf|echo)[^|]*[|][[:space:]]*grep[[:space:]]+-[a-zA-Z]*q'
+pipe_q_seed="$(mktemp)"; printf 'printf "%%s" "$x" \x7c grep -q y\n' > "$pipe_q_seed"
+grep -qE "$pipe_q_re" "$pipe_q_seed" || { echo "PIPEFAIL: the check misses its seeded line"; fail=1; }
+rm -f "$pipe_q_seed"
+pipe_q_hits=$(git ls-files -z '*.sh' | xargs -0 grep -l 'pipefail' 2>/dev/null | while IFS= read -r f; do
+  grep -nE "$pipe_q_re" "$f" | sed "s#^#$f:#" || true; done || true)
+if [ -n "$pipe_q_hits" ]; then
+  echo "PIPEFAIL: printf or echo piped into grep -q under pipefail; use grep -q PAT <<<\"\$var\":"
+  sed 's/^/PIPEFAIL:   /' <<<"$pipe_q_hits"; fail=1
+fi
 
 [ $fail -eq 0 ] && echo "validate.sh: OK"
 exit $fail
