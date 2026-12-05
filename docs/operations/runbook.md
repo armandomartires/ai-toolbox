@@ -959,8 +959,9 @@ before recording it — and again before acting on it.
 
 ## Letting the CI runner sandbox (gates-sandbox)
 
-`gates-sandbox` exits 77, an allowed failure, while it runs on the shared
-instance runner (tag `docker`): Docker's default seccomp profile and its
+`gates-sandbox` exits 77 when its runner cannot create user namespaces; since
+`S019.T015` that fails the pipeline. On the shared instance runner (tag
+`docker`) it always did: Docker's default seccomp profile and its
 masked `/proc` paths stop bubblewrap, so the sandbox is never tested. The fix
 is not to loosen that runner. sigma-infrastructure's ADR 0035 (amending its
 ADR 0020, which keeps the instance runner unprivileged) adds a separate
