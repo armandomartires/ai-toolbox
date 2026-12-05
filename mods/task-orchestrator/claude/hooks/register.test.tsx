@@ -10,7 +10,7 @@ const NO_VERDICT = 'The server-side auto mode classifier gave no verdict for Age
  * as given. `noVerdict` is how many of the plugin's spawns auto mode refuses
  * with no verdict, as it did in a desktop session; the model's own pass.
  */
-const engine = (on: On, options: { settings?: unknown; denySpawn?: string; noVerdict?: number; refuseStop?: boolean; cwdFails?: boolean; model?: string; session?: (e: Record<string, unknown>) => unknown; files?: Record<string, string> } = {}) => {
+const engine = (on: On, options: { settings?: unknown; denySpawn?: string; noVerdict?: number; refuseStop?: boolean; cwdFails?: boolean; model?: string; session?: (e: Record<string, unknown>) => unknown; files?: Record<string, string>; onStop?: (agentId: string) => Promise<unknown> } = {}) => {
   const spawned: { type: string; model?: string; name?: string; prompt: string }[] = []
   const refused: string[] = []
   const registered: Record<string, unknown>[] = []
@@ -91,6 +91,8 @@ const engine = (on: On, options: { settings?: unknown; denySpawn?: string; noVer
   on('tool.call', async (_, e) => {
     if (e.tool === 'TaskStop') {
       stopped.push(String((e as { task_id?: string }).task_id))
+      // The real engine ends the stopped agent's turn (reason aborted) before the stop answers (S019.T007).
+      if (options.onStop) await options.onStop(String((e as { task_id?: string }).task_id))
       if (options.refuseStop) return { deny: 'auto mode refused the stop' } as never
     }
     if (options.session && String(e.tool).startsWith('mcp__ccd_session')) {
@@ -763,7 +765,10 @@ const dispatchWriter = async ($: Hosted, input: Record<string, unknown>, subagen
   expect(answer).toContain(`# Assignment ${id} — role `)
   expect(await status($)).toMatch(new RegExp(`${id} → [a-z-]+ → .*→ blocked`))
   const role = new RegExp(`${id} → ` + '([a-z-]+)').exec(answer)?.[1] ?? 'builder'
-  const ran = await $.agent.spawn({ prompt: byLine(answer, `# Assignment ${id}`), description: `${id} ${role}`, subagentType: subagentType ?? `task-orchestrator:${role}`, name: id } as AgentSpawnInput)
+  // The coordinator's Agent call as the hand-off names it (its isolation included), then the spawn that call causes.
+  const prompt = byLine(answer, `# Assignment ${id}`)
+  await $.tool.call({ tool: 'Agent', tool_use_id: `call-${id}`, prompt, description: `${id} ${role}`, subagent_type: subagentType ?? `task-orchestrator:${role}`, ...(input.isolated === true ? { isolation: 'worktree' } : {}) } as never)
+  const ran = await $.agent.spawn({ prompt, description: `${id} ${role}`, subagentType: subagentType ?? `task-orchestrator:${role}`, name: id, tool_use_id: `call-${id}` } as AgentSpawnInput)
   expect(ran.deny).toBeUndefined()
   return { answer, ran }
 }
@@ -1739,7 +1744,7 @@ test('a worker stopped at its turn cap mid-step: collect names the cap, its work
   expect(got).toContain('stopped at its turn cap (120 turns) mid-step, before its report: its transcript ends on a tool result')
   expect(got).toContain(`its work is in worktree ${WT} on branch worktree-agent-agent-1: 2 uncommitted changes and 1 new commit`)
   expect(got).toContain('resume the same agent: SendMessage to agent-1 asking it to finish and write its report')
-  expect(got).toContain('do not dispatch B1 again: a retry starts a fresh worktree at HEAD and loses them')
+  expect(got).toContain('do not dispatch B1 again: a retry starts a fresh worktree and loses them')
 
   // Resumed by SendMessage: its next turn puts it back under the fence, and its report closes the task.
   await $.turn.start({ text: 'finish and report', turnId: 't2', agentId: 'agent-1' })
@@ -2418,4 +2423,231 @@ test("a retried task's earlier agent stays fenced by the row if it runs again (T
   expect(await status($)).toMatch(/B1 → builder → .*→ blocked/)
   expect((await $.tool.call({ tool: 'Write', file_path: '/p/probe-outside.txt', content: 'x', agentId: 'agent-1' })).deny).toContain('outside its allowed files')
   expect((await $.tool.call({ tool: 'Agent', prompt: 'x', description: 'y', agentId: 'agent-1' })).deny).toContain('may not call Agent')
+})
+
+// S019.T007: five defects seen in one real run of 12 tasks (three opus writers isolated in worktrees, sonnet reviewers),
+// and one seen while dispatching the fix.
+
+test('cancel all on running workers: the stop ends their turns as aborted, yet they read cancelled and the run is not failed (S019.T007)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  const world = engine(on, { onStop: agentId => $.turn.complete({ agentId, reason: 'aborted', answer: '', durationMs: 1, isAborted: true, turnId: 't' } as never) })
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  for (const id of ['S1', 'S2']) await $.tool.call(dispatch({ id, class: 'lookup', objective: `look ${id}` }))
+  const answer = String((await $.tool.call({ tool: CANCEL, id: 'all' } as never)).result)
+  // 0.7.2 answered "S1 ended before the cancel; collect it" and the rows read "failed · the worker's turn ended by aborted".
+  expect(answer).toBe('S1 cancelled\nS2 cancelled')
+  expect(world.stopped).toEqual(['agent-1', 'agent-2'])
+  const after = await status($)
+  expect(after).toMatch(/S1 → scout \[agent-1\].*→ cancelled → cancelled by the person/)
+  expect(after).toMatch(/S2 → scout \[agent-2\].*→ cancelled → cancelled by the person/)
+  expect(after).not.toContain('ended by aborted')
+  expect(after).not.toContain('run: failed')
+  expect(after).toContain('run: idle (2 task(s) cancelled)')
+  // A turn that ends aborted with no cancel behind it still fails its task.
+  await $.tool.call(dispatch({ id: 'S3', class: 'lookup', objective: 'look S3' }))
+  await $.turn.complete({ agentId: 'agent-3', reason: 'aborted', answer: '', durationMs: 1, isAborted: true, turnId: 't' } as never)
+  expect(await status($)).toMatch(/S3 → scout \[agent-3\].*→ failed → the worker's turn ended by aborted/)
+})
+
+test('an isolated writer whose worktree did not start at the checkout HEAD: its real base is recorded and the coordinator is told at once (S019.T007)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  const world = engine(on)
+  // This repository's WorktreeCreate hook puts an agent's worktree at <repo>-worktrees/agent-<id> on agent/agent-<id>.
+  const WT = '/p-worktrees/agent-agent-1'
+  const WT2 = '/p-worktrees/agent-agent-2'
+  capWorld(on, {
+    'git rev-parse HEAD': 'new222\n',
+    'git worktree list --porcelain': `worktree /p\nHEAD new222\nbranch refs/heads/claude/x\n\nworktree ${WT}\nHEAD old111\nbranch refs/heads/agent/agent-agent-1\n\nworktree ${WT2}\nHEAD new222\nbranch refs/heads/agent/agent-agent-2\n\n`,
+    [`git -C ${WT} rev-parse HEAD`]: 'old111\n',
+    [`git -C ${WT2} rev-parse HEAD`]: 'new222\n',
+    'git rev-list --count old111..new222': '1\n',
+  }, {})
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  const { answer } = await dispatchWriter($, { id: 'A', class: 'implementation', objective: 'build a', allowedFiles: ['mods/x/'], isolated: true })
+  // The assignment names the base to expect and the check to run, and promises no HEAD.
+  expect(answer).not.toContain('at HEAD')
+  expect(answer).toContain("It should start at the coordinator's checkout HEAD, new222")
+  expect(answer).toContain('run `git rev-parse HEAD` in your worktree and compare it with new222')
+  const mismatch = `base mismatch: A's worktree ${WT} starts at old111, not at the checkout HEAD its assignment named, new222, 1 commit behind it`
+  expect(world.appended.join('\n')).toContain(`[task-orchestrator] ${mismatch}`)
+  await $.turn.complete({ agentId: 'agent-1', reason: 'answer', answer: report('blocked', 'reset my base'), durationMs: 1, isAborted: false, turnId: 't' })
+  expect(String((await $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: ['A'] })).result)).toContain(mismatch)
+  // A worktree at the checkout's HEAD raises nothing.
+  const notes = world.appended.length
+  await dispatchWriter($, { id: 'B', class: 'implementation', objective: 'build b', allowedFiles: ['mods/y/'], isolated: true })
+  expect(world.appended.slice(notes).join('\n')).not.toContain('base mismatch')
+})
+
+test("collect of an isolated writer prints its changed files relative to the repository and the git commands that apply them (S019.T007)", async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  engine(on)
+  const WT = '/p-worktrees/agent-agent-1'
+  capWorld(on, {
+    'git rev-parse HEAD': 'base111\n',
+    'git worktree list --porcelain': `worktree /p\nHEAD base111\nbranch refs/heads/master\n\nworktree ${WT}\nHEAD base111\nbranch refs/heads/agent/agent-agent-1\n\n`,
+    [`git -C ${WT} rev-parse HEAD`]: 'base111\n',
+    [`git -C ${WT} status --porcelain -uall`]: ' M mods/x/a.ts\n?? mods/x/new.test.ts\n',
+    [`git -C ${WT} diff --name-only base111..HEAD`]: '',
+  }, {})
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  await dispatchWriter($, { id: 'A', class: 'implementation', objective: 'build a', allowedFiles: ['mods/x/'], isolated: true })
+  expect((await $.tool.call({ tool: 'Edit', file_path: '/p/mods/x/a.ts', old_string: 'a', new_string: 'b', agentId: 'agent-1' } as never)).deny).toBeUndefined()
+  await $.turn.complete({ agentId: 'agent-1', reason: 'answer', answer: report('completed'), durationMs: 1, isAborted: false, turnId: 't' })
+  const got = String((await $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: ['A'] })).result)
+  expect(got).toContain(`changes in worktree ${WT} (branch agent/agent-agent-1), 2 files relative to the repository: mods/x/a.ts, mods/x/new.test.ts`)
+  expect(got).toContain(`integrate, once its review passes, from your checkout's top: git -C ${WT} add -N -- mods/x && git -C ${WT} diff --binary HEAD -- mods/x | git apply`)
+  // A writer in the checkout gets no such lines: its work is already there.
+  await dispatchWriter($, { id: 'C', class: 'implementation', objective: 'build c', allowedFiles: ['src/c.ts'] })
+  await $.turn.complete({ agentId: 'agent-2', reason: 'answer', answer: report('completed'), durationMs: 1, isAborted: false, turnId: 't' })
+  expect(String((await $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: ['C'] })).result)).not.toContain('integrate, once')
+})
+
+test('an adopted isolated writer keeps its isolation and holds no checkout slot: a non-isolated writer is handed off beside it (S019.T007)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  const a = String((await $.tool.call(dispatch({ id: 'A', class: 'implementation', objective: 'build a', allowedFiles: ['mods/x/'], isolated: true }))).result)
+  expect(a).toContain('isolation "worktree"')
+  const promptA = byLine(a, '# Assignment A')
+  // The coordinator's Agent call, as the hand-off names it, then the spawn it causes (which carries no isolation).
+  await $.tool.call({ tool: 'Agent', tool_use_id: 'call-A', prompt: promptA, description: 'A builder', subagent_type: 'task-orchestrator:builder', isolation: 'worktree' } as never)
+  const ran = await $.agent.spawn({ prompt: promptA, description: 'A builder', subagentType: 'task-orchestrator:builder', tool_use_id: 'call-A' } as AgentSpawnInput)
+  expect(ran.agentId).toBe('agent-1')
+  // 0.7.2 queued B with "blockers: B: writer A is running without isolation".
+  const b = String((await $.tool.call(dispatch({ id: 'B', class: 'implementation', objective: 'write the guide', allowedFiles: ['docs/guide.md'] }))).result)
+  expect(b).toMatch(/B → builder → .*→ blocked → a writer is never spawned by the orchestrator/)
+  const now = await status($)
+  expect(now).not.toContain('running without isolation')
+  expect(now).toMatch(/A → builder \[agent-1\].*→ running/)
+  // An isolated hand-off's Agent call that drops the worktree is refused: it would write in the checkout.
+  const c = String((await $.tool.call(dispatch({ id: 'C', class: 'implementation', objective: 'build c', allowedFiles: ['mods/y/'], isolated: true }))).result)
+  const promptC = byLine(c, '# Assignment C')
+  await $.tool.call({ tool: 'Agent', tool_use_id: 'call-C', prompt: promptC, description: 'C builder', subagent_type: 'task-orchestrator:builder' } as never)
+  const refused = await $.agent.spawn({ prompt: promptC, description: 'C builder', subagentType: 'task-orchestrator:builder', tool_use_id: 'call-C' } as AgentSpawnInput)
+  expect(refused.deny).toBe('C is an isolated task: its Agent call needs isolation "worktree", as its hand-off names; make the call the hand-off names, unchanged')
+})
+
+test('a writer may write its helper script in the session scratchpad its assignment names; its shell commands are not matched by words (S019.T007)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  const PAD = '/tmp/claude-1000/p/sess/scratchpad'
+  on('session.info', () => ({ value: { transcriptPath: '', scratchpadDir: PAD } as never }))
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  const { answer } = await dispatchWriter($, { id: 'B1', class: 'implementation', objective: 'build a', allowedFiles: ['src/a.ts'] })
+  expect(answer).toContain(`Temporary scripts and scratch files go in the session's scratchpad, ${PAD}: it is writable for you`)
+  // 0.7.2 refused this as "outside the checkout".
+  expect((await $.tool.call({ tool: 'Write', file_path: `${PAD}/helper.py`, content: 'print(1)', agentId: 'agent-1' } as never)).deny).toBeUndefined()
+  expect((await $.tool.call({ tool: 'Write', file_path: '/tmp/elsewhere.py', content: 'x', agentId: 'agent-1' } as never)).deny).toContain(`outside the checkout (/p); temporary files go in the scratchpad ${PAD}`)
+  expect((await $.tool.call({ tool: 'Write', file_path: '/p/src/b.ts', content: 'x', agentId: 'agent-1' } as never)).deny).toContain('outside its allowed files')
+  // A compound command whose text holds words the guards know (tool names, a product name in a path) reaches the shell.
+  expect((await $.tool.call({ tool: 'Bash', command: `python3 ${PAD}/helper.py && cat /p/docs/Agent-Workflow-TaskStop-GitHub.md | grep SendMessage`, agentId: 'agent-1' } as never)).deny).toBeUndefined()
+})
+
+// S019.T007 risk review: M1, M2, L1, L2, L3.
+
+test('an isolated hand-off whose Agent call was not seen is isolated only if its worktree is found; else it is held to the checkout writer rules and stopped beside one (review M1)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  const world = engine(on)
+  capWorld(on, { 'git worktree list --porcelain': 'worktree /p\nHEAD base111\nbranch refs/heads/master\n\nworktree /p-worktrees/agent-agent-3\nHEAD base111\nbranch refs/heads/agent/agent-agent-3\n\n' }, {})
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  const a = String((await $.tool.call(dispatch({ id: 'A', class: 'implementation', objective: 'build a', allowedFiles: ['mods/x/'], isolated: true }))).result)
+  // A checkout writer is handed off beside the isolated hand-off, and runs.
+  await dispatchWriter($, { id: 'B', class: 'implementation', objective: 'write the guide', allowedFiles: ['docs/guide.md'] })
+  expect(await status($)).toMatch(/B → builder \[agent-1\].*→ running/)
+  // A's spawn with no Agent call seen and no worktree of its own: not adopted as isolated beside B; the worker is stopped.
+  const ran = await $.agent.spawn({ prompt: byLine(a, '# Assignment A'), description: 'A builder', subagentType: 'task-orchestrator:builder' } as AgentSpawnInput)
+  expect(ran.agentId).toBe('agent-2')
+  expect(world.stopped).toEqual(['agent-2'])
+  expect(world.appended.join('\n')).toContain('A was not admitted after its Agent call started (writer B is running in the same checkout; one writer at a time without isolation); the worker agent-2 was stopped')
+  expect(await status($)).toMatch(/A → builder → .*→ blocked/)
+  // One whose worktree is found is isolated as dispatched, and runs beside B.
+  const c = String((await $.tool.call(dispatch({ id: 'C', class: 'implementation', objective: 'build c', allowedFiles: ['mods/z/'], isolated: true }))).result)
+  const ranC = await $.agent.spawn({ prompt: byLine(c, '# Assignment C'), description: 'C builder', subagentType: 'task-orchestrator:builder' } as AgentSpawnInput)
+  expect(ranC.agentId).toBe('agent-3')
+  expect(await status($)).toMatch(/C → builder \[agent-3\].*→ running/)
+})
+
+test('the integration command is restricted to the allowed files, marks a changed file outside them, and says when commits cannot be included (review M2)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  engine(on)
+  const WT = '/p-worktrees/agent-agent-1'
+  // No git rev-parse answers: the base stays unknown.
+  capWorld(on, {
+    'git worktree list --porcelain': `worktree /p\nHEAD base111\nbranch refs/heads/master\n\nworktree ${WT}\nHEAD base111\nbranch refs/heads/agent/agent-agent-1\n\n`,
+    [`git -C ${WT} status --porcelain -uall`]: ' M mods/x/a.ts\n?? stray.txt\n?? mods/y z/b.ts\n',
+  }, {})
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  await dispatchWriter($, { id: 'A', class: 'implementation', objective: 'build a', allowedFiles: ['mods/x/', 'mods/y z/'], isolated: true })
+  await $.turn.complete({ agentId: 'agent-1', reason: 'answer', answer: report('completed'), durationMs: 1, isAborted: false, turnId: 't' })
+  const got = String((await $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: ['A'] })).result)
+  expect(got).toContain('3 files relative to the repository: mods/x/a.ts, stray.txt (outside its allowed files: not applied), mods/y z/b.ts')
+  expect(got).toContain(`git -C ${WT} add -N -- mods/x 'mods/y z' && git -C ${WT} diff --binary HEAD -- mods/x 'mods/y z' | git apply`)
+  expect(got).toContain(`Its base is unknown, so commits it made are not in this diff: check git -C ${WT} log first`)
+})
+
+test('while a cancel is in flight, only an aborted end reads cancelled: a report that lands then keeps its status, and a refused stop leaves no cancelled row (review L2)', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  let end: 'answer' | 'aborted' = 'answer'
+  // The engine reads its options at each call: the stop is refused once `refuseStop` is set.
+  const options = { refuseStop: false, onStop: (agentId: string) => $.turn.complete({ agentId, reason: end, answer: end === 'answer' ? report('completed') : '', durationMs: 1, isAborted: end === 'aborted', turnId: 't' } as never) }
+  engine(on, options)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  await $.tool.call(dispatch({ id: 'S1', class: 'lookup', objective: 'look S1' }))
+  // The worker's own report lands while the stop is in flight: it is completed, not cancelled.
+  expect(String((await $.tool.call({ tool: CANCEL, id: 'S1' } as never)).result)).toBe('S1 ended before the cancel; collect it')
+  expect(await status($)).toMatch(/S1 → scout \[agent-1\].*→ completed/)
+  // The stop is refused, yet the turn ended aborted: failed, never cancelled.
+  end = 'aborted'
+  options.refuseStop = true
+  await $.tool.call(dispatch({ id: 'S2', class: 'lookup', objective: 'look S2' }))
+  const answer = String((await $.tool.call({ tool: CANCEL, id: 'S2' } as never)).result)
+  expect(answer).toContain('S2: stop refused (auto mode refused the stop), yet its turn ended aborted: it is failed, not cancelled')
+  expect(await status($)).toMatch(/S2 → scout \[agent-2\].*→ failed/)
+})
+
+test("the base is compared with the HEAD the assignment named, not the checkout's HEAD at adoption (review L3)", async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  mock.env(on, {})
+  const world = engine(on)
+  const WT = '/p-worktrees/agent-agent-1'
+  const git: Record<string, string> = {
+    'git rev-parse HEAD': 'old111\n',
+    'git worktree list --porcelain': `worktree /p\nHEAD new222\nbranch refs/heads/claude/x\n\nworktree ${WT}\nHEAD old111\nbranch refs/heads/agent/agent-agent-1\n\n`,
+    [`git -C ${WT} rev-parse HEAD`]: 'old111\n',
+  }
+  capWorld(on, git, {})
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  const answer = String((await $.tool.call(dispatch({ id: 'A', class: 'implementation', objective: 'build a', allowedFiles: ['mods/x/'], isolated: true }))).result)
+  expect(answer).toContain("It should start at the coordinator's checkout HEAD, old111")
+  // The coordinator commits between the hand-off and its Agent call: the worktree still matches what the assignment named.
+  git['git rev-parse HEAD'] = 'new222\n'
+  const ran = await $.agent.spawn({ prompt: byLine(answer, '# Assignment A'), description: 'A builder', subagentType: 'task-orchestrator:builder' } as AgentSpawnInput)
+  expect(ran.agentId).toBe('agent-1')
+  expect(world.appended.join('\n')).not.toContain('base mismatch')
 })

@@ -101,15 +101,15 @@ export const startBlocker = (ledger: Ledger, task: Task, limits: Limits): string
   }
   if (ledger.filter(other => other.id !== task.id && (isActive(other) || holdsSlot(other))).length >= limits.maxConcurrent) return `${limits.maxConcurrent} workers already running`
   // A session worker has a worktree of its own and lands by rebase: no fence, no one-writer rule.
+  // One non-isolated writer at a time: an isolated writer works in its own worktree and holds no slot of the checkout,
+  // so it runs beside the one that works there, their files disjoint, since its work is applied to the checkout later
+  // (S019.T007: an isolated writer was named "running without isolation" and kept a checkout writer queued).
   if (task.isWriter && !isSession(task)) {
     for (const other of activeWriters(ledger)) {
       if (other.id === task.id) continue
-      if (!task.isolated || !other.isolated) {
-        if (!task.isolated && !other.isolated) return `writer ${other.id} is running in the same checkout; one writer at a time without isolation`
-        return `writer ${other.id} is running without isolation`
-      }
+      if (!task.isolated && !other.isolated) return `writer ${other.id} is running in the same checkout; one writer at a time without isolation`
       const shared = overlap(task.allowedFiles, other.allowedFiles)
-      if (shared.length) return `files overlap with writer ${other.id}: ${shared.join(', ')}`
+      if (shared.length) return `files overlap with ${other.isolated ? 'isolated ' : ''}writer ${other.id}: ${shared.join(', ')}`
     }
   }
   return undefined
@@ -126,7 +126,8 @@ export const admit = (ledger: Ledger, task: Task, patch: Partial<Task>, from: Ta
   if (!row) return { ledger, refused: `task ${task.id} is no longer in the ledger` }
   const wrongBlock = from === 'blocked' && isHandedOff(row) === resume
   if (row.status !== from || wrongBlock) return { ledger, refused: `task ${task.id} is ${row.status}, not ${from === 'blocked' ? (resume ? 'blocked by its worker' : 'handed off') : from}` }
-  const blocker = startBlocker(ledger, { ...row, status: 'queued' }, limits)
+  // Judged as the row will run: a patch that changes its isolation (an adopted call's worktree) is weighed with it.
+  const blocker = startBlocker(ledger, { ...row, ...patch, status: 'queued' }, limits)
   if (blocker) return { ledger, refused: blocker }
   return { ledger: setTask(ledger, task.id, { ...patch, status: 'running' }) }
 }
@@ -400,15 +401,30 @@ const resolveIn = (cwd: string, path: string): { inside: string | undefined; sho
 /** A path as the ledger keeps it: relative to `cwd` when under it, else resolved in full. */
 export const relativeTo = (cwd: string, path: string): string => resolveIn(cwd, path).shown
 
-/** Why a running worker may not write `path` now, or nothing. */
-export const writeBlocker = (ledger: Ledger, task: Task, path: string | undefined, cwd: string): string | undefined => {
+/** Whether `path` is an absolute path: a leading slash or a drive letter. */
+const isAbsolute = (path: string): boolean => {
+  const root = normalizePath(path)
+  return root.startsWith('/') || /^[A-Za-z]:/.test(root)
+}
+
+/**
+ * Why a running worker may not write `path` now, or nothing. `scratch` is the session's scratchpad directory, outside
+ * the checkout: a writer may put its temporary scripts there (S019.T007: a helper script was refused as "outside the
+ * checkout"). It widens nothing inside the checkout, where the allowed files still rule.
+ */
+export const writeBlocker = (ledger: Ledger, task: Task, path: string | undefined, cwd: string, scratch?: string): string | undefined => {
   if (!task.isWriter) return `${task.id} (${task.role}) is a read-only assignment and may not write`
   // An unknown checkout cannot fence: with no root every path would resolve as inside, so every write is refused.
-  const root = normalizePath(cwd ?? '')
-  if (!root.startsWith('/') && !/^[A-Za-z]:/.test(root)) return `${task.id}: the checkout path is unknown, so the write is refused`
+  if (!isAbsolute(cwd ?? '')) return `${task.id}: the checkout path is unknown, so the write is refused`
   if (path === undefined || path === '') return `${task.id}: a write with no path is refused`
   const target = resolveIn(cwd, path)
-  if (target.inside === undefined) return `${task.id} may not write ${target.shown}: outside the checkout (${normalizePath(cwd) || '/'})`
+  if (target.inside === undefined) {
+    // The path as resolved against the checkout, so a relative one that climbs out is judged where it lands. Only an
+    // absolute scratchpad that does not hold the checkout: one above it would open the whole checkout.
+    const pad = scratch && isAbsolute(scratch) && resolveIn(scratch, cwd).inside === undefined ? resolveIn(scratch, target.shown) : undefined
+    if (pad?.inside !== undefined) return undefined
+    return `${task.id} may not write ${target.shown}: outside the checkout (${normalizePath(cwd) || '/'})${scratch ? `; temporary files go in the scratchpad ${normalizePath(scratch)}` : ''}`
+  }
   const inside = target.inside
   // An owned path resolves against the same root, one outside it owns nothing here, and an empty list is the whole root.
   const owns = (owned: readonly string[]): boolean =>

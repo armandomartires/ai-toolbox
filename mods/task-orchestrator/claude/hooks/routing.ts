@@ -159,6 +159,15 @@ const profile = (description: string, readOnly: boolean, maxTurns: number, body:
  */
 export const WRITER_CHANGE_TURNS = 120
 
+/**
+ * The turns a reviewer or a risk reviewer gets: a 4,000-6,000 word document checked against a dozen sources. Seen in a
+ * real run of 12 tasks (S019.T007): two of the first three reviewers at 30 stopped mid-step with no report. Reading the
+ * assignment and the document takes about 3 turns; each of a dozen sources a read and one or two targeted searches,
+ * some 30; checking the claims that do not match against the sources again about 10; the report 1 or 2. That is some 45,
+ * plus the tenth the assignment keeps in reserve (contract.ts `turnReserve`); 60 holds it with room for a longer source.
+ */
+export const REVIEW_TURNS = 60
+
 export const ROLE_PROFILES: Record<Role, RoleProfile> = {
   utility: profile('Simple classification, extraction and short summaries over given text.', true, 10,
     'You do one bounded utility step: classify, extract or summarize exactly what the assignment names.'),
@@ -172,13 +181,13 @@ export const ROLE_PROFILES: Record<Role, RoleProfile> = {
     'You implement a well-scoped change inside the allowed files. You run the checks the assignment names and report what they printed.'),
   tester: profile('Unit tests and routine failure analysis.', false, 40,
     'You write or run tests and analyse failures. Tests you ran go under Checks with their output; tests you only wrote go under Next.'),
-  reviewer: profile('Independent code review of a change, read-only.', true, 30,
+  reviewer: profile('Independent code review of a change, read-only.', true, REVIEW_TURNS,
     'You review a change you did not write. Report defects with file and line, say what you verified and what you only read, and give a verdict: approve or request changes.'),
   planner: profile('Architecture, migration planning and ambiguous decomposition.', true, 40,
     'You produce a plan: the decomposition, the order, the files each step touches, the risks and how each step is verified.'),
   debugger: profile('Difficult debugging and cross-system root-cause analysis.', false, WRITER_CHANGE_TURNS,
     'You find the root cause of a failure with evidence, reproducing it where you can. A fix is in scope only when the assignment allows writes.'),
-  'risk-reviewer': profile('Security-sensitive review and high-risk change analysis, read-only.', true, 30,
+  'risk-reviewer': profile('Security-sensitive review and high-risk change analysis, read-only.', true, REVIEW_TURNS,
     'You assess a change for security and operational risk: what it exposes, what it can destroy, what it trusts. Report findings by severity with evidence.'),
   'frontier-specialist': profile('Exceptional long-horizon work that demonstrably needs the strongest model.', false, 80,
     'You take on a long-horizon task the coordinator could not route elsewhere. Report progress in the same shape as any worker.'),

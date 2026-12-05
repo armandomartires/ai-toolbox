@@ -114,7 +114,7 @@ test('a builder and a debugger have the turns a mod change with its 5-10 minute 
   expect(ROLE_PROFILES.builder.maxTurns).toBe(120)
   expect(ROLE_PROFILES.debugger.maxTurns).toBe(120)
   const readOnly = Object.fromEntries(Object.entries(ROLE_PROFILES).filter(([, one]) => one.readOnly).map(([name, one]) => [name, one.maxTurns]))
-  expect(readOnly).toEqual({ utility: 10, scout: 20, investigator: 40, reviewer: 30, planner: 40, 'risk-reviewer': 30 })
+  expect(readOnly).toEqual({ utility: 10, scout: 20, investigator: 40, reviewer: 60, planner: 40, 'risk-reviewer': 60 })
 })
 
 test('a full model id unavailable falls back to the next family up, never down to haiku', () => {

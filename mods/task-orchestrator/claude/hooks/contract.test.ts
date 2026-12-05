@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { COORDINATOR_PROTOCOL, assignmentId, buildContract, parseReport, turnReserve } from './contract'
-import { DEFAULT_LIMITS } from './routing'
+import { DEFAULT_LIMITS, ROLE_PROFILES, ROLES } from './routing'
 
 test('the contract carries the assignment, its bounds and the stop condition', () => {
   const text = buildContract(
@@ -11,7 +11,7 @@ test('the contract carries the assignment, its bounds and the stop condition', (
     60,
     ['- T1 (scout, completed): the parser is in src/cli.ts'],
   )
-  for (const line of ['# Assignment T2 — role builder (implementation)', '- src/cli.ts', '- the network', '- the flag parsed', '- npm test green', '- model sonnet, effort medium (requested;', 'at most 60 turns; retries 2, escalations 1', 'T1 (scout, completed): the parser', 'git worktree of your own at HEAD', 'committing, pushing, merging', 'updating the person\'s task board or task list (a Compass story']) {
+  for (const line of ['# Assignment T2 — role builder (implementation)', '- src/cli.ts', '- the network', '- the flag parsed', '- npm test green', '- model sonnet, effort medium (requested;', 'at most 60 turns; retries 2, escalations 1', 'T1 (scout, completed): the parser', 'You run in a git worktree of your own. It should start at the coordinator\'s checkout HEAD', 'committing, pushing, merging', 'updating the person\'s task board or task list (a Compass story']) {
     expect(text).toContain(line)
   }
   const readOnly = buildContract(
@@ -123,4 +123,52 @@ test('the first strong Status line wins: a later one in a findings echo is findi
   expect(parseReport('Status: partial\nNext: first\nNext: second').next).toBe('second')
   // A heading and its word on the next line still read as the status.
   expect(parseReport('## Status\nfailed\nFindings: broke').status).toBe('failed')
+})
+
+// S019.T007 item 1: three isolated writers were told "at HEAD" and their worktrees started one commit behind it.
+test('an isolated assignment names the base to expect and the check to run first, and promises no HEAD it cannot keep (S019.T007)', () => {
+  const writer = buildContract(
+    { id: 'A', role: 'builder', taskClass: 'implementation', objective: 'Build', allowedFiles: ['mods/x/'], isWriter: true, isolated: true, requested: { model: 'opus', effort: 'high' }, deps: [] },
+    { inputs: [], prohibited: [], deliverables: [], acceptance: [], tools: "the session's tools" },
+    DEFAULT_LIMITS, 120, [], { head: 'abc1234', scratch: '/tmp/claude-1000/proj/sess/scratchpad' },
+  )
+  expect(writer).not.toContain('at HEAD')
+  expect(writer).toContain("It should start at the coordinator's checkout HEAD, abc1234, without the checkout's uncommitted changes; the engine or a worktree hook picks the real base, so it may differ.")
+  expect(writer).toContain('run `git rev-parse HEAD` in your worktree and compare it with abc1234. If it differs, stop and report Status blocked with both commits')
+  expect(writer).toContain('Leave your work uncommitted in your worktree: the coordinator brings it into the checkout.')
+  // S019.T007 item 3: the scratchpad is named, and writable.
+  expect(writer).toContain("Temporary scripts and scratch files go in the session's scratchpad, /tmp/claude-1000/proj/sess/scratchpad: it is writable for you")
+  const reader = buildContract(
+    { id: 'R', role: 'reviewer', taskClass: 'review', objective: 'Review', allowedFiles: [], isWriter: false, isolated: true, requested: { model: 'sonnet', effort: 'high' }, deps: [] },
+    { inputs: [], prohibited: [], deliverables: [], acceptance: [], tools: 'read-only tools' },
+    DEFAULT_LIMITS, 60, [], { head: 'abc1234', scratch: '/tmp/pad' },
+  )
+  expect(reader).not.toContain('at HEAD')
+  expect(reader).not.toContain('git rev-parse')
+  expect(reader).not.toContain('scratchpad')
+  expect(reader).toContain("The coordinator checks your worktree's base")
+  expect(COORDINATOR_PROTOCOL).not.toContain('worktree at HEAD')
+  expect(COORDINATOR_PROTOCOL).toContain('the orchestrator tells you at once when it is not your checkout\'s HEAD')
+  // S019.T007 item 5: how an isolated writer's work is integrated.
+  expect(COORDINATOR_PROTOCOL).toContain('integrate an isolated writer\'s work yourself, one at a time and after its review passes')
+  expect(COORDINATOR_PROTOCOL).toContain('never copy files by hand')
+})
+
+// S019.T007 item 2: two of the first three reviewers at 30 turns stopped mid-step with no report.
+test('every read-only role is told to keep its reserve and write a partial report by its turn, and a review has turns for a long document (S019.T007)', () => {
+  for (const role of ROLES.filter(one => ROLE_PROFILES[one].readOnly)) {
+    const cap = ROLE_PROFILES[role].maxTurns
+    const text = buildContract(
+      { id: 'R', role, taskClass: 'review', objective: 'Read', allowedFiles: [], isWriter: false, isolated: false, requested: { model: 'sonnet', effort: 'high' }, deps: [] },
+      { inputs: [], prohibited: [], deliverables: [], acceptance: [], tools: 'read-only tools' },
+      DEFAULT_LIMITS, cap, [],
+    )
+    expect(text).toContain(`keep ${turnReserve(cap)} turns in reserve: by turn ${cap - turnReserve(cap)}`)
+    expect(text).toContain('write your report with Status partial, saying what is done, what is left and which sources you have not read yet')
+    expect(text).toContain(`- you reach turn ${cap - turnReserve(cap)} (the cap less the reserve), done or not.`)
+    expect(text).toContain('put the reads and searches that do not depend on one another in one response')
+  }
+  // A 4,000-6,000 word document against a dozen sources: some 45 turns and the reserve (routing.ts REVIEW_TURNS).
+  expect(ROLE_PROFILES.reviewer.maxTurns).toBe(60)
+  expect(ROLE_PROFILES['risk-reviewer'].maxTurns).toBe(60)
 })

@@ -60,7 +60,7 @@ test('two writers never share a checkout, and isolated writers never share files
   const isolatedB = task('B2', { role: 'builder', isWriter: true, isolated: true, allowedFiles: ['src/b.ts'] })
   expect(startBlocker([isolatedA, isolatedB], isolatedB, DEFAULT_LIMITS)).toBeUndefined()
   const overlapping = task('B3', { role: 'builder', isWriter: true, isolated: true, allowedFiles: ['docs/guide.md'] })
-  expect(startBlocker([isolatedA, overlapping], overlapping, DEFAULT_LIMITS)).toBe('files overlap with writer B1: docs/guide.md ~ docs')
+  expect(startBlocker([isolatedA, overlapping], overlapping, DEFAULT_LIMITS)).toBe('files overlap with isolated writer B1: docs/guide.md ~ docs')
   expect(overlap([], ['x'])).toEqual(['*'])
   expect(overlap(['a/b/'], ['./a/b'])).toEqual(['a/b'])
   // A reader beside a writer is fine.
@@ -335,4 +335,56 @@ test('with no usable checkout path every write is refused, not resolved against 
   }
   expect(writeBlocker([builder], builder, '/p/src/x', '/p')).toBeUndefined()
   expect(writeBlocker([builder], builder, 'C:/p/src/x', 'C:\p')).toBeUndefined()
+})
+
+// S019.T007 item 6: an isolated writer was named "running without isolation" and held a checkout writer queued.
+test('an isolated writer holds no checkout slot: a non-isolated writer runs beside it, files disjoint, and two checkout writers still never share (S019.T007)', () => {
+  const isolated = running('A', { role: 'builder', isWriter: true, isolated: true, allowedFiles: ['mods/x/'] })
+  const checkout = task('B', { role: 'builder', isWriter: true, allowedFiles: ['docs/guide.md'] })
+  expect(startBlocker([isolated, checkout], checkout, DEFAULT_LIMITS)).toBeUndefined()
+  // A hand-off holds the writer lock as a running writer does: the same answer.
+  const handed: Task = { ...isolated, status: 'blocked', handoff: true }
+  expect(startBlocker([handed, checkout], checkout, DEFAULT_LIMITS)).toBeUndefined()
+  // The other way round, and overlapping files still wait, naming the isolated writer as isolated.
+  const checkoutRunning = running('C', { role: 'builder', isWriter: true, allowedFiles: ['docs/guide.md'] })
+  const isolatedNext = task('D', { role: 'builder', isWriter: true, isolated: true, allowedFiles: ['mods/x/'] })
+  expect(startBlocker([checkoutRunning, isolatedNext], isolatedNext, DEFAULT_LIMITS)).toBeUndefined()
+  const overlapping = task('E', { role: 'builder', isWriter: true, allowedFiles: ['mods/x/a.ts'] })
+  expect(startBlocker([isolated, overlapping], overlapping, DEFAULT_LIMITS)).toBe('files overlap with isolated writer A: mods/x/a.ts ~ mods/x')
+  // A writer of the whole checkout overlaps everything.
+  expect(startBlocker([isolated, task('F', { role: 'builder', isWriter: true })], task('F', { role: 'builder', isWriter: true }), DEFAULT_LIMITS)).toBe('files overlap with isolated writer A: *')
+  // Two checkout writers: still one at a time.
+  expect(startBlocker([checkoutRunning, checkout], checkout, DEFAULT_LIMITS)).toContain('one writer at a time without isolation')
+  // The fence keeps the checkout writer off the isolated one's files.
+  expect(writeBlocker([isolated, { ...checkout, status: 'running' }], { ...checkout, status: 'running' }, '/p/mods/x/a.ts', '/p')).toContain('outside its allowed files')
+})
+
+// S019.T007 item 3: a writer's helper script in the session's scratchpad was refused as "outside the checkout".
+test('the scratchpad is writable for a writer; the checkout keeps its allowed files and a read-only role still writes nothing (S019.T007)', () => {
+  const pad = '/tmp/claude-1000/proj/sess/scratchpad'
+  const builder = running('B1', { role: 'builder', isWriter: true, allowedFiles: ['src/a.ts'] })
+  const ledger: Ledger = [builder, running('S1')]
+  expect(writeBlocker(ledger, builder, `${pad}/helper.py`, '/p', pad)).toBeUndefined()
+  expect(writeBlocker(ledger, builder, `${pad}/sub/dir/x.sh`, '/p', pad)).toBeUndefined()
+  // A relative path that climbs out of the checkout is judged where it lands.
+  expect(writeBlocker(ledger, builder, '../tmp/claude-1000/proj/sess/scratchpad/x.sh', '/p', pad)).toBeUndefined()
+  // Without the scratchpad, or beside it, the write outside the checkout is refused and the refusal names the scratchpad.
+  expect(writeBlocker(ledger, builder, `${pad}/helper.py`, '/p')).toContain('outside the checkout')
+  expect(writeBlocker(ledger, builder, '/tmp/claude-1000/proj/sess/other.py', '/p', pad)).toContain(`temporary files go in the scratchpad ${pad}`)
+  expect(writeBlocker(ledger, builder, `${pad}/../escape.py`, '/p', pad)).toContain('outside the checkout')
+  // Inside the checkout the allowed files still rule.
+  expect(writeBlocker(ledger, builder, '/p/src/b.ts', '/p', pad)).toContain('outside its allowed files')
+  // A scratchpad that holds the checkout opens nothing.
+  expect(writeBlocker(ledger, builder, '/elsewhere/x', '/p/q', '/')).toContain('outside the checkout')
+  expect(writeBlocker(ledger, builder, '/p/src/b.ts', '/p/src/..', '/p')).toContain('outside its allowed files')
+  // A read-only role writes nothing, scratchpad or not.
+  expect(writeBlocker(ledger, ledger[1]!, `${pad}/x`, '/p', pad)).toContain('read-only')
+})
+
+// S019.T007 review L1: the adoption's isolation override reaches admission only as the patch.
+test('admit judges the row with its patch over it: an isolation given by the patch is weighed (review L1)', () => {
+  const checkout = running('B', { role: 'builder', isWriter: true, allowedFiles: ['docs/guide.md'] })
+  const handed = task('A', { role: 'builder', isWriter: true, allowedFiles: ['mods/x/'], status: 'blocked', handoff: true })
+  expect(admit([checkout, handed], handed, {}, 'blocked', DEFAULT_LIMITS).refused).toContain('one writer at a time without isolation')
+  expect(admit([checkout, handed], handed, { isolated: true }, 'blocked', DEFAULT_LIMITS).refused).toBeUndefined()
 })
