@@ -677,6 +677,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T007_OrchestratorRunDefects.md
 - [?] S019.T008 — Worktrees start at the spawning checkout's HEAD, not master
   .ai/tasks/S019.T008_WorktreeBaseFromCaller.md
+- [x] S019.T009 — The runbook says why mods need `/reload-plugins --force`
+  .ai/tasks/S019.T009_RunbookForcedReload.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

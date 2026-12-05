@@ -532,6 +532,21 @@ what every session loads, so keep it on `master`.
   task-compass print their version on the desktop (`AGENT-WATCH 0.8.1` under
   the Sessions table, `COMPASS 0.9.2` after the board's legend), which says
   which copy draws.
+- **Why a mod needs `/reload-plugins --force`.** A plain reload is held back
+  when it would add or remove a plugin's MCP server, since that rebuilds the
+  prompt cache; `--force` applies it anyway (the CLI reference says nothing
+  more of the flag). task-compass and task-orchestrator register tools
+  (`mcp__task-compass__*`, `mcp__task-orchestrator__*`), so any reload that
+  brings them in needs `--force`; switchboard registers none and reloads
+  plainly. A landing on `master` that changes a mod's tools is held back the
+  same way. Until 2026-12-05 every desktop session needed that forced reload
+  before the mods were usable; it stopped after two changes made together
+  (`S019.T009`): the four organization-library copies uninstalled on
+  claude.ai, and both CLIs (WSL and Windows) updated from 2.1.331 to 2.1.337,
+  which takes in 2.1.336's fix for hooks dropped after `/reload-plugins`.
+  Which of the two fixed it is not known; the synced copies were still in
+  `~/.claude/plugins/synced/` afterwards. If it comes back, check those two
+  first, then read the mod's version line to see which copy draws.
 - **Several mods**: `CLAUDE_CODE_PLUGIN_DIRS` takes them separated by the
   platform's path-list separator (`:` in WSL, `;` on Windows).
 - **Check it** with `tests/test-mods.sh`. In WSL it picks the Windows
