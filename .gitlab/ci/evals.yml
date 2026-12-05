@@ -2,7 +2,7 @@
 #
 # evals-mock: the default. Replays canned responses, no network, no keys.
 #   Runs on every MR and on master pushes.
-# evals-live: real providers, ONLY on a scheduled pipeline on master. The
+# evals-live: real providers, ONLY on the "nightly evals" schedule on master. The
 #   keys (ANTHROPIC_API_KEY, XAI_API_KEY, OPENAI_API_KEY) are protected, masked project
 #   variables scoped to the `evals-live` environment, so they exist only in
 #   this job, and only on the protected master ref. They are read
@@ -49,10 +49,14 @@ evals-live:
   # the pipeline (allow_failure). The first rule matches those two by name, so
   # an unset or invisible $EVAL_PROVIDER falls to the second rule and stays
   # blocking (fail closed); the schedule/default-branch condition is the same in both.
+  # S019.T016: only the "nightly evals" schedule. Every schedule used to match, so
+  # the daily dashboard rebuild ran (and paid for) all three providers again and
+  # its pages job waited on them. Renaming that schedule stops the evals: keep
+  # its description and this string equal.
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($EVAL_PROVIDER == "xai" || $EVAL_PROVIDER == "openai")
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_PIPELINE_SCHEDULE_DESCRIPTION == "nightly evals" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($EVAL_PROVIDER == "xai" || $EVAL_PROVIDER == "openai")
       allow_failure: true
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_PIPELINE_SCHEDULE_DESCRIPTION == "nightly evals" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   parallel:
     matrix:
       - EVAL_PROVIDER: [anthropic, xai, openai]

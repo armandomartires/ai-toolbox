@@ -691,6 +691,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T014_ScaffoldSigpipe.md
 - [x] S019.T015 — gates-sandbox's exit 77 fails the pipeline now that it runs on the userns runner
   .ai/tasks/S019.T015_GatesSandboxStrict.md
+- [?] S019.T016 — The live evals run only on the nightly-evals schedule, not again with the dashboard rebuild
+  .ai/tasks/S019.T016_EvalsOneSchedule.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
