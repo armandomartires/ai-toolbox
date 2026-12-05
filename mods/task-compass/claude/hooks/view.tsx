@@ -145,8 +145,11 @@ const noteBelow = ($: EngineInterface, said: string) => {
  */
 const isEngineElement = (value: unknown) => typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'engine'
 
+/** `3 rows under Sprint history …` as the short caption `3 rows skipped`. */
+const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
+
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.13.0'
+export const VERSION = '0.13.1'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -257,6 +260,8 @@ export const registerPane = (on: On) => {
       read($, panelRows),
       read($, forge),
     ])
+    // A `.ai/` board's where is its folder, then after a newline what its roadmap's unreadable rows say.
+    const [place = '', note = ''] = where.split('\n')
     const isTerminal = e.surface === 'terminal'
     const cols = Math.max(COLUMN_MIN, e.props.bodyColumns)
     if (from === 'forge' && card !== null) {
@@ -474,7 +479,7 @@ export const registerPane = (on: On) => {
         {panel(
           {
             title: 'Sprints',
-            code: sprintList.length === 0 ? undefined : `${sprintList.length} sprint${sprintList.length === 1 ? '' : 's'}`,
+            code: sprintList.length === 0 ? undefined : `${sprintList.length} sprint${sprintList.length === 1 ? '' : 's'}${from === 'ai' && note ? ` · ${skippedOf(note)}` : ''}`,
             width: cols,
             bracketed: true,
             resize: { key: SPRINTS_HANDLE, rows: bodyRows, held, min: MINS[SPRINTS_HANDLE] },
@@ -485,7 +490,7 @@ export const registerPane = (on: On) => {
                 {from === 'ai'
                   ? /\.ai-layout\.json: /.test(where)
                     ? where
-                    : `No sprints in ${where || '.ai/'}: its roadmap's Sprint history has no rows`
+                    : `No sprints in ${place || '.ai/'}: ${note || "its roadmap's Sprint history has no rows"}`
                   : `No sprints in ${where || GOALS_FILE} — run /goals init`}
               </Text>
             ) : (

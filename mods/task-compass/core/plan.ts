@@ -112,32 +112,76 @@ export const statusOfRaw = (raw: string) => {
   return status ? { status, known: true } : { status: 'todo' as const, known: false }
 }
 
-export type RoadmapRow = { n: number; name: string; dates: string; theme: string; isMarkedOpen: boolean }
+export type RoadmapRow = { n: number; name: string; title: string; dates: string; theme: string; isMarkedOpen: boolean }
 
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim())
 
-/** The *Sprint history* table's rows, in file order. */
-export const parseRoadmap = (text: string): RoadmapRow[] => {
+export type Roadmap = {
+  rows: RoadmapRow[]
+  /** Data rows of the table, read or not. */
+  found: number
+  /** Data rows whose first cell is no sprint id and name. */
+  skipped: number
+}
+
+// The documented `S002_Name`, or the tolerated `S002 Name` (the id may be in
+// backticks, the name free text). Backticks are stripped before this runs.
+const SPRINT_CELL = /^S(\d{3})(?:_([A-Za-z0-9_]+)|(?:\s+|\s*[-–—:]\s*)(.+))$/
+
+const EXPECTED = 'expected `S001_Name` or `S001` Name'
+
+/** The *Sprint history* table: its rows in file order, and how many data rows it held. */
+export const readRoadmap = (text: string): Roadmap => {
   const lines = text.split(/\r?\n/)
   const start = lines.findIndex(line => /^##\s+Sprint history\b/i.test(line))
-  if (start < 0) return []
+  if (start < 0) return { rows: [], found: 0, skipped: 0 }
   const rows: RoadmapRow[] = []
+  let found = 0
+  const table: string[] = []
   for (const line of lines.slice(start + 1)) {
     if (/^##\s/.test(line)) break
-    if (!line.trim().startsWith('|')) continue
+    if (line.trim().startsWith('|')) table.push(line)
+  }
+  const isRule = (line: string | undefined) => line !== undefined && /^[\s|:-]+$/.test(line) && line.includes('-')
+  for (const [i, line] of table.entries()) {
+    // A rule line (only dashes and colons) and the header line above it are not rows.
+    if (isRule(line) || isRule(table[i + 1])) continue
+    found++
     const [sprint = '', dates = '', , theme = ''] = cells(line)
-    const m = /^`?S(\d{3})_([A-Za-z0-9_]+)`?$/.exec(sprint)
-    if (!m?.[1] || !m[2]) continue
+    const m = SPRINT_CELL.exec(sprint.replace(/`/g, '').trim())
+    // The identifier form reads as words; free text is the person's own, minus a leading dash or colon.
+    const free = m?.[3]?.replace(/^[-–—:]\s*/, '').trim()
+    const name = m?.[2] ?? free
+    if (!m?.[1] || !name) continue
     rows.push({
       n: Number(m[1]),
-      name: m[2],
+      name,
+      title: m[2] !== undefined ? spaced(m[2]) : name,
       dates: dates.replace(/`/g, ''),
       theme: theme.replace(/`/g, ''),
       isMarkedOpen: /\(open\)/i.test(dates),
     })
   }
 
-  return rows
+  return { rows, found, skipped: found - rows.length }
+}
+
+/** The *Sprint history* table's rows, in file order. */
+export const parseRoadmap = (text: string): RoadmapRow[] => readRoadmap(text).rows
+
+const rowsOf = (n: number) => `${n} ${n === 1 ? 'row' : 'rows'}`
+
+/**
+ * What a person must hear of the table: it has rows and none is readable, or
+ * some were skipped. Empty when every row read, or there are none.
+ */
+export const roadmapNote = (read: Roadmap): string => {
+  if (read.skipped === 0) return ''
+  if (read.rows.length === 0) {
+    return `${rowsOf(read.found)} under Sprint history, none starts with S### and a name (${EXPECTED})`
+  }
+
+  return `${rowsOf(read.skipped)} under Sprint history skipped, not starting with S### and a name (${EXPECTED})`
 }
 
 /**
@@ -182,10 +226,23 @@ export const briefStory = (brief: BriefFile, tasksDir: string): BriefEntry | und
   }
 }
 
+/** The goal of a sprint derived from briefs alone. */
+export const MISSING_GOAL = "missing from the roadmap's Sprint history"
+
+/** Whether a Dates cell names no end: empty, or `start →`. */
+const hasNoEnd = (cell: string) => {
+  const dates = datesOf(cell)
+
+  return dates === '' || dates.endsWith('→')
+}
+
 /**
  * The roadmap's sprints with their briefs, in number order, the open ones
- * last so they sit together. A sprint is open when its Dates cell says
- * `(open)` and a task of it is not done (rule A of the design brief).
+ * last so they sit together. A sprint is open when a task of it is not done
+ * and its Dates cell says `(open)`; when no row of the roadmap says `(open)`,
+ * a Dates cell with no end date is enough (rule A of the design brief,
+ * relaxed). A brief whose sprint has no roadmap row gets a derived sprint,
+ * labelled `S###`, with no title or dates, its goal saying it is missing.
  */
 export const planSprints = (rows: RoadmapRow[], briefs: BriefFile[], tasksDir: string): Sprint[] => {
   const entries = briefs
@@ -194,6 +251,13 @@ export const planSprints = (rows: RoadmapRow[], briefs: BriefFile[], tasksDir: s
     .sort((a, b) => a.story.id.localeCompare(b.story.id))
   const byNumber = new Map<number, RoadmapRow>()
   for (const row of rows) if (!byNumber.has(row.n)) byNumber.set(row.n, row)
+  const derived = new Set<number>()
+  for (const entry of entries) {
+    if (byNumber.has(entry.sprint)) continue
+    byNumber.set(entry.sprint, { n: entry.sprint, name: '', title: '', dates: '', theme: '', isMarkedOpen: false })
+    derived.add(entry.sprint)
+  }
+  const anyMarked = rows.some(row => row.isMarkedOpen)
 
   const sprints = [...byNumber.values()]
     .sort((a, b) => a.n - b.n)
@@ -201,16 +265,17 @@ export const planSprints = (rows: RoadmapRow[], briefs: BriefFile[], tasksDir: s
       const own = entries.filter(entry => entry.sprint === row.n)
       const stories = own.map(entry => entry.story)
       const unknown = own.filter(entry => !entry.known).length
+      const isMarked = row.isMarkedOpen || (!anyMarked && hasNoEnd(row.dates))
       return {
         n: row.n,
         label: `S${pad3(row.n)}`,
-        title: spaced(row.name),
+        title: row.title,
         // A theme that only points to a review is no goal.
-        goal: /^→/.test(row.theme) ? '' : row.theme,
+        goal: derived.has(row.n) ? MISSING_GOAL : /^→/.test(row.theme) ? '' : row.theme,
         dates: datesOf(row.dates),
         status: deriveStatus(stories),
         stories,
-        isOpen: row.isMarkedOpen && stories.some(story => story.status !== 'done'),
+        isOpen: isMarked && stories.some(story => story.status !== 'done'),
         ...(unknown > 0 ? { unknown } : {}),
       }
     })

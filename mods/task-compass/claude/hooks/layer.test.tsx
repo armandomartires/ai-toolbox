@@ -586,3 +586,51 @@ test('on a forge with an invalid .ai-layout.json the story tool names the tracke
   expect(text).not.toContain('No task')
   expect(log.writes).toEqual([])
 })
+
+// A roadmap whose rows are not S###_Name: the person is told why, not that the table is empty.
+const UNREADABLE = (...rows: string[]) =>
+  `# Roadmap\n\n## Sprint history\n\n| Sprint | Dates | Commits | Theme |\n|---|---|---|---|\n${rows.join('\n')}\n`
+const BRIEF = (status: string) => `# Task\n**Status**: ${status}\n`
+
+test('a roadmap of rows with no S### and a name says so, in the pane and in the story tool', async ($, on) => {
+  mock.clock(on)
+  project(on, { '/q/.ai/00.CONVENTIONS.md': '# C\n', '/q/.ai/30.ROADMAP.md': UNREADABLE('| Alpha | | | |', '| Beta | | | |', '| 3 | | | |', '| Delta | | | |') }, false)
+  await $.session.start({ cwd: '/q', surface: 'terminal', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(
+    (await ui.find({ text: /4 rows under Sprint history, none starts with S### and a name \(expected `S001_Name` or `S001` Name\)/ }))?.text,
+  ).toBeDefined()
+  expect(await ui.find({ text: /has no rows/ })).toBeUndefined()
+  await ui.unmount()
+  const ran = await $.tool.call({ tool: 'mcp__task-compass__story' })
+  expect(String(ran.result)).toContain('4 rows under Sprint history, none starts with S### and a name')
+})
+
+test('the tolerated spellings and briefs missing from the roadmap show as sprints, skipped rows counted', async ($, on) => {
+  mock.clock(on)
+  project(
+    on,
+    {
+      '/q/.ai/00.CONVENTIONS.md': '# C\n',
+      '/q/.ai/30.ROADMAP.md': UNREADABLE('| `S002` Generic project | 2026-11-01 – | — | |', '| Odd row | | | |'),
+      '/q/.ai/tasks/S002.T001_First.md': BRIEF('in progress'),
+      '/q/.ai/tasks/S007.T001_Name.md': BRIEF('todo'),
+    },
+    false,
+  )
+  await $.session.start({ cwd: '/q', surface: 'terminal', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ text: /S002 Generic project/ }))?.text).toBeDefined()
+  expect((await ui.find({ text: /S007/ }))?.text).toBeDefined()
+  expect((await ui.find({ text: /2 SPRINTS · 1 ROW SKIPPED/i }))?.text).toBeDefined()
+  await ui.unmount()
+  const ran = String((await $.tool.call({ tool: 'mcp__task-compass__story' })).result)
+  expect(ran).toContain('S002 Generic project [open]')
+  expect(ran).toContain('S007.T001 Name [To do]')
+  // A derived sprint has no title: no stray blank between its label and the mark.
+  expect(ran).toContain('S007 [open]')
+  expect(ran).not.toContain('S007  ')
+  expect(ran).toContain('1 row under Sprint history skipped')
+})

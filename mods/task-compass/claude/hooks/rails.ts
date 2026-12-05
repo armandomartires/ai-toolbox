@@ -207,7 +207,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
     return {
       color: STATUS[one.status].color,
       lines: [
-        ...wrapped(one.title, inner, { bold: true }),
+        ...(one.title ? wrapped(one.title, inner, { bold: true }) : []),
         statusLine(one.status),
         ...(one.goal ? wrapped(`Goal: ${one.goal}`, inner) : []),
         ...(one.dates ? wrapped(one.dates, inner, { dim: true }) : []),
@@ -230,7 +230,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
       lines: [
         ...wrapped(story.title, inner, { bold: true }),
         statusLine(story.status),
-        ...wrapped(`Story ${story.id} · ${one.title}`, inner, { dim: true }),
+        ...wrapped(`Story ${story.id}${one.title ? ` · ${one.title}` : ''}`, inner, { dim: true }),
         ...story.details.flatMap(detail => wrapped(`· ${detail}`, inner)),
         ...(isFocus && tasks.length > 0
           ? wrapped(`Claude: ${done}/${tasks.length} live tasks done${isGuess ? ' (matched by wording)' : ''}`, inner, { dim: true })
@@ -258,7 +258,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
     // The current sprint's mark is the screen's one peak, in white.
     glyph: ctx.isCurrent ? '◉' : STATUS[one.status].glyph,
     color: ctx.isCurrent ? 'white' : STATUS[one.status].color,
-    text: `${sprintLabel(one)} ${shortTitle(one)}`,
+    text: [sprintLabel(one), shortTitle(one)].filter(Boolean).join(' '),
     bold: ctx.isCurrent,
     dim: !ctx.isCurrent && one.status === 'done',
     card: sprintCard(),

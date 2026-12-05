@@ -14,7 +14,7 @@ import {
   statusFromWords,
 } from './model'
 import type { PlanUpdate } from './model'
-import { briefName, layoutOf, parseRoadmap, planSprints, ROADMAP_FILE, taskIdOf } from './plan'
+import { briefName, layoutOf, planSprints, readRoadmap, roadmapNote, ROADMAP_FILE, taskIdOf } from './plan'
 import type { BriefFile } from './plan'
 import { CONF_UNREADABLE, confProblem, forgeDecline, forgeState, forgeText, isForge, trackerOf } from './tracker'
 import type { Forge, Tracker } from './tracker'
@@ -51,6 +51,8 @@ let aiRoot = ''
 let leftover = ''
 /** Why a declared layer cannot be read: a malformed `.ai-layout.json`, reported as is. */
 let layerError = ''
+/** What the roadmap's rows say that a person must hear: unreadable rows, counted. */
+let layerNote = ''
 /** What the `.ai/` board was last built from: the roadmap's and each brief's mtime and size. */
 let layerKey = ''
 /** Each brief's text by its full path, with the mtime and size it was read at. */
@@ -243,7 +245,10 @@ const loadLayer = async ($: EngineInterface, root: string, force: boolean) => {
   const briefs: BriefFile[] = files.map((entry, i) => ({ file: entry.name, text: briefCache.get(paths[i]!)?.text ?? '' }))
 
   const text = stat ? await $.fs.read(roadmap).catch(() => '') : ''
-  await publish($, planSprints(parseRoadmap(text), briefs, tasksDir), 'ai', root)
+  const roadmapRows = readRoadmap(text)
+  layerNote = roadmapNote(roadmapRows)
+  // The note rides with the folder, after a newline: the pane splits them.
+  await publish($, planSprints(roadmapRows.rows, briefs, tasksDir), 'ai', layerNote ? `${root}\n${layerNote}` : root)
 }
 
 /** Whether a folder holds a board: a layout declaration, a tracker.conf, a GOALS.md, or a `.ai/` with one or a roadmap. */
@@ -341,13 +346,16 @@ const loadGoals = async ($: EngineInterface, force = false) => {
 const aiBoardText = (list: Sprint[]) => {
   if (layerError) return `No plan is shown: ${layerError}.`
   const open = list.filter(sprint => sprint.isOpen)
-  if (open.length === 0) return 'No sprint is open.'
+  const note = layerNote ? ` (${layerNote})` : ''
+  if (list.length === 0) return `No sprints: ${layerNote || "the roadmap's Sprint history has no rows"}.`
+  if (open.length === 0) return `No sprint is open.${note}`
 
   return open
     .flatMap(sprint => [
-      `${sprint.label ?? `S${sprint.n}`} ${sprint.title} [open]${sprint.goal ? ` goal: ${sprint.goal}` : ''}`,
+      `${[sprint.label ?? `S${sprint.n}`, sprint.title].filter(Boolean).join(' ')} [open]${sprint.goal ? ` goal: ${sprint.goal}` : ''}`,
       ...sprint.stories.map(story => `  ${story.id} ${story.title} [${STATUS[story.status].label}]`),
     ])
+    .concat(layerNote ? [`Note: ${layerNote}.`] : [])
     .join('\n')
 }
 

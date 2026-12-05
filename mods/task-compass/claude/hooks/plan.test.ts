@@ -8,6 +8,8 @@ import {
   parseRoadmap,
   planSprints,
   rawStatus,
+  readRoadmap,
+  roadmapNote,
   spaced,
   statusOfRaw,
   taskIdOf,
@@ -184,4 +186,123 @@ test('on a .ai/ board the work is looked for in every open sprint', () => {
   expect(focusOf(sprints, { story: 'S089.T001' }, [])).toMatchObject({ focusId: 'S089.T001', isGuess: false })
   // The open sprints' columns are named by their labels.
   expect(columnRows(sprints.at(-1)!, context())[0]?.text).toBe('S089 Owner Step Tiers')
+})
+
+const table = (...rows: string[]) =>
+  `# Roadmap\n\n## Sprint history\n\n| Sprint | Dates | Commits | Theme |\n|---|---|---|---|\n${rows.join('\n')}\n\n## Next\n`
+
+test('a roadmap row reads as `S002_Name`, `S002` Name or S002 Name, the title from the text', () => {
+  const rows = parseRoadmap(
+    table(
+      '| `S001_Base_Work` | 2026-11-01 | — | a |',
+      '| `S002` Generic project | 2026-11-02 | — | b |',
+      '| S003 Plain text name | 2026-11-03 | — | c |',
+      '| S004_Bare | 2026-11-04 | — | d |',
+    ),
+  )
+  expect(rows.map(row => [row.n, row.name])).toEqual([
+    [1, 'Base_Work'],
+    [2, 'Generic project'],
+    [3, 'Plain text name'],
+    [4, 'Bare'],
+  ])
+  const sprints = planSprints(rows, [], TASKS)
+  expect(sprints.map(one => one.title)).toEqual(['Base Work', 'Generic project', 'Plain text name', 'Bare'])
+})
+
+test('a table of only unreadable rows is told apart from an empty one, with the count', () => {
+  const unreadable = readRoadmap(table('| Generic | 2026-11-01 | — | a |', '| S002 | x | — | b |', '| `T3` Name | | | |', '| 4 | | | |'))
+  expect(unreadable).toMatchObject({ found: 4, skipped: 4 })
+  expect(unreadable.rows).toEqual([])
+  expect(roadmapNote(unreadable)).toBe(
+    '4 rows under Sprint history, none starts with S### and a name (expected `S001_Name` or `S001` Name)',
+  )
+  // An empty table, and a roadmap with no section, hold no rows to count.
+  expect(roadmapNote(readRoadmap(table()))).toBe('')
+  expect(roadmapNote(readRoadmap('# Roadmap\n'))).toBe('')
+})
+
+test('a mixed table says how many rows were skipped', () => {
+  const mixed = readRoadmap(table('| `S001_Base` | 2026-11-01 | — | a |', '| Generic | | | |', '| `S002` Next one | | | |', '| — | | | |'))
+  expect(mixed.rows.map(row => row.n)).toEqual([1, 2])
+  expect(mixed).toMatchObject({ found: 4, skipped: 2 })
+  expect(roadmapNote(mixed)).toBe(
+    '2 rows under Sprint history skipped, not starting with S### and a name (expected `S001_Name` or `S001` Name)',
+  )
+  expect(roadmapNote(readRoadmap(table('| `S001_Base` | | | |', '| Generic | | | |')))).toMatch(/^1 row under/)
+})
+
+test('briefs whose sprint has no roadmap row make a derived sprint, marked missing', () => {
+  const rows = parseRoadmap(table('| `S001_Base` | 2026-11-01 – 2026-11-02 | — | a |'))
+  const sprints = planSprints(
+    rows,
+    [
+      { file: 'S001.T001_Done.md', text: '# T\n**Status**: done\n' },
+      { file: 'S007.T001_Name.md', text: '# T\n**Status**: in progress\n' },
+      { file: 'S007.T002_Other.md', text: '# T\n**Status**: done\n' },
+    ],
+    TASKS,
+  )
+  expect(sprints.map(one => one.label)).toEqual(['S001', 'S007'])
+  expect(sprints[1]).toMatchObject({
+    n: 7,
+    title: '',
+    dates: '',
+    goal: "missing from the roadmap's Sprint history",
+    isOpen: true,
+  })
+  expect(sprints[1]?.stories.map(story => story.id)).toEqual(['S007.T001', 'S007.T002'])
+  // With no roadmap rows at all, the briefs still show.
+  expect(planSprints([], [{ file: 'S007.T001_Name.md', text: '# T\n**Status**: todo\n' }], TASKS)).toHaveLength(1)
+})
+
+test('with no `(open)` row, a sprint with an unfinished brief and no end date is open; `(open)` keeps its say', () => {
+  const todo = { file: 'S001.T001_A.md', text: '# T\n**Status**: todo\n' }
+  const todo2 = { file: 'S002.T001_A.md', text: '# T\n**Status**: todo\n' }
+  const done3 = { file: 'S003.T001_A.md', text: '# T\n**Status**: done\n' }
+  const todo4 = { file: 'S004.T001_A.md', text: '# T\n**Status**: todo\n' }
+  const rowsOf = (...r: string[]) => parseRoadmap(table(...r))
+  const unmarked = planSprints(
+    rowsOf(
+      '| `S001` One | 2026-11-01 – | — | |',
+      '| `S002` Two | 2026-11-02 – 2026-11-03 | — | |',
+      '| `S003` Three | 2026-11-04 – | — | |',
+      '| `S004` Four | | — | |',
+    ),
+    [todo, todo2, done3, todo4],
+    TASKS,
+  )
+  // S002 ended; S003 has nothing left to do.
+  expect(unmarked.filter(one => one.isOpen).map(one => one.label)).toEqual(['S001', 'S004'])
+  // One row says (open): only it counts, as before.
+  const marked = planSprints(
+    rowsOf('| `S001` One | 2026-11-01 – | — | |', '| `S002` Two | 2026-11-02 – (open) | — | |'),
+    [todo, todo2],
+    TASKS,
+  )
+  expect(marked.filter(one => one.isOpen).map(one => one.label)).toEqual(['S002'])
+})
+
+test('a free-text sprint name is kept verbatim, minus a leading separator; an identifier is still spaced', () => {
+  const sprints = planSprints(
+    parseRoadmap(
+      table('| `S002` iOS app | | — | |', '| `S003` GitLab CI_runner | | — | |', '| S004 — Dashed name | | | |', '| S005: Colon name | | | |', '| `S006_NetBoxModel` | | | |'),
+    ),
+    [],
+    TASKS,
+  )
+  expect(sprints.map(one => one.title)).toEqual(['iOS app', 'GitLab CI_runner', 'Dashed name', 'Colon name', 'Net Box Model'])
+  // A separator and nothing after it is no name.
+  expect(parseRoadmap(table('| S007 — | | | |'))).toEqual([])
+})
+
+test('the header is the table line above a rule line; a headerless table and CRLF read all their rows', () => {
+  const headerless = '## Sprint history\n\n| `S001_A` | 2026-11-01 | — | |\n| `S002_B` | 2026-11-02 | — | |\n'
+  expect(readRoadmap(headerless)).toMatchObject({ found: 2, skipped: 0 })
+  expect(parseRoadmap(headerless).map(row => row.n)).toEqual([1, 2])
+  const crlf = table('| `S001_A` | | | |', '| Odd | | | |').replace(/\n/g, '\r\n')
+  expect(readRoadmap(crlf)).toMatchObject({ found: 2, skipped: 1 })
+  // A second table's header, followed by its rule, is no skipped row.
+  const two = table('| `S001_A` | | | |', '', '| Other | Table |', '|---|---|', '| `S002_B` | | | |')
+  expect(readRoadmap(two)).toMatchObject({ found: 2, skipped: 0 })
 })
