@@ -976,12 +976,13 @@ privileged stay out of reach, and Docker's API refuses
    `mint-runner` tool, apply `playbooks/configure_gitlab_runner.yml` (check
    mode first), then prove the boundary with the check job in that repo's
    `docs/runbooks/gitlab-runners.md`.
-2. **Then here, once the runner is online:** set `tags: [userns]` on
-   `gates-sandbox` in `.gitlab/ci/gates-sandbox.yml`. Not before: a job whose
-   tag no runner serves stays pending and holds the pipeline.
+2. **Then here:** `gates-sandbox` has `tags: [userns]` since 2026-12-05
+   (runner 4 online). A job whose tag no runner serves stays pending and
+   holds the pipeline, so if that runner is ever retired, move the tag back
+   to `docker` in the same change.
 
-The probe in the job then passes and the whole suite is enforced, with no
-other change (`S019.T012`).
+On that runner the job's probe passes and the whole suite is enforced
+(`S019.T012`).
 
 ## Human approval required for
 - Destructive tool capabilities in MCP servers.
