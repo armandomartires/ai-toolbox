@@ -683,6 +683,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T010_EvalCallCap.md
 - [?] S019.T011 — The xai and openai nightly evals run current models: grok-4.7 and gpt-6.2-sol
   .ai/tasks/S019.T011_EvalNewerModels.md
+- [?] S019.T012 — The runbook says how to let the CI runner sandbox, so gates-sandbox runs
+  .ai/tasks/S019.T012_RunnerUserNamespaces.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
