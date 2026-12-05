@@ -959,50 +959,29 @@ before recording it — and again before acting on it.
 
 ## Letting the CI runner sandbox (gates-sandbox)
 
-`gates-sandbox` exits 77, an allowed failure, while runner 3 (the `docker`
-tag) cannot create user namespaces: bubblewrap stops with `No permissions to
-create a new namespace` and the sandbox is never tested. The job needs no
-change; once its probe passes, the whole suite is enforced. The steps are on
-the runner host, as root, and are not yet exercised (`S019.T012`).
+`gates-sandbox` exits 77, an allowed failure, while it runs on the shared
+instance runner (tag `docker`): Docker's default seccomp profile and its
+masked `/proc` paths stop bubblewrap, so the sandbox is never tested. The fix
+is not to loosen that runner. sigma-infrastructure's ADR 0035 (amending its
+ADR 0020, which keeps the instance runner unprivileged) adds a separate
+project runner for ai-toolbox only, tag `userns`: Docker's
+default profile plus the namespace syscalls, and a `runc-userns` runtime
+without the `/proc` masks. `seccomp=unconfined`, `apparmor=unconfined` and
+privileged stay out of reach, and Docker's API refuses
+`systempaths=unconfined` anyway.
 
-1. The kernel must allow unprivileged user namespaces. Each line that
-   exists on the host should print the value after `#`:
+1. **Owner steps, in sigma-infrastructure** (`S095.T001`, Tier C, its task
+   file's *Owner steps*, which give the exact commands): snapshot the
+   runner's LXC, mint the `userns` project runner with that repo's
+   `mint-runner` tool, apply `playbooks/configure_gitlab_runner.yml` (check
+   mode first), then prove the boundary with the check job in that repo's
+   `docs/runbooks/gitlab-runners.md`.
+2. **Then here, once the runner is online:** set `tags: [userns]` on
+   `gates-sandbox` in `.gitlab/ci/gates-sandbox.yml`. Not before: a job whose
+   tag no runner serves stays pending and holds the pipeline.
 
-   ```bash
-   sysctl user.max_user_namespaces                    # above 0
-   sysctl kernel.unprivileged_userns_clone            # 1 (Debian kernels)
-   sysctl kernel.apparmor_restrict_unprivileged_userns # 0 (Ubuntu 23.10+)
-   ```
-
-   Set any that differ in `/etc/sysctl.d/90-userns.conf` and run
-   `sysctl --system`.
-
-2. Prove the container options before touching the runner. This runs the
-   job's own probe:
-
-   ```bash
-   docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined python:3.11 bash -c 'apt-get update -qq && apt-get install -y -qq bubblewrap >/dev/null && bwrap --unshare-user --unshare-uts --unshare-ipc --unshare-pid --unshare-net --ro-bind / / --dev /dev --proc /proc true && echo SANDBOX OK'
-   ```
-
-   If it fails with `Can't mount proc`, add
-   `--security-opt systempaths=unconfined` and run it again. Use the
-   smallest set that prints `SANDBOX OK`.
-
-3. Give runner 3 the same options, in its `[runners.docker]` table of
-   `/etc/gitlab-runner/config.toml` (the runner rereads the file by itself):
-
-   ```toml
-   security_opt = ["seccomp=unconfined", "apparmor=unconfined"]
-   ```
-
-4. Retry `gates-sandbox` on the latest `master` pipeline. It should pass
-   with the bwrap tests run, not skipped.
-
-**What it weakens.** Every job on runner 3, not only this one, runs without
-Docker's seccomp filter and AppArmor profile, so a hostile job has an easier
-path out of its container. The jobs are this project's own, but some carry
-provider keys. The stricter option is a second runner with these options and
-its own tag, and `tags:` in `gates-sandbox.yml` pointed at it.
+The probe in the job then passes and the whole suite is enforced, with no
+other change (`S019.T012`).
 
 ## Human approval required for
 - Destructive tool capabilities in MCP servers.

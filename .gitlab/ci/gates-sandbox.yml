@@ -5,9 +5,10 @@
 #
 # Exit 77 = this runner cannot create user namespaces, so the sandbox was NOT
 # tested. It is an allowed failure (a warning, never a pass): runner 3's
-# docker executor refuses unshare(CLONE_NEWUSER) under its default seccomp
-# profile. The runner-side fix is a human step in the runbook, *Letting the
-# CI runner sandbox (gates-sandbox)* (S019.T012). Every other failure, any
+# docker executor refuses unshare(CLONE_NEWUSER) (sigma-infrastructure's
+# ADR 0020 keeps it unprivileged with the default seccomp profile; its ADR
+# 0035 adds a project runner, tag `userns`, for this job: runbook, *Letting
+# the CI runner sandbox (gates-sandbox)*, S019.T012). Every other failure, any
 # test included, still fails the pipeline. Once the runner allows user
 # namespaces the probe passes and the full suite is enforced again, with no
 # change here. Only the probe's known namespace errors map to 77.
