@@ -687,6 +687,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T012_RunnerUserNamespaces.md
 - [x] S019.T013 — No printf piped into grep -q under pipefail: the cause of check-vendor's random CI failures
   .ai/tasks/S019.T013_PipefailGrepQ.md
+- [x] S019.T014 — The scaffold's --force re-run no longer dies of SIGPIPE: check-scaffold's random CI failure
+  .ai/tasks/S019.T014_ScaffoldSigpipe.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

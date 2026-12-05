@@ -80,6 +80,15 @@ cmp -s "$T/snap1" "$T/snap2"
 check "a second run changes not one byte" $? "$(diff "$T/snap1" "$T/snap2" | head -5)"
 bash "$SCAFFOLD" "$F" --no-git >/dev/null 2>&1
 check "a run without --force refuses a non-empty directory" "$([ $? -ne 0 ]; echo $?)"
+# A skipped file still drains what is piped into it (S019.T013's sibling,
+# S019.T014). tracker.conf is written by a pipe whose writer calls `date`; when
+# mkfile skipped the existing file without reading, the writer died of SIGPIPE
+# and the run exited 141 with no output, about 1 run in 20 (CI pipeline 1459).
+# A slow `date` makes that ordering certain instead of a race.
+mkdir -p "$T/slowbin"
+printf '#!/bin/sh\nsleep 0.3\nexec /bin/date "$@"\n' > "$T/slowbin/date"; chmod +x "$T/slowbin/date"
+PATH="$T/slowbin:$PATH" bash "$SCAFFOLD" "$F" --no-git --force >"$T/out3" 2>&1
+check "a --force re-run survives a slow writer into a skipped file" $? "exit $?: $(tail -3 "$T/out3")"
 
 # An existing repository keeps its own files: additive, never overwriting.
 E="$T/existing"; mkdir -p "$E/.ai"

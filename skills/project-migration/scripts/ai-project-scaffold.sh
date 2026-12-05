@@ -122,7 +122,10 @@ PNAME="$(basename "$PWD")"
 YEAR="$(date +%Y)"
 
 # mkfile PATH  — creates parent dirs, never overwrites an existing file.
-mkfile() { mkdir -p "$(dirname "$1")"; if [ ! -e "$1" ]; then cat > "$1"; fi; }
+# A skipped file still drains its input: a writer piping into it would
+# otherwise die of SIGPIPE, and pipefail + set -e end the run with no message
+# (S019.T014; seen on CI as a random exit 141 of a --force re-run).
+mkfile() { mkdir -p "$(dirname "$1")"; if [ ! -e "$1" ]; then cat > "$1"; else cat >/dev/null; fi; }
 
 # ---- Top level --------------------------------------------------------------------
 mkfile README.md <<EOF
