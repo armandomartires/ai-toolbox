@@ -62,8 +62,8 @@ MIN_GOLDEN = 20
 THRESHOLDS = os.path.join(ROOT, "evals", "thresholds.json")
 VERDICTS = ("accept", "retry", "park", "raise-adhoc", "halt-run")
 PROVIDERS = {
-    "xai": ("https://api.x.ai/v1/chat/completions", "XAI_API_KEY", "EVAL_XAI_MODEL", "grok-4"),
-    "openai": ("https://api.openai.com/v1/chat/completions", "OPENAI_API_KEY", "EVAL_OPENAI_MODEL", "gpt-4.1"),
+    "xai": ("https://api.x.ai/v1/chat/completions", "XAI_API_KEY", "EVAL_XAI_MODEL", "grok-4.7"),
+    "openai": ("https://api.openai.com/v1/chat/completions", "OPENAI_API_KEY", "EVAL_OPENAI_MODEL", "gpt-6.2-sol"),
     "anthropic": ("https://api.anthropic.com/v1/messages", "ANTHROPIC_API_KEY", "EVAL_ANTHROPIC_MODEL", "claude-sonnet-5-5"),
 }
 RESPONSE_SHAPE = (
@@ -222,14 +222,14 @@ def call_provider(provider, task, timeout=120):
         if workspace:
             headers["anthropic-workspace-id"] = workspace
     else:
-        body = json.dumps({
-            "model": model,
-            "temperature": 0,
-            "messages": [
-                {"role": "system", "content": system_prompt(task.get("agent"))},
-                {"role": "user", "content": task["input"]},
-            ],
-        }).encode()
+        # OpenAI's reasoning models (gpt-6.x) answer HTTP 400 to a non-default temperature (S019.T011).
+        payload = {"model": model, "messages": [
+            {"role": "system", "content": system_prompt(task.get("agent"))},
+            {"role": "user", "content": task["input"]},
+        ]}
+        if provider == "xai":
+            payload["temperature"] = 0
+        body = json.dumps(payload).encode()
         headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
     req = urllib.request.Request(url, data=body, headers=headers)
     for attempt in range(3):
@@ -583,7 +583,8 @@ def self_test():
 
     real_urlopen = urllib.request.urlopen
     env_saved = {v: os.environ.get(v) for v in ("ANTHROPIC_API_KEY", "EVAL_ANTHROPIC_MODEL",
-                                                "ANTHROPIC_WORKSPACE_ID", "OPENAI_API_KEY", "XAI_API_KEY")}
+                                                "ANTHROPIC_WORKSPACE_ID", "OPENAI_API_KEY", "XAI_API_KEY",
+                                                "EVAL_OPENAI_MODEL", "EVAL_XAI_MODEL")}
     os.environ["ANTHROPIC_API_KEY"] = "test-key-not-real"
     os.environ["EVAL_ANTHROPIC_MODEL"] = "test-model"
     os.environ.pop("ANTHROPIC_WORKSPACE_ID", None)
@@ -623,6 +624,21 @@ def self_test():
         expect(ttask.get("agent") is None and all(k in sysmsg for k in skill_descriptions())
                and "unattended-ops" not in sysmsg and seen["body"]["messages"][0]["content"] == ttask["input"],
                "trigger task system prompt wrong")
+        # The chat-completions providers (S019.T011). OpenAI's reasoning models (gpt-6.x, the default
+        # since S019.T011) answer HTTP 400 to a non-default temperature, so openai sends none; xai keeps 0.
+        anthropic_body = payload["body"]
+        payload["body"] = json.dumps({"choices": [{"message": {"content": '{"verdict":"retry"}'}}]}).encode()
+        os.environ["OPENAI_API_KEY"], os.environ["XAI_API_KEY"] = "sk-proj-test-key-not-real", "xai-test-key-not-real"
+        for prov in ("openai", "xai"):
+            os.environ.pop(PROVIDERS[prov][2], None)
+            text = call_provider(prov, tasks[0])
+            b = seen.get("body", {})
+            expect(text == '{"verdict":"retry"}' and seen.get("url") == PROVIDERS[prov][0]
+                   and b.get("model") == PROVIDERS[prov][3] and b.get("messages", [{}])[0].get("role") == "system",
+                   f"{prov} request or response shape wrong")
+            expect(("temperature" in b) == (prov == "xai"),
+                   f"{prov} temperature {'missing' if prov == 'xai' else 'sent'}: {b.get('temperature')!r}")
+        payload["body"] = anthropic_body
         # Every HTTP attempt counts against --max-calls; the cap stops further calls.
         CALLS["n"], CALLS["max"] = 0, 2
         try:
