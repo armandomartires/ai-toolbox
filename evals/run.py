@@ -31,7 +31,7 @@ with the key and any key-shaped token masked.
 
 Usage:
   run.py [--provider mock|xai|openai|anthropic] [--out scores.json] [--junit junit.xml]
-         [--trials k] [--max-calls N] [--transcripts DIR]
+         [--trials k] [--max-calls N] [--deadline SECONDS] [--transcripts DIR]
   run.py --rescore DIR   re-grade a --transcripts directory with this grader (offline, no calls)
   run.py --self-test
 Trials: each task runs k times. A trial passes at score 1.0; pass@k is the share of
@@ -39,9 +39,11 @@ tasks with at least one passing trial, pass^k the share where all k passed. The
 category score is the mean trial score and is what the thresholds gate.
 Exit 1 when any category falls below its threshold (the regression gate). Exit 2: the
 call budget refused the run. Exit 3: infrastructure (most trials were provider errors,
-or --max-calls attempts ran out); not a regression, nothing is gated.
+--max-calls attempts ran out, or --deadline passed); not a regression, nothing is gated.
 A transcript file is written as each trial ends and the --out JSON after each task
-(`"partial": true` until the run completes), so a timeout keeps the data.
+(`"partial": true` until the run completes), so a timeout keeps the data. --deadline
+stops the run itself before the job's timeout does: no trial or retry starts past it,
+and the JSON and JUnit are written with what finished (S019.T017).
 """
 import argparse
 import glob
@@ -147,6 +149,18 @@ class BudgetExhausted(Exception):
 CALLS = {"n": 0, "max": 0}
 
 
+class DeadlineReached(Exception):
+    """The wall-clock --deadline passed: start no new trial or attempt."""
+
+
+# Epoch seconds after which no trial or HTTP attempt starts (0 = no deadline).
+DEADLINE = {"at": 0.0}
+
+
+def past_deadline():
+    return bool(DEADLINE["at"]) and time.time() >= DEADLINE["at"]
+
+
 # Key-shaped tokens a provider may echo back in part ("Incorrect API key provided: sk-proj-****abcd").
 KEYLIKE_RE = re.compile(r"\b(?:sk|xai)-[\w*.-]{3,}|\b[A-Za-z0-9_*-]{32,}\b")
 
@@ -235,6 +249,8 @@ def call_provider(provider, task, timeout=120):
     for attempt in range(3):
         if CALLS["max"] and CALLS["n"] >= CALLS["max"]:
             raise BudgetExhausted(f"{CALLS['n']} attempts reached --max-calls {CALLS['max']}")
+        if past_deadline():
+            raise DeadlineReached("--deadline passed")
         CALLS["n"] += 1
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -306,7 +322,7 @@ def score(task, text):
     raise ValueError(f"unknown category {cat}")
 
 
-def summarize(results, trials, planned, exhausted):
+def summarize(results, trials, planned, exhausted, deadline=False):
     """(category scores, metrics) for the results so far; used for partial reports too."""
     cats = {}
     for r in results:
@@ -318,7 +334,7 @@ def summarize(results, trials, planned, exhausted):
                "pass_at_k": round(sum(r["pass_at_k"] for r in results) / n, 4),
                "pass_pow_k": round(sum(r["pass_pow_k"] for r in results) / n, 4),
                "trials_run": done, "trials_planned": planned, "provider_errors": errors,
-               "budget_exhausted": exhausted, "http_attempts": CALLS["n"]}
+               "budget_exhausted": exhausted, "deadline_reached": deadline, "http_attempts": CALLS["n"]}
     return {c: round(sum(v) / len(v), 4) for c, v in sorted(cats.items())}, metrics
 
 
@@ -330,21 +346,28 @@ def run(provider, tasks, trials=1, caller=None, on_trial=None, on_task=None):
     category score is the mean trial score, so it equals the old score at k=1.
     on_trial(task, n, trial) fires as each trial finishes and on_task(results)
     after each task, so a timeout or cancel keeps what was done. The run stops
-    when the --max-calls attempt cap is reached (metrics["budget_exhausted"]).
+    when the --max-calls attempt cap is reached (metrics["budget_exhausted"])
+    or the --deadline passes (metrics["deadline_reached"]), checked before each
+    trial here and before each HTTP attempt in call_provider.
     """
     caller = caller or call_provider
     results = []
-    exhausted = False
+    exhausted = late = False
     for t in tasks:
         runs = []
         for i in range(trials):
             try:
+                if past_deadline():
+                    raise DeadlineReached("--deadline passed")
                 text = caller(provider, t)
                 s, detail = score(t, text)
             except ProviderError as e:
                 text, s, detail = "", 0.0, f"provider error: {e}"
             except BudgetExhausted:
                 exhausted = True
+                break
+            except DeadlineReached:
+                late = True
                 break
             runs.append({"score": s, "detail": detail, "transcript": text})
             if on_trial:
@@ -363,9 +386,9 @@ def run(provider, tasks, trials=1, caller=None, on_trial=None, on_task=None):
                         "trials": runs})
         if on_task:
             on_task(results)
-        if exhausted:
+        if exhausted or late:
             break
-    scores, metrics = summarize(results, trials, len(tasks) * trials, exhausted)
+    scores, metrics = summarize(results, trials, len(tasks) * trials, exhausted, late)
     return results, scores, metrics
 
 
@@ -550,6 +573,52 @@ def self_test():
     expect(r.returncode == 2 and "EVAL BUDGET" in r.stdout, f"budget refusal rc={r.returncode} {r.stdout!r}")
     r = subprocess.run([sys.executable, "-I", me, "--provider", "anthropic"], capture_output=True, text=True, env=env)
     expect(r.returncode == 3 and "EVAL INFRASTRUCTURE" in r.stdout, f"all-error run rc={r.returncode} {r.stdout[-200:]!r}")
+    # --deadline (S019.T017): past it no trial starts; main() writes a partial JSON and exits 3.
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        out = os.path.join(td, "s.json")
+        r = subprocess.run([sys.executable, "-I", me, "--trials", "2", "--deadline", "1e-9", "--out", out],
+                           capture_output=True, text=True, env=env)
+        rep = json.load(open(out, encoding="utf-8")) if os.path.exists(out) else {}
+        expect(r.returncode == 3 and "deadline_reached=True" in r.stdout and rep.get("partial") is True
+               and rep.get("deadline_reached") is True and rep.get("trials_run") == 0,
+               f"deadline run rc={r.returncode} {r.stdout[-200:]!r} {({k: rep.get(k) for k in ('partial', 'deadline_reached', 'trials_run')})}")
+    # A deadline passing mid-run keeps the finished trials and stops the rest.
+    calls = {"n": 0}
+    def late_caller(prov, task, timeout=120):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            DEADLINE["at"] = 1.0  # long past
+        return '{"verdict": "accept"}'
+    try:
+        res3, _, met3 = run("mock", fake[:3], trials=2, caller=late_caller)
+    finally:
+        DEADLINE["at"] = 0.0
+    expect(calls["n"] == 3 and met3["deadline_reached"] and met3["trials_run"] == 3
+           and met3["trials_planned"] == 6 and len(res3) == 2 and not met3["budget_exhausted"],
+           f"mid-run deadline: calls={calls['n']} {met3} results={len(res3)}")
+    # call_provider makes no HTTP attempt past the deadline: a fake key, and a
+    # transport that only records whether it was called.
+    attempted = []
+    saved_key, saved_open = os.environ.get("ANTHROPIC_API_KEY"), urllib.request.urlopen
+    os.environ["ANTHROPIC_API_KEY"] = "test-not-a-key"
+    urllib.request.urlopen = lambda *a, **k: attempted.append(1)
+    DEADLINE["at"] = 1.0
+    try:
+        call_provider("anthropic", tasks[0])
+        expect(False, "call_provider returned past the deadline")
+    except DeadlineReached:
+        pass
+    except Exception as e:
+        expect(False, f"call_provider past the deadline raised {e.__class__.__name__}: {e}")
+    finally:
+        DEADLINE["at"] = 0.0
+        urllib.request.urlopen = saved_open
+        if saved_key is None:
+            os.environ.pop("ANTHROPIC_API_KEY", None)
+        else:
+            os.environ["ANTHROPIC_API_KEY"] = saved_key
+    expect(not attempted, "call_provider made an HTTP attempt past the deadline")
     # A provider without its key errors cleanly and never raises past run().
     for prov, var in (("xai", "XAI_API_KEY"), ("anthropic", "ANTHROPIC_API_KEY")):
         saved = os.environ.pop(var, None)
@@ -741,6 +810,7 @@ def main():
     ap.add_argument("--junit")
     ap.add_argument("--trials", type=int, default=1, help="trials per task (pass@k, pass^k); Q9=C runs 5 nightly")
     ap.add_argument("--max-calls", type=int, default=0, help="per-job cap on HTTP attempts, retries included: refuse to start when tasks x trials exceeds it, stop when reached (0 = no cap)")
+    ap.add_argument("--deadline", type=float, default=0, help="wall-clock seconds from start after which no trial or retry starts; the run then reports what finished and exits 3 (0 = none). Set it below the job timeout")
     ap.add_argument("--transcripts", help="directory to write one raw transcript file per task and trial")
     ap.add_argument("--rescore", metavar="DIR", help="re-grade the transcripts in DIR (a --transcripts output) offline")
     ap.add_argument("--self-test", action="store_true")
@@ -756,10 +826,13 @@ def main():
     if err:
         print("EVAL BUDGET: " + err)
         sys.exit(2)
+    if a.deadline < 0:
+        ap.error("--deadline must not be negative")
     CALLS["n"], CALLS["max"] = 0, a.max_calls
     model = "mock" if a.provider == "mock" else model_for(a.provider)
     thresholds = json.load(open(THRESHOLDS, encoding="utf-8"))
     started = time.time()
+    DEADLINE["at"] = started + a.deadline if a.deadline else 0.0
 
     def report_for(results, scores, metrics, partial):
         return {"provider": a.provider, "model": model, "partial": partial,
@@ -786,7 +859,7 @@ def main():
         write_json(report_for(results, sc, met, True))
 
     results, scores, metrics = run(a.provider, tasks, a.trials, on_trial=on_trial, on_task=on_task)
-    report = report_for(results, scores, metrics, False)
+    report = report_for(results, scores, metrics, metrics["trials_run"] < metrics["trials_planned"])
     write_json(report)
     elapsed = report["elapsed_seconds"]
     if a.junit:
@@ -799,10 +872,12 @@ def main():
     for r in results:
         if r["provider_errors"]:
             print(f"provider errors: {r['id']}: {r['detail']}")
-    # Infrastructure, not a regression: the provider failed most trials, or the attempt cap cut the run short.
-    if metrics["budget_exhausted"] or metrics["provider_errors"] * 2 > metrics["trials_run"]:
+    # Infrastructure, not a regression: the provider failed most trials, or the attempt cap
+    # or the deadline cut the run short.
+    if metrics["budget_exhausted"] or metrics["deadline_reached"] or metrics["provider_errors"] * 2 > metrics["trials_run"]:
         print(f"EVAL INFRASTRUCTURE: {metrics['provider_errors']} of {metrics['trials_run']} trials were provider "
-              f"errors; budget_exhausted={metrics['budget_exhausted']}; no scores to gate")
+              f"errors; budget_exhausted={metrics['budget_exhausted']}; deadline_reached={metrics['deadline_reached']} "
+              f"after {metrics['trials_run']} of {metrics['trials_planned']} trials; no scores to gate")
         sys.exit(3)
     for f in report["regressions"]:
         print("EVAL REGRESSION: " + f)

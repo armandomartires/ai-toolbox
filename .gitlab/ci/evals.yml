@@ -60,23 +60,24 @@ evals-live:
   parallel:
     matrix:
       - EVAL_PROVIDER: [anthropic, xai, openai]
-  # Q9=C (TASK-0278): k=5 trials per task. 36 tasks x 5 trials = 180 calls per
-  # provider. One call is estimated at 20 s (a 4096-token answer; the harness
-  # retries add up to 15 s on 429/5xx), so ~60 min serial: over the 30m base.
-  # The estimate is NOT measured (no live run yet); 2h leaves about 2x margin,
-  # and 2h is not verified against the runner's maximum job timeout.
-  # Read `elapsed_seconds` in the first evals-<provider>.json and resize.
+  # Q9=C (TASK-0278): k=5 trials per task, 58 tasks x 5 = 290 calls per provider
+  # since S019.T004.
   # --max-calls is the per-job cap on HTTP attempts, retries included: the run
-  # refuses to start above 400 and stops when 400 attempts have been made.
-  # 58 tasks x 5 trials = 290 calls since S019.T004; 400 keeps the ~1.4x retry
-  # headroom 250 gave over 180 (S019.T010). At ~20 s a call that is ~97 min
-  # serial, inside the 2h timeout with less margin: resize from elapsed_seconds.
+  # refuses to start above 400 and stops when 400 attempts have been made; 400
+  # keeps the ~1.4x retry headroom 250 gave over 180 (S019.T010).
+  # timeout: runner 3 (`docker`) caps every job at 3600 s, whatever the job asks
+  # for; the 2h this said before was never in force (pipeline 1514's xai job was
+  # killed at 3600 s with no artifact). Measured 2026-12-06: anthropic 1001 s,
+  # openai 579 s, xai grok-4.7 over 3600 s.
+  # --deadline 3000 (S019.T017): past 50 min no trial or retry starts, and the run
+  # writes its JSON and JUnit and exits 3 (infrastructure), so the artifacts are
+  # uploaded. One worst-case call is 3 attempts x 120 s + 15 s back-off (~6.5 min),
+  # which still ends before 3600 s with time to upload.
   # Not interruptible: a newer pipeline must not cancel a nightly run half-way.
-  # Transcripts and a partial JSON are written as work finishes, so a timeout keeps them.
-  timeout: 2h
+  timeout: 1h
   interruptible: false
   script:
-    - python3 evals/run.py --provider "$EVAL_PROVIDER" --trials 5 --max-calls 400 --out "evals-$EVAL_PROVIDER.json" --junit "evals-$EVAL_PROVIDER.xml" --transcripts "evals-$EVAL_PROVIDER-transcripts"
+    - python3 evals/run.py --provider "$EVAL_PROVIDER" --trials 5 --max-calls 400 --deadline 3000 --out "evals-$EVAL_PROVIDER.json" --junit "evals-$EVAL_PROVIDER.xml" --transcripts "evals-$EVAL_PROVIDER-transcripts"
   artifacts:
     when: always
     # Kept a year so scores can be tracked run over run. The transcripts hold
