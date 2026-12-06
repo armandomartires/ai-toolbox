@@ -61,6 +61,14 @@ def check_ci(text):
     if re.search(r"\beval\b", run): errs.append("unattended-run: uses eval (fails open)")
     if not re.search(r"unset\s+CI_JOB_TOKEN", run): errs.append("unattended-run: CI_JOB_TOKEN not unset")
     if "scrub-artifacts.sh" not in run: errs.append("unattended-run: artifacts not scrubbed")
+    # Runner 3 kills a job at 3600 s, before the scrub step and with no artifact
+    # upload, so the driver must be stopped first (S019.T018).
+    t = re.search(r"^\s+timeout:\s*(\d+)\s*([hm])\s*$", run, re.M)
+    if not t or int(t.group(1)) * (60 if t.group(2) == "h" else 1) > 60:
+        errs.append("unattended-run: job timeout missing or over 1h (runner 3 caps jobs at 3600 s)")
+    d = re.search(r"\btimeout\s+-s\s+TERM\s+-k\s+(\d+)\s+(\d+)\s+python3\s+\S*driver\.py", run)
+    if not d or int(d.group(1)) + int(d.group(2)) >= 3600:
+        errs.append("unattended-run: driver.py not stopped by timeout -s TERM -k <grace> <secs> under 3600 s")
     if "$CI_DEFAULT_BRANCH" not in text: errs.append("unattended-run not restricted to the default branch")
     return errs
 
@@ -121,9 +129,16 @@ def self_test():
     assert check_role(good_role.replace('"environment":"unattended",', ''))
     assert check_role(good_role.replace('"string"', '"glob"'))
     assert check_role(good_role.replace('"web"', '"push"'))
-    run = ("unattended-run:\n  tags: [docker]\n  environment:\n    name: unattended\n  id_tokens:\n  script:\n"
-           "    - unset CI_JOB_TOKEN\n    - bash scripts/sandbox/assert-sandbox.sh\n    - bash scripts/sandbox/scrub-artifacts.sh x\n")
+    run = ("unattended-run:\n  tags: [docker]\n  timeout: 1h\n  environment:\n    name: unattended\n  id_tokens:\n  script:\n"
+           "    - unset CI_JOB_TOKEN\n    - bash scripts/sandbox/assert-sandbox.sh\n"
+           "    - rc=0; timeout -s TERM -k 120 3240 python3 x/driver.py --binding b || rc=$?\n"
+           "    - bash scripts/sandbox/scrub-artifacts.sh x\n")
     assert not [e for e in check_ci(run) if e.startswith("unattended-run:")], check_ci(run)
+    assert check_ci(run.replace("timeout: 1h", "timeout: 2h"))
+    assert check_ci(run.replace("timeout: 1h", "timeout: 90m"))
+    assert check_ci(run.replace("  timeout: 1h\n", ""))
+    assert check_ci(run.replace("timeout -s TERM -k 120 3240 ", ""))
+    assert check_ci(run.replace("-k 120 3240", "-k 120 3500"))
     assert check_ci(run + '    - eval "$(python3 f.py)"\n')
     assert check_ci(run.replace("unset CI_JOB_TOKEN", "true"))
     gold = ("golden-run-dry:\n  tags: [docker]\n  script:\n    - bash tests/test-golden-run.sh\n"

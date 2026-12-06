@@ -21,11 +21,17 @@ sandbox-selfcheck:
 # The unattended run itself. Only on master, only when started on purpose
 # (a schedule or a manual pipeline with UNATTENDED_RUN=1). Secrets come from
 # Vault per job through the GitLab ID token; nothing is stored on the runner.
+# Time (S019.T018): runner 3 caps every job at 3600 s whatever `timeout` says,
+# and a job killed at the cap uploads no artifact and never reaches the scrub
+# step. So the driver runs under `timeout`: SIGTERM at 3240 s (the driver writes
+# a STOPPED handover, TASK-0100), SIGKILL 120 s later, leaving ~4 min for the
+# scrub and the upload. A stop exits 124 and fails the job. check-sandbox-ci.py
+# asserts both bounds.
 unattended-run:
   stage: test
   image: python:3.11-slim
   tags: [docker]
-  timeout: 2h
+  timeout: 1h
   interruptible: false
   resource_group: unattended-run
   # Protected environment (Armando the only deployer). The Vault role is bound
@@ -61,7 +67,7 @@ unattended-run:
     - unset VAULT_ID_TOKEN
     - git config --global user.email "daneel.grokbot@noreply.sigmarecon.pt"
     - git config --global user.name "Daneel - AIOps (unattended)"
-    - rc=0; python3 skills/unattended-ops/templates/bindings/opencode/driver.py --binding "$UNATTENDED_BINDING" --run-id "ci-$CI_PIPELINE_ID" ${UNATTENDED_DRY_RUN:+--dry-run} || rc=$?
+    - rc=0; timeout -s TERM -k 120 3240 python3 skills/unattended-ops/templates/bindings/opencode/driver.py --binding "$UNATTENDED_BINDING" --run-id "ci-$CI_PIPELINE_ID" ${UNATTENDED_DRY_RUN:+--dry-run} || rc=$?
     # Vault values are not masked by GitLab. Remove any artifact file that
     # contains a fetched value before upload (docs: "Secrets in logs and
     # artifacts"). Runs here, not in after_script, which has no secrets.

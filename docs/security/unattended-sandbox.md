@@ -64,6 +64,12 @@ masked, so anything the driver or agent prints, and the `.ai/sessions/` and
   tool that needs them) is Level 2.
 - `CI_JOB_TOKEN`, `XAI_API_KEY` and `OPENAI_API_KEY` are unset before the
   driver starts, and `assert-sandbox.sh` fails if they are set.
+- The scrub step must be reached. Runner 3 kills any job at 3600 s, whatever
+  its `timeout` says, and a killed job skips the scrub and uploads nothing. So
+  the job asks for `timeout: 1h` and runs the driver under
+  `timeout -s TERM -k 120 3240`: at 54 minutes the driver stops with a STOPPED
+  handover, and the scrub and upload still fit in the hour. Such a run exits 124
+  and fails. `check-sandbox-ci.py` asserts both bounds (S019.T018).
 
 ## Apply steps (Armando, by hand)
 
