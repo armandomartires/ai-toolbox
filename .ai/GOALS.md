@@ -679,7 +679,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T008_WorktreeBaseFromCaller.md
 - [x] S019.T009 — The runbook says why mods need `/reload-plugins --force`
   .ai/tasks/S019.T009_RunbookForcedReload.md
-- [?] S019.T010 — The nightly anthropic eval fits its call cap, so GitLab Pages deploys again
+- [x] S019.T010 — The nightly anthropic eval fits its call cap, so GitLab Pages deploys again
   .ai/tasks/S019.T010_EvalCallCap.md
 - [?] S019.T011 — The xai and openai nightly evals run current models: grok-4.7 and gpt-6.2-sol
   .ai/tasks/S019.T011_EvalNewerModels.md
@@ -691,7 +691,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T014_ScaffoldSigpipe.md
 - [x] S019.T015 — gates-sandbox's exit 77 fails the pipeline now that it runs on the userns runner
   .ai/tasks/S019.T015_GatesSandboxStrict.md
-- [?] S019.T016 — The live evals run only on the nightly-evals schedule, not again with the dashboard rebuild
+- [x] S019.T016 — The live evals run only on the nightly-evals schedule, not again with the dashboard rebuild
   .ai/tasks/S019.T016_EvalsOneSchedule.md
 
 ## Backlog — open items
