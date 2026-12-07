@@ -681,7 +681,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T009_RunbookForcedReload.md
 - [x] S019.T010 — The nightly anthropic eval fits its call cap, so GitLab Pages deploys again
   .ai/tasks/S019.T010_EvalCallCap.md
-- [?] S019.T011 — The xai and openai nightly evals run current models: grok-4.7 and gpt-6.2-sol
+- [x] S019.T011 — The xai and openai nightly evals run current models: grok-4.7 and gpt-6.2-sol
   .ai/tasks/S019.T011_EvalNewerModels.md
 - [x] S019.T012 — The runbook says how to let the CI runner sandbox, so gates-sandbox runs
   .ai/tasks/S019.T012_RunnerUserNamespaces.md
@@ -693,9 +693,9 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T015_GatesSandboxStrict.md
 - [x] S019.T016 — The live evals run only on the nightly-evals schedule, not again with the dashboard rebuild
   .ai/tasks/S019.T016_EvalsOneSchedule.md
-- [?] S019.T017 — A live eval stops at a deadline and keeps its scores, inside the runner's 1-hour limit
+- [x] S019.T017 — A live eval stops at a deadline and keeps its scores, inside the runner's 1-hour limit
   .ai/tasks/S019.T017_EvalDeadline.md
-- [>] S019.T018 — An unattended CI run stops itself before the runner's 1-hour cap, so its artifacts are scrubbed and kept
+- [?] S019.T018 — An unattended CI run stops itself before the runner's 1-hour cap, so its artifacts are scrubbed and kept
   .ai/tasks/S019.T018_UnattendedRunDeadline.md
 
 ## Backlog — open items
