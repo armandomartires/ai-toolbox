@@ -61,7 +61,10 @@ evals-live:
     matrix:
       - EVAL_PROVIDER: [anthropic, xai, openai]
   # Q9=C (TASK-0278): k=5 trials per task, 58 tasks x 5 = 290 calls per provider
-  # since S019.T004.
+  # since S019.T004. xai runs k=2 (S019.T019): grok-4.7 takes ~18 s a trial, so
+  # k=5 reached only 167 of 290 trials (34 of 58 tasks) by the deadline in
+  # pipeline 1546; k=2 is 116 trials, ~35 min. The floors gate the mean trial
+  # score, which does not depend on k; pass^k does, so xai's is not comparable.
   # --max-calls is the per-job cap on HTTP attempts, retries included: the run
   # refuses to start above 400 and stops when 400 attempts have been made; 400
   # keeps the ~1.4x retry headroom 250 gave over 180 (S019.T010).
@@ -77,7 +80,8 @@ evals-live:
   timeout: 1h
   interruptible: false
   script:
-    - python3 evals/run.py --provider "$EVAL_PROVIDER" --trials 5 --max-calls 400 --deadline 3000 --out "evals-$EVAL_PROVIDER.json" --junit "evals-$EVAL_PROVIDER.xml" --transcripts "evals-$EVAL_PROVIDER-transcripts"
+    - case "$EVAL_PROVIDER" in xai) TRIALS=2 ;; *) TRIALS=5 ;; esac
+    - python3 evals/run.py --provider "$EVAL_PROVIDER" --trials "$TRIALS" --max-calls 400 --deadline 3000 --out "evals-$EVAL_PROVIDER.json" --junit "evals-$EVAL_PROVIDER.xml" --transcripts "evals-$EVAL_PROVIDER-transcripts"
   artifacts:
     when: always
     # Kept a year so scores can be tracked run over run. The transcripts hold
