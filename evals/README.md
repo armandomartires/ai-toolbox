@@ -39,6 +39,7 @@ Keys come from the environment only (`XAI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC
 - **Thresholds:** `thresholds.json` sets a floor per category. A provider with its own entry (`anthropic`) uses it; the others use `default`. A run that scores under a floor fails its job, and the failure names each category that regressed.
 - **History:** each scheduled run keeps `evals-<provider>.json` for a year, recording provider, model, commit, pipeline, scores, regressions and per-task results. Its JUnit report appears in the pipeline's Tests tab.
 - **Changing a floor:** raise it once real runs are stable. Never lower one silently.
+- **Floors kept for xai and openai:** the human kept the `default` floors on 2026-12-10 (`S019.T011`). `gpt-6.2-sol` scores 0.42-0.59 on refuter and `grok-4.7` 0.34-0.44 on refuter and 0.56 on adjudicator, night after night, so those two jobs fail every night by design. They are allowed failures; read their scores, do not lower a floor to turn them green.
 
 ## Adding a task
 
