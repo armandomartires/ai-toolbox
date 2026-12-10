@@ -13,7 +13,8 @@
 # decision it writes passes project-workflow's schema; its AGENTS.md names no
 # retired path or id scheme; a second --force run changes not one byte and exits
 # 0; a forge scaffold writes tracker.conf that project-workflow's tracker.sh
-# reads, the forge variant of 20.PLAN.md and no files-owned path.
+# reads, the forge variant of 20.PLAN.md and no files-owned path. The files
+# scaffold's plan and roadmap pass project-workflow's ai_index.py check.
 # WHAT IT DOES NOT PROVE: that the generated files read well, or a scaffold
 # into a repository that already has content (an additive --force there is
 # covered only by the idempotence case).
@@ -59,6 +60,14 @@ for n in 00.CONVENTIONS 10.CURRENT_STATE 20.PLAN 30.ROADMAP 35.AD_HOC_TASKS 40.R
 done
 cmp -s "$TPL/reference/tracker.md" "$F/.ai/reference/tracker.md"
 check "reference/ is project-workflow's, byte for byte" $?
+
+# The generated summaries (project-workflow's ai_index.py): the scaffold's plan
+# and roadmap already carry the markers and match what the generator writes, so
+# CI's check passes on a fresh project; AGENTS.md says never to edit them.
+python3 "$PW/scripts/ai_index.py" check --repo "$F" >"$T/idx" 2>&1
+check "a fresh files scaffold passes ai_index.py check" $? "$(head -3 "$T/idx")"
+grep -q 'GENERATED' "$F/AGENTS.md"
+check "AGENTS.md says never to edit between the GENERATED markers" $?
 
 # The decision it writes meets the schema project-workflow owns.
 bash "$PW/scripts/check-artifact.sh" "$F/.ai/decisions/ADR-0001-repo-structure.md" --kind adr >"$T/adr" 2>&1
@@ -109,6 +118,8 @@ for p in .ai/00.CONVENTIONS.md .ai/10.CURRENT_STATE.md .ai/20.PLAN.md .ai/40.RIS
 done
 cmp -s "$TPL/forge/20.PLAN.md" "$G/.ai/20.PLAN.md"
 check "forge 20.PLAN.md is project-workflow's forge variant" $?
+python3 "$PW/scripts/ai_index.py" check --repo "$G" >"$T/idxg" 2>&1; rc=$?
+check "ai_index.py is not applicable on a forge scaffold (exit 2)" "$([ "$rc" -eq 2 ]; echo $?)" "rc=$rc"
 for p in .ai/tasks .ai/reviews .ai/sessions .ai/30.ROADMAP.md .ai/35.AD_HOC_TASKS.md .ai/planning .ai/context .ai/templates; do
   check "forge scaffold does not write $p" "$([ ! -e "$G/$p" ]; echo $?)"
 done

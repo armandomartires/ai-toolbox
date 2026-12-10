@@ -18,7 +18,9 @@ Generate a brief with `scripts/new-artifact.sh --kind task`; never copy one.
 
 ## Status
 
-The status is one of `not started`, `in progress`, `blocked`, `completed`. A project's own template may add states, and its header is then authoritative.
+The status is one of `not started`, `in progress`, `review`, `blocked`, `completed`, `cancelled`. A project's own template may add states, and its header is then authoritative.
+
+**The brief's `**Status**:` line is the only place a task's state is written.** Start it with one of those words. `20.PLAN.md` and `30.ROADMAP.md` are generated from it (`generated-sections.md`): closing a task is editing its brief and running `ai_index.py generate`, never editing the plan or roadmap by hand.
 
 ## Promoting an ad-hoc item
 

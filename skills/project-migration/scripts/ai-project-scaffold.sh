@@ -288,7 +288,10 @@ cat >> AGENTS.md <<'EOF'
 ## Planning references
 - Convention: `.ai/00.CONVENTIONS.md`; detail on demand in `.ai/reference/`
 - Current state: `.ai/10.CURRENT_STATE.md`; risks: `.ai/40.RISK_REGISTER.md`
-- Plan in flight: `.ai/20.PLAN.md`; roadmap: `.ai/30.ROADMAP.md`
+- Plan in flight: `.ai/20.PLAN.md`; roadmap: `.ai/30.ROADMAP.md`. Text between
+  `GENERATED` markers in those two files is written by project-workflow's
+  `scripts/ai_index.py` from the task briefs: never edit it, run `generate`
+  (`.ai/reference/generated-sections.md`).
 - Ad-hoc findings: `.ai/35.AD_HOC_TASKS.md`
 - Tasks: `.ai/tasks/S###.T###_Name.md`; decisions: `.ai/decisions/ADR-NNNN-*.md`
 EOF

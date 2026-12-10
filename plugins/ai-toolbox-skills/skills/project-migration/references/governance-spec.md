@@ -49,13 +49,13 @@ These files are read every session, so they hold the current state only. History
 | File | Holds | Budget |
 |---|---|---|
 | `10.CURRENT_STATE.md` | Where the project is, components and their state, open items, standing decisions (as ADR links), environment and how to run the gate | ≤ 200 lines |
-| `20.PLAN.md` | The open sprint only: tasks in flight, blocked, recently completed, next up | ≤ 80 lines |
-| `30.ROADMAP.md` | The `S###_Name` sprint table, next up, and decisions explicitly deferred | — |
+| `20.PLAN.md` | The open sprint only: tasks in flight, blocked, recently completed, next up. Generated between markers from the briefs | ≤ 80 lines |
+| `30.ROADMAP.md` | The `S###_Name` sprint table (generated between markers; old closed rows roll off to `archive/30.ROADMAP.archive.md`), next up, and decisions explicitly deferred | — |
 | `35.AD_HOC_TASKS.md` | One `### N. Title` entry per finding that is real and out of scope now | — |
 | `40.RISK_REGISTER.md` | Rated risks and a `Last reviewed` date, walked at every sprint checkpoint | — |
 | `docs/project-map.md` | Modules, entry points, data flows, integrations, fragile areas: relationships, not file lists | — |
 
-To update a live file, edit the state it describes. Never prepend a dated narrative.
+To update a live file, edit the state it describes. Never prepend a dated narrative. Between `GENERATED` markers in `20.PLAN.md` and `30.ROADMAP.md` the text is written from the task briefs by project-workflow's `scripts/ai_index.py`: never edit it, change the brief and run `generate` (`reference/generated-sections.md`).
 
 On a forge tracker, `10.CURRENT_STATE.md`, `20.PLAN.md` (forge variant) and `40.RISK_REGISTER.md` exist. The roadmap is the milestones by due date, the ad-hoc list is the `type::backlog` issues, and the plan's task list is the open milestone's board. The forge holds no budget, so keep issue bodies within the brief's budget anyway.
 

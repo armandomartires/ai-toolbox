@@ -1,10 +1,10 @@
 ---
 name: project-workflow
-description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/develop/test/validate convention of sprint-prefixed task briefs, ADRs, roadmap, ad-hoc task list and review checkpoints - generating each artifact from the schema that owns its shape. USE FOR: scaffolding .ai or a new project's documentation structure, writing a task brief or ADR, recording a decision, decomposing an accepted design brief into ADRs and tasks, tracking sprint history, building the agile HTML delivery dashboard (burn-up, velocity, forecast) or publishing it to GitHub or GitLab Pages, and mapping artifacts to issues, milestones, boards and the wiki on a GitLab or GitHub tracker. DO NOT USE FOR: normative project documentation (AGENTS.md, docs/ reference guides) - this skill owns only the WHY/WHAT'S-NEXT layer, never the WHAT-IS layer."
+description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/develop/test/validate convention of sprint-prefixed task briefs, ADRs, roadmap, ad-hoc task list and review checkpoints - generating each artifact from the schema that owns its shape. USE FOR: scaffolding .ai or a new project's documentation structure, writing a task brief or ADR, recording a decision, decomposing an accepted design brief into ADRs and tasks, tracking sprint history, generating the plan and roadmap summaries from the task briefs (no hand-edited status, so parallel MRs stop conflicting), the docs-only fast lane and author-repair rules for agent MRs, building the agile HTML delivery dashboard (burn-up, velocity, forecast) or publishing it to GitHub or GitLab Pages, and mapping artifacts to issues, milestones, boards and the wiki on a GitLab or GitHub tracker. DO NOT USE FOR: normative project documentation (AGENTS.md, docs/ reference guides) - this skill owns only the WHY/WHAT'S-NEXT layer, never the WHAT-IS layer."
 license: MIT
 metadata:
   author: armando.martires
-  version: "9.0.0"
+  version: "10.0.0"
 ---
 
 # project-workflow
@@ -27,6 +27,7 @@ Both skills share one convention (ADR-0066): this skill's numbered layout, with 
 - **A brief is hybrid (ADR-0066).** Bold header fields, Goal, Inputs, Plan, a required `## Acceptance criteria`, Verification, Outputs / handover. Statuses: not started, in progress, review, blocked, completed, cancelled. Briefs written to the earlier shape check against `tests/legacy-schemas/workflow-task-v1.md` in ai-toolbox.
 - **Budgets are gated.** A schema's `max_lines` is enforced by `check-artifact.sh`: 80 lines for a brief, an ADR or a review.
 - **Live files hold state, not history.** `20.PLAN.md` and `30.ROADMAP.md` say where things are now; git keeps how they got there.
+- **Status has one home: the brief.** The summaries in `20.PLAN.md` and `30.ROADMAP.md` are generated from it between `GENERATED` markers. Never edit between them (see *Generated summaries*).
 - **Every task ends with a short report:**
 
   ```
@@ -86,6 +87,19 @@ scripts/new-artifact.sh --kind task|adr|review|adhoc|design \
 ## Decomposing an accepted design brief
 
 An accepted brief (`docs/design/<slug>-brief.md`, `--kind design`; `ADR-0069` in ai-toolbox) becomes `.ai/` artifacts here, not in `loops/design-brief/`. The step checks that the brief is locked, then writes one `proposed` ADR per commitment, task briefs whose criteria cite the brief's `AC-n` ids, a roadmap row and `35` entries for open questions and unverified assumptions; `scripts/check-trace.py` fails an unknown `AC` id and an uncovered `must`. Procedure and preconditions: `references/decompose.md`. A locked brief is never edited: a change is a new brief with `supersedes:`.
+
+## Generated summaries
+
+**Files tracker only.** A task's state is written once, in its brief's `**Status**:` line. `20.PLAN.md` (current sprint, in flight, needs attention, recently completed, last updated) and `30.ROADMAP.md` (the sprint table) hold generated copies of it between `<!-- GENERATED:<id> START -->` and `END` markers, so two MRs that close different tasks edit different files and no longer conflict.
+
+- **Never edit between the markers.** Edit the brief, then `python3 scripts/ai_index.py generate`. A second run changes nothing; text outside the markers is never touched.
+- **CI runs `ai_index.py check`** (`assets/ci/`) and fails a stale block. No bot commits to the default branch.
+- **A rebase conflict inside a generated block is resolved by regenerating:** `ai_index.py repair`, then `git add` and continue. A conflict anywhere else (a brief, code) is real work and is escalated, never guessed.
+- **A size budget rolls off by itself:** the oldest closed sprint rows move to `archive/30.ROADMAP.archive.md` (or are shortened in place); open sprints never do.
+- **Adopting it** in a project whose plan and roadmap are hand-written is `ai_index.py adopt` (a dry run first), which `project-migration` drives. Config is the optional `.ai-workflow.json`; every key and default is in `references/generated-sections.md`. A forge tracker has no files to generate: the script exits 2 `not applicable`.
+- **Agent MRs.** `references/agent-mr-flow.md` specifies two opt-in rules, off by default and each needing a recorded decision: the author rebases and repairs its own refused MR within loop limits, and a docs-only fast lane (`scripts/check_docs_only.py`) lets a change that touches only `.ai/` documents, never decision records, skip `hold` and approval, with the human gates kept for everything else.
+
+Proved offline by `scripts/check-index.sh` (fixtures `index/`, `index-handwritten/`), which `tests/validate.sh` runs in ai-toolbox.
 
 ## The dashboard
 
