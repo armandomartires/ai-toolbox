@@ -16,13 +16,19 @@ max_lines: 80
 # run checks for. One task, one module (ADR-0033 in ai-toolbox):
 # identification first, then the procedure, then the record. Git is the record of commits: the commit
 # subject carries the task id, so no hash is written here. The bold fields
-# are the ones the dashboard reads (references/dashboard.md).
+# are the ones the dashboard reads (references/dashboard.md) and the ones
+# scripts/ai_index.py generates the plan and roadmap summaries from.
 
 !preamble
 !standard
 Status is one of: not started, in progress, review, blocked, completed,
 cancelled. Applies to: components and environment. Points is optional (an
 extra `**Points**:` line after Depends on). Depends on: task ids, or none.
+Status is the one home of the task's state: `20.PLAN.md` and `30.ROADMAP.md`
+are generated from it, so start the line with one of those words and never
+repeat the state there (`../reference/generated-sections.md`). Summary is the
+one sentence (160 characters at most) the generated rows show; leave it empty
+to use the Goal's first sentence.
 !body
 **Status**: not started
 **Sprint**: `{sprint}`
@@ -30,6 +36,7 @@ extra `**Points**:` line after Depends on). Depends on: task ids, or none.
 **Updated**: {date}
 **Applies to**:
 **Depends on**: none
+**Summary**:
 
 ## Goal
 !phase before

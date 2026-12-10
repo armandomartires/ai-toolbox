@@ -11,7 +11,7 @@ Read this before committing or pushing.
 - **After a confirmed push:**
   - files tracker: rebuild the dashboard (`build-dashboard.sh`). If `publish-dashboard.sh decision` exits 1, ask the publishing question before that push (the skill's *Scaffolding*, step 8);
   - forge tracker: close the issue by hand, with the task report as its last comment. There is no dashboard to rebuild.
-- **Never force-push or rewrite shared history** without explicit authorization in the task file.
+- **Never force-push or rewrite shared history** without explicit authorization in the task file. The one standing exception is opt-in and must be recorded: where an ADR authorizes it (`author_repair.authorized_by` in `.ai-workflow.json`), an agent may `--force-with-lease` the rebased branch of **its own open MR**, never a protected or shared branch and never the default branch (the skill's `references/agent-mr-flow.md`).
 
 ## Task report
 

@@ -1,0 +1,28 @@
+# Generated-sections gate for GitHub Actions. Copy to
+# .github/workflows/ai-index.yml. It needs project-workflow's scripts inside the
+# repository (`scripts/vendor-skill.sh --into <repo> --write`); set AI_SKILL_DIR
+# to the copy. Nothing here pushes: see ai-index.gitlab-ci.yml for why no job
+# may commit to the default branch, and for what each job is for.
+name: ai-index
+on:
+  pull_request:
+permissions:
+  contents: read
+env:
+  AI_SKILL_DIR: skills/project-workflow
+jobs:
+  ai-index-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: python3 "$AI_SKILL_DIR/scripts/ai_index.py" check
+  docs-only-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - run: >
+          python3 "$AI_SKILL_DIR/scripts/check_docs_only.py" guard
+          --base "origin/${{ github.base_ref }}" --head HEAD
+          --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"

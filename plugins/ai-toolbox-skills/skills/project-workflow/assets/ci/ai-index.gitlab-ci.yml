@@ -1,0 +1,47 @@
+# Generated-sections gate for GitLab CI. Copy this file into the project (for
+# example .gitlab/ci/ai-index.yml) and pull it in from .gitlab-ci.yml:
+#
+#   include:
+#     - local: .gitlab/ci/ai-index.yml
+#
+# Both jobs need project-workflow's scripts inside the repository, so run
+# `scripts/vendor-skill.sh --into <repo> --write` first and point AI_SKILL_DIR
+# at the copy. Nothing here commits to any branch: a CI job that could push to
+# the default branch would be a credential that can move a protected branch
+# (and every such push makes every open MR need a rebase).
+#
+# ai-index-check   fails a merge request whose PLAN or ROADMAP summaries are
+#                  stale. The author fixes it by running
+#                  `python3 $AI_SKILL_DIR/scripts/ai_index.py generate` and
+#                  committing; after a rebase conflict in a generated block,
+#                  `ai_index.py repair` does it.
+# docs-only-guard  fails a merge request that asks for the docs-only fast lane
+#                  (label `docs-only`) yet changes a path outside it. It is a
+#                  no-op while fast_lane.enabled is false in .ai-workflow.json.
+#                  It is a second opinion: the merge service runs the same path
+#                  rule from the target branch's copy, because a branch can
+#                  weaken the guard it is tested by.
+variables:
+  AI_SKILL_DIR: skills/project-workflow
+
+ai-index-check:
+  stage: test
+  image: python:3.12
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - python3 "$AI_SKILL_DIR/scripts/ai_index.py" check
+
+docs-only-guard:
+  stage: test
+  image: python:3.12
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - git fetch --quiet origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - >
+      python3 "$AI_SKILL_DIR/scripts/check_docs_only.py" guard
+      --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --head HEAD
+      --labels "$CI_MERGE_REQUEST_LABELS"

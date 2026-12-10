@@ -699,6 +699,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T018_UnattendedRunDeadline.md
 - [x] S019.T019 — The nightly xai eval runs 2 trials, so every task finishes inside the hour
   .ai/tasks/S019.T019_XaiTwoTrials.md
+- [?] S019.T020 — The plan and roadmap summaries are generated from the briefs, so parallel MRs stop conflicting on them
+  .ai/tasks/S019.T020_GeneratedPlanSections.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

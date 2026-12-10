@@ -1459,6 +1459,22 @@ if [ -e skills/project-workflow/scripts/check-migrate-layout.sh ]; then
   fi
 fi
 
+# check-index.sh proves ai_index.py and check_docs_only.py on throwaway copies
+# of fixtures/index/ (S019.T020): generate fills the GENERATED blocks of the plan
+# and roadmap from the briefs and touches nothing outside them, check catches a
+# stale or hand-edited block, roll-off keeps the budget, `repair` resolves a real
+# rebase conflict inside a block and refuses one outside, adopt drops no row, the
+# dashboard's parser reads the generated table, and the docs-only fast lane
+# qualifies only what its paths and labels allow. WHAT IT DOES NOT PROVE: any
+# project's real corpus, the CI snippets on a runner, or a merge service's copy
+# of the path rule.
+if [ -e skills/project-workflow/scripts/check-index.sh ]; then
+  if ! INDEX_OUT="$(bash skills/project-workflow/scripts/check-index.sh 2>&1)"; then
+    printf '%s\n' "$INDEX_OUT" | grep -v '^  ok' | sed 's/^/INDEX: /'
+    fail=1
+  fi
+fi
+
 # --------------------------------------------------------------------------
 # ci-alert's issue rule, proven offline (TASK-0130).
 #

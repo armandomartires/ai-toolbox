@@ -75,6 +75,8 @@ Rename any of these and the dashboard quietly loses data: it degrades to zeros a
 | both | `TASK-####` or `S###.T###` in commit subjects. ADRs: `NNNN-*.md` with `**Status**:` and `**Date**:` in the first 20 lines (a `## Status` section reads as `unknown`). Reviews: `**Date**:`. |
 | plans | numbered-task: `tasks/TODO.md` sprint headings (`## … S#`, `Post-S#`) with `- [x] TASK-####` lines; a `planning/sprints/*S#*.md` with "closed/complete" plus a date in its first 40 lines; "No sprint is open" in the first 400 characters of `SPRINT-CURRENT.md`; `## Phase N — Title (complete, date)` in `ROADMAP.md`; `BACKLOG.md` with the backlog as the first table, columns unchanged. sprint-brief: `30.ROADMAP.md` sprint table, `35.AD_HOC_TASKS.md` `### N.` entries under `## Open`/`## Resolved`. |
 
+**A generated roadmap.** Where `30.ROADMAP.md`'s sprint table is generated (`references/generated-sections.md`), its columns are `Sprint | Dates | Tasks | Theme`: the parser reads the sprint label from the first cell, the dates from the second (`start → end`, an open end for an open sprint) and the theme from the fourth. A generated row never carries a commit count, because one would change on every merge. Rows rolled off to `archive/30.ROADMAP.archive.md` leave the table; the dashboard then sees only the sprints still in it, and the briefs still count every task. `scripts/check-index.sh` runs `parse_sprint_table` on a generated table.
+
 ## What this does not prove
 
 - **Nothing is audited.** The dashboard renders what the artifacts say (`ADR-0009`).
