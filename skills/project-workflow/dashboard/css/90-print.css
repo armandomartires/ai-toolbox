@@ -45,46 +45,47 @@
   html, body {
     color-scheme: light !important;
 
-    --pm-bg: #f6f7f9 !important;
-    --pm-bg-elev: #ffffff !important;
-    --pm-bg-sunken: #eceef2 !important;
-    --pm-border: #dfe3e9 !important;
-    --pm-border-strong: #c3cad4 !important;
+    --pm-bg: #f1ede3 !important;
+    --pm-bg-elev: #faf8f2 !important;
+    --pm-bg-sunken: #e8e3d7 !important;
+    --pm-border: #c9c3b5 !important;
+    --pm-border-strong: #706b5f !important;
 
-    --pm-fg: #16202e !important;
-    --pm-fg-muted: #57637a !important;
-    --pm-fg-faint: #8b94a6 !important;
-    --pm-fg-inverse: #ffffff !important;
+    --pm-fg: #171615 !important;
+    --pm-fg-muted: #545049 !important;
+    --pm-fg-faint: #625e56 !important;
+    --pm-fg-inverse: #faf8f2 !important;
 
-    --pm-accent: #2f6fd0 !important;
-    --pm-accent-fg: #ffffff !important;
-    --pm-accent-weak: #e4edfb !important;
+    --pm-accent: #f07c2e !important;
+    --pm-accent-fg: #171615 !important;
+    --pm-accent-weak: #ffd8bd !important;
+    --pm-link: #a1470b !important;
+    --pm-focus: #007d79 !important;
 
-    --pm-ok: #1f8f5f !important;
-    --pm-ok-weak: #e0f3ea !important;
-    --pm-warn: #b5750d !important;
-    --pm-warn-weak: #fbf0da !important;
-    --pm-bad: #c8412f !important;
-    --pm-bad-weak: #fbe6e3 !important;
-    --pm-info: #2f6fd0 !important;
-    --pm-info-weak: #e4edfb !important;
+    --pm-ok: #0e6027 !important;
+    --pm-ok-weak: #defbe6 !important;
+    --pm-warn: #7a5500 !important;
+    --pm-warn-weak: #fcf4d6 !important;
+    --pm-bad: #a2191f !important;
+    --pm-bad-weak: #fff1f1 !important;
+    --pm-info: #0043ce !important;
+    --pm-info-weak: #edf5ff !important;
 
-    --pm-series-1: #2f6fd0 !important;
-    --pm-series-2: #1f8f5f !important;
-    --pm-series-3: #8a5cd6 !important;
-    --pm-series-4: #c87a12 !important;
-    --pm-series-5: #0d8fa3 !important;
-    --pm-series-6: #c8412f !important;
-    --pm-series-7: #5a6b86 !important;
-    --pm-series-8: #a8447e !important;
+    --pm-series-1: #cc5f14 !important;
+    --pm-series-2: #007d79 !important;
+    --pm-series-3: #3a3834 !important;
+    --pm-series-4: #946c00 !important;
+    --pm-series-5: #0f62fe !important;
+    --pm-series-6: #d02670 !important;
+    --pm-series-7: #198038 !important;
+    --pm-series-8: #8a3ffc !important;
 
-    --pm-grid: #e6e9ee !important;
-    --pm-axis: #9aa3b2 !important;
-    --pm-ref: #8b94a6 !important;
-    --pm-tooltip-bg: #16202e !important;
-    --pm-tooltip-fg: #ffffff !important;
+    --pm-grid: #e2ddd0 !important;
+    --pm-axis: #706b5f !important;
+    --pm-ref: #8e8879 !important;
+    --pm-tooltip-bg: #3a3834 !important;
+    --pm-tooltip-fg: #faf8f2 !important;
 
-    /* Paper has no elevation to simulate. */
     --pm-shadow: none !important;
   }
 

@@ -4,6 +4,15 @@
    js/40-theme.js enumerates exactly these names, so adding a token here
    without adding it there leaves it uneditable.
 
+   The default look is AMcarbon (ADR-0070's task, S019.T024): the human's
+   design system, IBM Carbon's structure re-skinned as hardware: cream case,
+   charcoal console, Signal Orange keys. Light is its g10 "Bezel" theme, dark
+   its g90 "Console"; each value names the AMcarbon token it comes from.
+   Every text colour (fg, muted, faint, link, ok, warn, bad, info) holds
+   4.5:1 on each ground it is drawn on, --pm-bg, --pm-bg-elev and the
+   --pm-bg-sunken row hover, in both themes; light ok, warn, bad and faint
+   sit one or two steps darker than AMcarbon's own for that reason.
+
    Three layers, in cascade order:
      1. :root            shape/type tokens that do not change with theme
      2. light palette    applied for [data-theme="light"] and for
@@ -12,25 +21,28 @@
    ========================================================================== */
 
 :root {
-  /* --- Shape ------------------------------------------------------------ */
-  --pm-radius: 10px;
-  --pm-radius-sm: 6px;
+  /* --- Shape: square panels (radius-0), keycap radius for small controls
+         (radius-sm), Carbon's 16px spacing step. ------------------------- */
+  --pm-radius: 0px;
+  --pm-radius-sm: 2px;
   --pm-gap: 16px;
-  --pm-pad: 18px;
-  --pm-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.05);
+  --pm-pad: 16px;
 
-  /* --- Type ------------------------------------------------------------- */
-  --pm-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto,
-             "Helvetica Neue", Arial, sans-serif;
-  --pm-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-                  "Liberation Mono", monospace;
-  --pm-fs-base: 14px;
-  --pm-fs-sm: 12px;
-  --pm-fs-lg: 17px;
-  --pm-fs-xl: 26px;
+  /* --- Type: IBM Plex in AMcarbon's three voices. Named, not embedded: a
+         reader with Plex installed gets it, anyone else the fallbacks
+         AMcarbon itself lists, and nothing is fetched. ------------------- */
+  --pm-font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --pm-font-mono: "IBM Plex Mono", Menlo, "DejaVu Sans Mono", Consolas,
+                  monospace;
+  --pm-font-display: "IBM Plex Sans Condensed", "IBM Plex Sans",
+                     "Arial Narrow", sans-serif-condensed, sans-serif;
+  --pm-fs-base: 14px;          /* body-compact-01 */
+  --pm-fs-sm: 12px;            /* label-01 */
+  --pm-fs-lg: 16px;            /* heading-compact-02 */
+  --pm-fs-xl: 32px;            /* heading-05, condensed */
 
   /* --- Layout (not user-facing tokens, but kept here for one-file edit) -- */
-  --pm-maxw: 1680px;
+  --pm-maxw: 1584px;           /* grid-max-width */
   --pm-header-h: 56px;
 }
 
@@ -41,47 +53,55 @@
 [data-theme="auto"] {
   color-scheme: light;
 
-  --pm-bg: #f6f7f9;
-  --pm-bg-elev: #ffffff;
-  --pm-bg-sunken: #eceef2;
-  --pm-border: #dfe3e9;
-  --pm-border-strong: #c3cad4;
+  /* AMcarbon g10 "Bezel": cream ground, lighter inset panels. */
+  --pm-bg: #f1ede3;            /* background */
+  --pm-bg-elev: #faf8f2;       /* layer-01 */
+  --pm-bg-sunken: #e8e3d7;     /* layer-hover-01 (white theme) */
+  --pm-border: #c9c3b5;        /* border-subtle-01 */
+  --pm-border-strong: #706b5f; /* border-strong-01 */
 
-  --pm-fg: #16202e;
-  --pm-fg-muted: #57637a;
-  --pm-fg-faint: #8b94a6;
-  --pm-fg-inverse: #ffffff;
+  --pm-fg: #171615;            /* text-primary */
+  --pm-fg-muted: #545049;      /* text-secondary */
+  --pm-fg-faint: #625e56;      /* text-helper one step darker: 5:1 on the sunken row */
+  --pm-fg-inverse: #faf8f2;    /* text-inverse */
 
-  --pm-accent: #2f6fd0;
-  --pm-accent-fg: #ffffff;
-  --pm-accent-weak: #e4edfb;
+  /* Signal Orange is a key, never text: its legend is the dark
+     text-on-accent, and orange text is --pm-link. */
+  --pm-accent: #f07c2e;        /* button-primary */
+  --pm-accent-fg: #171615;     /* text-on-accent */
+  --pm-accent-weak: #ffd8bd;   /* highlight */
+  --pm-link: #a1470b;          /* link-primary */
+  --pm-focus: #007d79;         /* focus (Teal 60) */
 
-  --pm-ok: #1f8f5f;
-  --pm-ok-weak: #e0f3ea;
-  --pm-warn: #b5750d;
-  --pm-warn-weak: #fbf0da;
-  --pm-bad: #c8412f;
-  --pm-bad-weak: #fbe6e3;
-  --pm-info: #2f6fd0;
-  --pm-info-weak: #e4edfb;
+  --pm-ok: #0e6027;            /* green-70: support-success is 4.3:1 on the ground */
+  --pm-ok-weak: #defbe6;       /* notification-background-success */
+  --pm-warn: #7a5500;          /* chart-4 two steps darker: 5.2:1 on the sunken row */
+  --pm-warn-weak: #fcf4d6;     /* notification-background-warning */
+  --pm-bad: #a2191f;           /* red-70 (text-error): support-error is 4.3:1 here */
+  --pm-bad-weak: #fff1f1;      /* notification-background-error */
+  --pm-info: #0043ce;          /* support-info */
+  --pm-info-weak: #edf5ff;     /* notification-background-info */
 
-  /* Eight-step categorical ramp. Ordered so the first three are
-     distinguishable in the most common forms of colour-vision deficiency, and
-     so series 1-2 (the burn-up pair) never read as "good vs bad". */
-  --pm-series-1: #2f6fd0;
-  --pm-series-2: #1f8f5f;
-  --pm-series-3: #8a5cd6;
-  --pm-series-4: #c87a12;
-  --pm-series-5: #0d8fa3;
-  --pm-series-6: #c8412f;
-  --pm-series-7: #5a6b86;
-  --pm-series-8: #a8447e;
+  /* chart-1..8: orange, teal, charcoal, amber, then blue, magenta, green,
+     purple. Each holds 3:1 on the card. Series 1-2 (the burn-up pair) are
+     orange and teal, which never read as "good vs bad". */
+  --pm-series-1: #cc5f14;
+  --pm-series-2: #007d79;
+  --pm-series-3: #3a3834;
+  --pm-series-4: #946c00;
+  --pm-series-5: #0f62fe;
+  --pm-series-6: #d02670;
+  --pm-series-7: #198038;
+  --pm-series-8: #8a3ffc;
 
-  --pm-grid: #e6e9ee;
-  --pm-axis: #9aa3b2;
-  --pm-ref: #8b94a6;
-  --pm-tooltip-bg: #16202e;
-  --pm-tooltip-fg: #ffffff;
+  --pm-grid: #e2ddd0;          /* border-subtle-00 */
+  --pm-axis: #706b5f;          /* text-helper */
+  --pm-ref: #8e8879;           /* putty-50 */
+  --pm-tooltip-bg: #3a3834;    /* background-inverse */
+  --pm-tooltip-fg: #faf8f2;    /* text-inverse */
+
+  /* shadow-raised: a 2px wall under the panel, no blur. */
+  --pm-shadow: 0 1px 0 0 #ffffff inset, 0 2px 0 0 #c9c3b5;
 }
 
 /* ==========================================================================
@@ -90,46 +110,49 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --pm-bg: #12161d;
-  --pm-bg-elev: #1a2029;
-  --pm-bg-sunken: #0d1116;
-  --pm-border: #29313d;
-  --pm-border-strong: #3d4756;
+  /* AMcarbon g90 "Console": the charcoal desk it gives dashboards. */
+  --pm-bg: #272624;            /* background */
+  --pm-bg-elev: #3a3834;       /* layer-01 */
+  --pm-bg-sunken: #171615;     /* g100 background */
+  --pm-border: #545049;        /* border-subtle-01 */
+  --pm-border-strong: #8e8879; /* border-strong-01 */
 
-  --pm-fg: #e8ecf3;
-  --pm-fg-muted: #a0abbd;
-  --pm-fg-faint: #6f7b8d;
-  --pm-fg-inverse: #12161d;
+  --pm-fg: #f1ede3;            /* text-primary */
+  --pm-fg-muted: #c9c3b5;      /* text-secondary */
+  --pm-fg-faint: #aca597;      /* putty-40: helper text kept apart from muted */
+  --pm-fg-inverse: #171615;    /* text-inverse */
 
-  --pm-accent: #6aa5f0;
-  --pm-accent-fg: #0d1116;
-  --pm-accent-weak: #1e2c40;
+  --pm-accent: #f07c2e;        /* button-primary */
+  --pm-accent-fg: #171615;     /* text-on-accent */
+  --pm-accent-weak: #473426;   /* 16% orange over the ground */
+  --pm-link: #ff9a57;          /* link-primary */
+  --pm-focus: #faf8f2;         /* focus */
 
-  --pm-ok: #4cc38a;
-  --pm-ok-weak: #16302a;
-  --pm-warn: #e0a640;
-  --pm-warn-weak: #332a16;
-  --pm-bad: #f0796a;
-  --pm-bad-weak: #3a1f1d;
-  --pm-info: #6aa5f0;
-  --pm-info-weak: #1e2c40;
+  --pm-ok: #42be65;            /* support-success */
+  --pm-ok-weak: #2b3e2e;       /* 16% over the ground: 4.5:1 under its colour */
+  --pm-warn: #f1c21b;          /* support-warning */
+  --pm-warn-weak: #473f23;
+  --pm-bad: #ff8389;           /* support-error */
+  --pm-bad-weak: #4a3534;
+  --pm-info: #78a9ff;          /* chart-5: support-info is under 4.5:1 here */
+  --pm-info-weak: #343b47;
 
-  --pm-series-1: #6aa5f0;
-  --pm-series-2: #4cc38a;
-  --pm-series-3: #b18cf0;
-  --pm-series-4: #e0a640;
-  --pm-series-5: #45bdd4;
-  --pm-series-6: #f0796a;
-  --pm-series-7: #92a0b8;
-  --pm-series-8: #e07ab0;
+  --pm-series-1: #ff9a57;
+  --pm-series-2: #3ddbd9;
+  --pm-series-3: #e2ddd0;
+  --pm-series-4: #ffb000;
+  --pm-series-5: #78a9ff;
+  --pm-series-6: #ff7eb6;
+  --pm-series-7: #42be65;
+  --pm-series-8: #be95ff;
 
-  --pm-grid: #232b36;
-  --pm-axis: #6f7b8d;
-  --pm-ref: #6f7b8d;
-  --pm-tooltip-bg: #e8ecf3;
-  --pm-tooltip-fg: #12161d;
+  --pm-grid: #545049;          /* border-subtle-01 */
+  --pm-axis: #aca597;
+  --pm-ref: #8e8879;           /* putty-50 */
+  --pm-tooltip-bg: #f1ede3;    /* background-inverse */
+  --pm-tooltip-fg: #171615;    /* text-inverse */
 
-  --pm-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --pm-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset, 0 2px 0 0 #171615;
 }
 
 /* `auto` follows the OS. Written as an override of the light block above so
@@ -139,45 +162,48 @@
   [data-theme="auto"] {
     color-scheme: dark;
 
-    --pm-bg: #12161d;
-    --pm-bg-elev: #1a2029;
-    --pm-bg-sunken: #0d1116;
-    --pm-border: #29313d;
-    --pm-border-strong: #3d4756;
+    /* AMcarbon g90 "Console": the charcoal desk it gives dashboards. */
+    --pm-bg: #272624;            /* background */
+    --pm-bg-elev: #3a3834;       /* layer-01 */
+    --pm-bg-sunken: #171615;     /* g100 background */
+    --pm-border: #545049;        /* border-subtle-01 */
+    --pm-border-strong: #8e8879; /* border-strong-01 */
 
-    --pm-fg: #e8ecf3;
-    --pm-fg-muted: #a0abbd;
-    --pm-fg-faint: #6f7b8d;
-    --pm-fg-inverse: #12161d;
+    --pm-fg: #f1ede3;            /* text-primary */
+    --pm-fg-muted: #c9c3b5;      /* text-secondary */
+    --pm-fg-faint: #aca597;      /* putty-40: helper text kept apart from muted */
+    --pm-fg-inverse: #171615;    /* text-inverse */
 
-    --pm-accent: #6aa5f0;
-    --pm-accent-fg: #0d1116;
-    --pm-accent-weak: #1e2c40;
+    --pm-accent: #f07c2e;        /* button-primary */
+    --pm-accent-fg: #171615;     /* text-on-accent */
+    --pm-accent-weak: #473426;   /* 16% orange over the ground */
+    --pm-link: #ff9a57;          /* link-primary */
+    --pm-focus: #faf8f2;         /* focus */
 
-    --pm-ok: #4cc38a;
-    --pm-ok-weak: #16302a;
-    --pm-warn: #e0a640;
-    --pm-warn-weak: #332a16;
-    --pm-bad: #f0796a;
-    --pm-bad-weak: #3a1f1d;
-    --pm-info: #6aa5f0;
-    --pm-info-weak: #1e2c40;
+    --pm-ok: #42be65;            /* support-success */
+    --pm-ok-weak: #2b3e2e;       /* 16% over the ground: 4.5:1 under its colour */
+    --pm-warn: #f1c21b;          /* support-warning */
+    --pm-warn-weak: #473f23;
+    --pm-bad: #ff8389;           /* support-error */
+    --pm-bad-weak: #4a3534;
+    --pm-info: #78a9ff;          /* chart-5: support-info is under 4.5:1 here */
+    --pm-info-weak: #343b47;
 
-    --pm-series-1: #6aa5f0;
-    --pm-series-2: #4cc38a;
-    --pm-series-3: #b18cf0;
-    --pm-series-4: #e0a640;
-    --pm-series-5: #45bdd4;
-    --pm-series-6: #f0796a;
-    --pm-series-7: #92a0b8;
-    --pm-series-8: #e07ab0;
+    --pm-series-1: #ff9a57;
+    --pm-series-2: #3ddbd9;
+    --pm-series-3: #e2ddd0;
+    --pm-series-4: #ffb000;
+    --pm-series-5: #78a9ff;
+    --pm-series-6: #ff7eb6;
+    --pm-series-7: #42be65;
+    --pm-series-8: #be95ff;
 
-    --pm-grid: #232b36;
-    --pm-axis: #6f7b8d;
-    --pm-ref: #6f7b8d;
-    --pm-tooltip-bg: #e8ecf3;
-    --pm-tooltip-fg: #12161d;
+    --pm-grid: #545049;          /* border-subtle-01 */
+    --pm-axis: #aca597;
+    --pm-ref: #8e8879;           /* putty-50 */
+    --pm-tooltip-bg: #f1ede3;    /* background-inverse */
+    --pm-tooltip-fg: #171615;    /* text-inverse */
 
-    --pm-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --pm-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset, 0 2px 0 0 #171615;
   }
 }

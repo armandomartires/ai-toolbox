@@ -158,7 +158,31 @@ moves whenever anyone touches the file.
   "points_available": false,   // any task carries an explicit **Points**
   "points_coverage": 0.0,      // 0.0–1.0 fraction of tasks with explicit points
   "points_total": null,        // sum over tasks with points, else null
-  "size_proxy_note": "Size buckets are a proxy derived from brief length, not an estimate."
+  "size_proxy_note": "Size buckets are a proxy derived from brief length, not an estimate.",
+  "cost": {                    // ADR-0070: sums of the briefs' **Cost** lines only
+    "usd_total": 4.95,         // null when no brief records one: unknown, never 0
+    "tokens_total": 1550000,
+    "recorded": 2,             // tasks with a readable line
+    "malformed": 1,            // tasks whose line could not be read (also an advisory)
+    "closed_without": 2,       // done tasks with no readable line: the gap in usd_total
+    "by_model": [ { "model": "opus-5-5", "usd": 2.90, "lower_bound": false,
+                  "share": 0.586 } ],   // largest first; share from unrounded sums
+    "price_dates": ["2026-11-03"],
+    "unpriced_tokens": 0,       // tokens with no list price, summed
+    "lower_bound": false,       // any line had unpriced tokens: usd_total is a floor
+    "note": "Estimated at list prices on the dates shown, not the bill."
+  },
+  "agents": {                  // ADR-0070: sums of the briefs' **Agents** lines
+    "by_type": [ { "type": "reviewer", "runs": 3, "outcomes": {"ok": 2, "partial": 1},
+                   "tokens": 1530000, "usd": 3.50,     // priced entries only; null if none
+                   "unpriced_runs": 0,                  // runs left out of usd (`$—`)
+                   "usd_lower_bound": false,            // unpriced runs or a `$<usd>+` entry
+                   "models": [ { "model": "sonnet-5-5", "runs": 2 } ],
+                   "requested": [ { "model": "opus-5-5", "runs": 1 } ],
+                   "seconds": 300, "avg_seconds": 100.0, "tasks": 2 } ],  // most runs first
+    "recorded": 2, "malformed": 1, "closed_without": 2,
+    "note": "From the briefs' Agents lines; costs are estimates at list prices."
+  }
 }
 ```
 
@@ -199,6 +223,18 @@ calls (`pm_briefs.classify_status`), so the two cannot disagree.
   "blocked_by_unmet": ["S015.T013"],   // subset of depends_on not yet done
 
   "points": null,                      // explicit **Points**, else null
+  "cost": null,                        // ADR-0070: { "usd", "tokens", "models": [{ "model", "usd" }],
+                                       //   "price_date" } from **Cost** / `- Cost:`, else null
+  "cost_status": "none",               // "recorded" | "none" | "malformed" (validate() refuses
+                                       //   any other, and a non-null cost unless recorded); cost also carries
+                                       //   "unpriced_tokens" and "lower_bound"
+  "cost_error": null,                  // why a malformed line was refused
+  "agents": null,                      // ADR-0070: [{ "type", "runs", "outcomes": {"ok": 1},
+                                       //   "tokens", "usd" (null when `$—`), "models": [{ "model",
+                                       //   "runs" }], "requested", "seconds" }] from **Agents**, else null
+  "agents_status": "none",             // "recorded" (`none` gives []) | "none" | "malformed";
+                                       //   an entry's "usd_lower_bound" marks `$<usd>+`
+  "agents_error": null,
   "size_bytes": 362902,
   "size_bucket": 5,                    // 1–5 quintile across the corpus; a PROXY
   "commits": ["c32dee8"],              // 7+ hex hashes parsed from **Commits**
@@ -254,6 +290,9 @@ real information, not an error.
   "task_ids": ["S015.T001", "…"],
   "task_count": 13, "done_count": 9, "pending_count": 4, "unparseable_count": 0,
   "points_total": null,
+  "cost_usd": null, "cost_tokens": null,   // recorded lines only; null when none (ADR-0070)
+  "cost_recorded": 0, "cost_closed_without": 9, "cost_lower_bound": false,
+  "agents": [],                        // the sprint's tasks summed per type, as units.agents.by_type
   "completion_pct": 69.2,
   "in_roadmap": true,                  // has a row in the sprint table
   "has_briefs": true
@@ -440,7 +479,7 @@ not be computed is `[]` and its sibling `*_usable` flag (where present) is
 
   // §2.4 Velocity, one entry per sprint with at least one closed task.
   "velocity": [ { "sprint_id": "S000", "label": "S000_Foundations", "closed": 6,
-                  "points": null, "rolling_avg": 6.0 } ],
+                  "points": null, "cost_usd": null, "rolling_avg": 6.0 } ],
   "velocity_avg": 4.4, "velocity_stddev": 3.1,
 
   // §2.5 Weekly throughput (closed tasks per ISO week).
@@ -736,12 +775,20 @@ editor's group list:
 |---|---|
 | Surface | `--pm-bg`, `--pm-bg-elev`, `--pm-bg-sunken`, `--pm-border`, `--pm-border-strong` |
 | Text | `--pm-fg`, `--pm-fg-muted`, `--pm-fg-faint`, `--pm-fg-inverse` |
-| Accent | `--pm-accent`, `--pm-accent-fg`, `--pm-accent-weak` |
+| Accent | `--pm-accent`, `--pm-accent-fg`, `--pm-accent-weak`, `--pm-link`, `--pm-focus` |
 | Semantic | `--pm-ok`, `--pm-warn`, `--pm-bad`, `--pm-info`, and `-weak` variants |
 | Series | `--pm-series-1` … `--pm-series-8` |
 | Chart | `--pm-grid`, `--pm-axis`, `--pm-ref`, `--pm-tooltip-bg`, `--pm-tooltip-fg` |
 | Shape | `--pm-radius`, `--pm-radius-sm`, `--pm-gap`, `--pm-pad`, `--pm-shadow` |
-| Type | `--pm-font`, `--pm-font-mono`, `--pm-fs-base`, `--pm-fs-sm`, `--pm-fs-lg`, `--pm-fs-xl` |
+| Type | `--pm-font`, `--pm-font-mono`, `--pm-font-display`, `--pm-fs-base`, `--pm-fs-sm`, `--pm-fs-lg`, `--pm-fs-xl` |
+
+The default values are AMcarbon's (S019.T024): its g10 "Bezel" theme for
+light and g90 "Console" for dark. Two of its rules shape the set:
+`--pm-accent` is Signal Orange, a fill whose text is the dark `--pm-accent-fg`
+and never text itself, so orange text (links, the selected tab's bar) is
+`--pm-link`; and the focus ring is `--pm-focus`, teal on light and near-white
+on dark, because orange on cream is under 3:1. `--pm-font-display` is the
+condensed face for KPI figures and the page title.
 
 Three customisation routes, all required to work:
 

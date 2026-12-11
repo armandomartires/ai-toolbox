@@ -24,6 +24,15 @@ max_lines: 80
 Status is one of: not started, in progress, review, blocked, completed,
 cancelled. Applies to: components and environment. Points is optional (an
 extra `**Points**:` line after Depends on). Depends on: task ids, or none.
+Cost is optional, written at close from agent-watch's totals; an estimate at
+list prices, not the bill (ADR-0070): an extra line after Summary,
+`**Cost**: $4.10 est. · 1.24M tok · opus-5-5 $2.90 · list prices 2026-11-03`.
+Agents is optional too, written beside it, one entry per agent type:
+`**Agents**: reviewer 2 runs · 1 ok 1 partial · 1.23M tok · $2.40 · sonnet-5-5 · 3m46s`
+(entries joined by `; `; a mix is `sonnet-5-5 ×2, opus-5-5 ×1`, `$—` unpriced,
+`$1.10+` partly priced, `none` for no agents). A Cost line may end
+`· 40k tok unpriced · list prices <date>`, a model amount and then the total
+may end `+` (a lower bound), and an empty session is `$0.00 est. · 0 tok · list prices <date>`.
 Status is the one home of the task's state: `20.PLAN.md` and `30.ROADMAP.md`
 are generated from it, so start the line with one of those words and never
 repeat the state there (`../reference/generated-sections.md`). Summary is the

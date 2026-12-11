@@ -351,6 +351,179 @@ PM.views = PM.views || {};
   }
 
   /* ----------------------------------------------------------------------
+     Panel 2b — estimated cost per sprint and by model (ADR-0070). Sums of
+     the briefs' **Cost** lines only: a brief without one is unknown, never
+     $0, so each card says how many closed tasks are missing from its figure.
+     ---------------------------------------------------------------------- */
+
+  function costGap(cost) {
+    return U.note(
+      ((cost && cost.lower_bound) ? U.fmt.tokens(cost.unpriced_tokens) +
+        " tokens had no list price, so the total is a floor (shown with +). " : "") +
+      "Estimated at list prices (" + ((cost && cost.price_dates) || []).join(", ") +
+      "), not the bill. " + U.fmt.plural((cost && cost.closed_without) || 0, "closed task") +
+      " without a recorded cost " + (((cost && cost.closed_without) === 1) ? "is" : "are") +
+      " left out, not counted as $0" +
+      ((cost && cost.malformed) ? "; " + U.fmt.plural(cost.malformed, "brief") +
+        " with an unreadable line (see Debt & risk)" : "") + ".");
+  }
+
+  /* Every sprint with a recorded cost, open or closed, cancelled tasks'
+     spend included, so the bars add up to the corpus total (review L4). */
+  function costSprintCard(host, sprints, units) {
+    var cost = (units && units.cost) || {};
+    var rows = (sprints || []).filter(function (r) { return isNum(r.cost_usd); });
+    var card = U.card("Cost per sprint (est.)",
+                      "USD at list prices, from the briefs' Cost lines");
+    host.appendChild(card);
+    if (!rows.length) {
+      card.body.appendChild(U.empty(
+        "No sprint's briefs record a cost yet. The agent writes the " +
+        "Cost line at close (ADR-0070)."));
+      return;
+    }
+    var c = PM.svg.chart(card.body, {
+      height: 300, xType: "band", yType: "linear",
+      x: { domain: rows.map(function (r) { return r.id; }) },
+      y: { domain: [0, U.st.max(rows.map(function (r) { return r.cost_usd; })) || 1] },
+      label: "Estimated cost per sprint in US dollars over " + rows.length + " sprints"
+    });
+    c.yAxis({ ticks: 5, grid: true, title: "USD est." });
+    c.xAxis({ ticks: Math.min(rows.length, 12) });
+    c.bars(rows, {
+      x: function (r) { return r.id; },
+      y: function (r) { return r.cost_usd; },
+      cls: "pm-a1",
+      label: function (r) {
+        return [r.label || r.id,
+                "Cost: " + U.fmt.usd(r.cost_usd) + (r.cost_lower_bound ? "+" : "") + " est."];
+      }
+    });
+    c.done();
+    card.body.appendChild(costGap(cost));
+  }
+
+  function costModelCard(host, units) {
+    var cost = (units && units.cost) || {};
+    var rows = (cost.by_model || []).filter(function (r) { return isNum(r.usd); });
+    var card = U.card("Cost by model (est.)",
+                      U.fmt.usd(cost.usd_total) + (cost.lower_bound ? "+" : "") + " est. over " +
+                      U.fmt.tokens(cost.tokens_total) + " tokens");
+    host.appendChild(card);
+    if (!rows.length) {
+      card.body.appendChild(U.empty("No brief records a cost yet."));
+      return;
+    }
+    card.body.appendChild(U.table([
+      { key: "model", label: "Model" },
+      { key: "usd", label: "USD (est.)", align: "right",
+        fmt: function (v, r) {
+          return el("span", { class: "pm-cost", text: U.fmt.usd(v) + (r.lower_bound ? "+" : "") });
+        } },
+      { key: "share", label: "Share", width: "40%",
+        fmt: function (v) {
+          var share = 100 * (v || 0);
+          return el("div", { class: "pm-progress", title: U.fmt.pct(share) }, [
+            el("div", { class: "pm-progress-fill", style: { width: share.toFixed(1) + "%" } })
+          ]);
+        } }
+    ], rows, { cls: "is-compact" }));
+    card.body.appendChild(costGap(cost));
+  }
+
+  /* ----------------------------------------------------------------------
+     Panel 2c — agent usage per type (ADR-0070), from the briefs' Agents
+     lines: runs and outcomes, tokens and est. cost, model mix, time. Summed
+     over every task, then per sprint.
+     ---------------------------------------------------------------------- */
+
+  function agentCols(withSprint) {
+    var cols = [];
+    if (withSprint) cols.push({ key: "sprint_id", label: "Sprint" });
+    return cols.concat([
+      { key: "type", label: "Agent type" },
+      { key: "runs", label: "Runs", align: "right",
+        fmt: function (v) { return U.fmt.n(v); } },
+      { key: "outcomes", label: "Outcomes",
+        fmt: function (v) {
+          return Object.keys(v || {}).sort().map(function (k) {
+            return v[k] + " " + k;
+          }).join(" · ") || "—";
+        } },
+      { key: "tokens", label: "Tokens", align: "right",
+        fmt: function (v) { return U.fmt.tokens(v); } },
+      { key: "usd", label: "USD (est.)", align: "right",
+        fmt: function (v, r) {
+          var text = v == null ? "unpriced" : U.fmt.usd(v) + (r.usd_lower_bound ? "+" : "");
+          return el("span", {
+            class: "pm-cost" + (v == null ? " is-unknown" : ""),
+            title: r.usd_lower_bound ? "Some runs had no list price, so this is a floor." +
+                   (r.unpriced_runs ? " " + U.fmt.plural(r.unpriced_runs, "run") + " fully unpriced." : "")
+                   : "Estimate at list prices.",
+            text: text
+          });
+        } },
+      { key: "models", label: "Model mix",
+        fmt: function (v, r) {
+          var mix = (v || []).map(function (m) { return m.model + " ×" + m.runs; }).join(", ");
+          var req = (r.requested || []).map(function (m) { return m.model; }).join(", ");
+          return el("span", { class: "pm-mono", text: (mix || "—") + (req ? " (req " + req + ")" : "") });
+        } },
+      { key: "seconds", label: "Time", align: "right",
+        fmt: function (v) { return U.fmt.duration(v); } },
+      { key: "avg_seconds", label: "Avg / run", align: "right",
+        fmt: function (v) { return U.fmt.duration(v); } }
+    ]);
+  }
+
+  function agentsNote(agents) {
+    return U.note(
+      "From the briefs' Agents lines, written at close from agent-watch. " +
+      U.fmt.plural((agents && agents.closed_without) || 0, "closed task") +
+      " without one " + (((agents && agents.closed_without) === 1) ? "is" : "are") +
+      " left out" + ((agents && agents.malformed) ? "; " + U.fmt.plural(agents.malformed, "brief") +
+      " with an unreadable line (see Debt & risk)" : "") +
+      ". USD is an estimate at list prices, not the bill.");
+  }
+
+  function agentsCard(host, units) {
+    var agents = (units && units.agents) || {};
+    var rows = agents.by_type || [];
+    var card = U.card("Agents by type (est.)",
+                      "runs, outcomes, tokens, est. cost, model mix and time, over every task",
+                      { span: "full" });
+    host.appendChild(card);
+    if (!rows.length) {
+      card.body.appendChild(U.empty("No brief records its agents yet. The agent " +
+        "writes the Agents line at close (ADR-0070)."));
+      return;
+    }
+    card.body.appendChild(U.table(agentCols(false), rows, { cls: "is-compact" }));
+    card.body.appendChild(agentsNote(agents));
+  }
+
+  function agentsSprintCard(host, sprints, units) {
+    var rows = [];
+    (sprints || []).forEach(function (sp) {
+      (sp.agents || []).forEach(function (a) {
+        var row = {};
+        Object.keys(a).forEach(function (k) { row[k] = a[k]; });
+        row.sprint_id = sp.id;
+        rows.push(row);
+      });
+    });
+    var card = U.card("Agents by type per sprint (est.)",
+                      "the same figures, one block per sprint", { span: "full" });
+    host.appendChild(card);
+    if (!rows.length) {
+      card.body.appendChild(U.empty("No sprint's briefs record their agents yet."));
+      return;
+    }
+    card.body.appendChild(U.table(agentCols(true), rows, { cls: "is-compact" }));
+    card.body.appendChild(agentsNote((units && units.agents) || {}));
+  }
+
+  /* ----------------------------------------------------------------------
      Panel 3 — throughput per period.
      ---------------------------------------------------------------------- */
 
@@ -1061,7 +1234,18 @@ PM.views = PM.views || {};
     );
     root.appendChild(flow);
     velocityCard(flow.body, m, units);
+    costSprintCard(flow.body, payload.sprints || [], units);
     throughputCard(flow.body, m);
+    costModelCard(flow.body, units);
+
+    var agentsSection = U.section(
+      "Agents",
+      "Usage by agent type: task-orchestrator's roles and plain subagent " +
+      "types, as each brief recorded them at close."
+    );
+    root.appendChild(agentsSection);
+    agentsCard(agentsSection.body, units);
+    agentsSprintCard(agentsSection.body, payload.sprints || [], units);
 
     var duration = U.section(
       "How long work takes",

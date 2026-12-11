@@ -91,6 +91,8 @@ PM.views = PM.views || {};
     { group: "Accent", name: "--pm-accent", fallback: null },
     { group: "Accent", name: "--pm-accent-fg", fallback: null },
     { group: "Accent", name: "--pm-accent-weak", fallback: null },
+    { group: "Accent", name: "--pm-link", fallback: null },
+    { group: "Accent", name: "--pm-focus", fallback: null },
 
     { group: "Semantic", name: "--pm-ok", fallback: null },
     { group: "Semantic", name: "--pm-ok-weak", fallback: null },
@@ -116,18 +118,19 @@ PM.views = PM.views || {};
     { group: "Chart", name: "--pm-tooltip-bg", fallback: null },
     { group: "Chart", name: "--pm-tooltip-fg", fallback: null },
 
-    { group: "Shape", name: "--pm-radius", fallback: "10px" },
-    { group: "Shape", name: "--pm-radius-sm", fallback: "6px" },
+    { group: "Shape", name: "--pm-radius", fallback: "0px" },
+    { group: "Shape", name: "--pm-radius-sm", fallback: "2px" },
     { group: "Shape", name: "--pm-gap", fallback: "16px" },
-    { group: "Shape", name: "--pm-pad", fallback: "18px" },
+    { group: "Shape", name: "--pm-pad", fallback: "16px" },
     { group: "Shape", name: "--pm-shadow", fallback: null },
 
     { group: "Type", name: "--pm-font", fallback: "system-ui, sans-serif" },
     { group: "Type", name: "--pm-font-mono", fallback: "ui-monospace, monospace" },
+    { group: "Type", name: "--pm-font-display", fallback: "sans-serif" },
     { group: "Type", name: "--pm-fs-base", fallback: "14px" },
     { group: "Type", name: "--pm-fs-sm", fallback: "12px" },
-    { group: "Type", name: "--pm-fs-lg", fallback: "17px" },
-    { group: "Type", name: "--pm-fs-xl", fallback: "26px" }
+    { group: "Type", name: "--pm-fs-lg", fallback: "16px" },
+    { group: "Type", name: "--pm-fs-xl", fallback: "32px" }
   ];
 
   /* ----------------------------------------------------------------------
@@ -577,6 +580,7 @@ PM.views = PM.views || {};
     "--pm-pad": "width",
     "--pm-font": "font-family",
     "--pm-font-mono": "font-family",
+    "--pm-font-display": "font-family",
     "--pm-fs-base": "font-size",
     "--pm-fs-sm": "font-size",
     "--pm-fs-lg": "font-size",

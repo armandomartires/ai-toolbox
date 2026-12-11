@@ -52,11 +52,13 @@
   min-width: 0;
 }
 
+/* AMcarbon's panel-label: Plex Mono, tracked, upper-cased, over the
+   sentence-case subtitle. */
 .pm-card-title {
   margin: 0;
-  font-size: var(--pm-fs-base);
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;  text-transform: uppercase;  font-family: var(--pm-font-mono);  letter-spacing: .08em;
 }
 
 .pm-card-sub {
@@ -102,11 +104,12 @@
 
 .pm-kpi-label {
   /* Letter-spaced rather than text-transform'd: these labels are payload
-     prose ("Scope complete"), and upper-casing them would mangle ids. */
+     prose ("Scope complete"), and upper-casing them would mangle ids. Mono,
+     as AMcarbon sets a readout's caption. */
   font-size: var(--pm-fs-sm);
-  font-weight: 600;
-  letter-spacing: .04em;
-  color: var(--pm-fg-muted);
+  font-weight: 500;
+  letter-spacing: .06em;
+  color: var(--pm-fg-muted);  font-family: var(--pm-font-mono);
 }
 
 .pm-kpi-value {
@@ -116,11 +119,11 @@
   gap: .4rem;
   margin-top: .2rem;
   font-size: var(--pm-fs-xl);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.1;
   /* Tiles sit in a row and re-render on resize; proportional digits make the
      numbers visibly jitter between renders. */
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums;  font-family: var(--pm-font-display);
 }
 
 .pm-kpi-sub {
@@ -178,13 +181,13 @@
   z-index: 1;
   padding: .45rem .6rem;
   text-align: left;
-  font-weight: 600;
-  letter-spacing: .02em;
+  font-weight: 500;
+  letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--pm-fg-muted);
   background: var(--pm-bg-elev);
-  border-bottom: 1px solid var(--pm-border);
-  white-space: nowrap;
+  border-bottom: 1px solid var(--pm-border-strong);
+  white-space: nowrap;  font-family: var(--pm-font-mono);  font-size: 11px;
 }
 
 .pm-table td {
@@ -214,8 +217,19 @@
 
 .pm-table .is-right {
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums;  font-family: var(--pm-font-mono);
 }
+/* Estimated cost (ADR-0070): a figure, or "unknown", never $0. */
+.pm-cost {
+  font-family: var(--pm-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pm-cost.is-unknown {
+  color: var(--pm-fg-faint);
+}
+
 
 .pm-table .is-center {
   text-align: center;
@@ -246,13 +260,13 @@
   display: inline-flex;
   align-items: center;
   gap: .25rem;
-  padding: .1rem .45rem;
+  padding: .05rem .4rem;
   border: 1px solid;
-  border-radius: 999px;
-  font-size: var(--pm-fs-sm);
-  font-weight: 600;
+  border-radius: var(--pm-radius-sm);
+  font-size: 11px;
+  font-weight: 500;
   line-height: 1.45;
-  white-space: nowrap;
+  white-space: nowrap;  font-family: var(--pm-font-mono);  letter-spacing: .04em;  text-transform: uppercase;
 }
 
 /* Foreground from the semantic token, surface from its `-weak` pair; the
@@ -305,7 +319,7 @@
   color: var(--pm-fg-muted);
   border: 1px dashed var(--pm-border);
   border-radius: var(--pm-radius);
-  font-size: var(--pm-fs-sm);
+  font-size: var(--pm-fs-sm);  font-family: var(--pm-font-mono);
 }
 
 .pm-empty p {
@@ -392,7 +406,7 @@
 
 .pm-progress {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-sm);
   background: var(--pm-bg-sunken);
   overflow: hidden;
 }
@@ -594,7 +608,7 @@
 .pm-chip {
   padding: .05rem .4rem;
   border: 1px solid var(--pm-border);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-sm);
   font-family: var(--pm-font-mono);
   font-size: var(--pm-fs-sm);
   color: var(--pm-fg-muted);
@@ -701,7 +715,7 @@ input[type="color"].pm-color::-webkit-color-swatch {
    both of these are HTML, so without this they would take focus invisibly. */
 .pm-tbar:focus-visible,
 .pm-code:focus-visible {
-  outline: 2px solid var(--pm-accent);
+  outline: 2px solid var(--pm-focus);
   outline-offset: 2px;
 }
 

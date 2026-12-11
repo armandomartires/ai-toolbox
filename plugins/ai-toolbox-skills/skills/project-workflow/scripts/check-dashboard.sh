@@ -183,6 +183,217 @@ eq("git is reported unavailable", payload["project"]["git_available"], False)
 eq("the --no-git degradation is stated, not silent",
    any("--no-git" in n for n in payload["provenance"]["notes"]), True)
 
+# 11. Estimated cost (ADR-0070): the bold line, a malformed line, none. The
+#     bullet form is in the converted fixture below.
+cost = at(tasks, "S001.T001").get("cost") or {}
+eq("a bold Cost line gives its total", cost.get("usd"), 4.10)
+eq("a Cost line gives its tokens", cost.get("tokens"), 1240000)
+eq("a Cost line gives each model, largest first",
+   [(m.get("model"), m.get("usd")) for m in cost.get("models", [])],
+   [("opus-5-5", 2.90), ("sonnet-5-5", 1.20)])
+eq("a Cost line gives its price date", cost.get("price_date"), "2026-11-03")
+eq("a recorded line says so", at(tasks, "S001.T001").get("cost_status"), "recorded")
+eq("a malformed line yields no figure", at(tasks, "S001.T002").get("cost"), None)
+eq("a malformed line is marked", at(tasks, "S001.T002").get("cost_status"), "malformed")
+eq("a malformed line is one advisory naming the brief",
+   len([a for a in payload["advisories"] if "S001.T002" in a and "Cost" in a]), 1)
+eq("a malformed line is no defect", payload["defects"], [])
+eq("no line is unknown, not zero", at(tasks, "S002.T001").get("cost"), None)
+eq("no line is marked none", at(tasks, "S002.T001").get("cost_status"), "none")
+eq("k tokens read", (at(tasks, "S002.T002").get("cost") or {}).get("tokens"), 310000)
+uc = payload["units"].get("cost") or {}
+eq("total est. cost sums recorded lines only", uc.get("usd_total"), 4.95)
+eq("total tokens", uc.get("tokens_total"), 1550000)
+eq("tasks with a cost, an empty session included", uc.get("recorded"), 3)
+eq("closed tasks without a usable cost", uc.get("closed_without"), 2)
+eq("cost by model, largest first",
+   [(m.get("model"), m.get("usd")) for m in uc.get("by_model", [])],
+   [("opus-5-5", 2.90), ("sonnet-5-5", 2.05)])
+eq("price dates seen", uc.get("price_dates"), ["2026-11-03", "2026-12-11"])
+eq("no unpriced tokens here, so no lower bound", uc.get("lower_bound"), False)
+eq("cost per sprint", at(sprints, "S001").get("cost_usd"), 4.10)
+eq("a sprint's closed tasks without a cost", at(sprints, "S001").get("cost_closed_without"), 1)
+eq("a sprint with one costed task", at(sprints, "S002").get("cost_usd"), 0.85)
+eq("velocity rows carry the sprint's cost",
+   [v.get("cost_usd") for v in metrics["velocity"]], [4.10, 0.85])
+
+eq("prose and fenced look-alikes give no Cost line", at(tasks, "S002.T001").get("cost_status"), "none")
+eq("prose and fenced look-alikes give no Agents line", at(tasks, "S002.T001").get("agents_status"), "none")
+eq("no advisory names a brief whose look-alikes are prose",
+   [a for a in payload["advisories"] if "S002.T001" in a], [])
+eq("sprint costs add up to the corpus total",
+   round(sum(s.get("cost_usd") or 0 for s in payload["sprints"]), 2), uc.get("usd_total"))
+eq("model shares come from unrounded sums and add to 1",
+   round(sum(m.get("share", 0) for m in uc.get("by_model", [])), 6), 1.0)
+
+# 12. The parser itself: all four parts or nothing.
+import pm_briefs as B
+ok, err = B.parse_cost("$12.00 est. · 2,500 tok · opus-5-5 $12.00 · list prices 2026-11-03")
+eq("a plain token count with commas", (ok or {}).get("tokens"), 2500)
+ok, err = B.parse_cost("$1,204.50 est. · 3.1B tok · opus-5-5 $1,204.50 · list prices 2026-11-03")
+eq("thousands in dollars, billions of tokens",
+   ((ok or {}).get("usd"), (ok or {}).get("tokens")), (1204.5, 3100000000))
+ok, err = B.parse_cost("$0.31 est. · 98k tok · haiku-5-5 $0.01 · sonnet-5-5 $0.30 · list prices 2026-11-03")
+eq("models are sorted largest first",
+   [m["model"] for m in (ok or {}).get("models", [])], ["sonnet-5-5", "haiku-5-5"])
+for label, raw in (
+        ("no est. marker", "$4.10 · 1.24M tok · opus-5-5 $4.10 · list prices 2026-11-03"),
+        ("no price date", "$4.10 est. · 1.24M tok · opus-5-5 $4.10"),
+        ("no model", "$4.10 est. · 1.24M tok · list prices 2026-11-03"),
+        ("models do not add up", "$9.00 est. · 1.24M tok · opus-5-5 $4.10 · list prices 2026-11-03"),
+        ("a bad date", "$4.10 est. · 1.24M tok · opus-5-5 $4.10 · list prices 2026-13-45"),
+        ("empty", "")):
+    ok, err = B.parse_cost(raw)
+    eq("malformed: %s gives no figure" % label, ok, None)
+    eq("malformed: %s says why" % label, bool(err), True)
+
+# 13. Agent usage per type (ADR-0070): the bold line, a malformed line, none.
+ag = {a.get("type"): a for a in (at(tasks, "S001.T001").get("agents") or [])}
+eq("an Agents line gives one entry per type", sorted(ag), ["investigator", "reviewer"])
+rv = ag.get("reviewer", {})
+eq("runs", rv.get("runs"), 2)
+eq("outcomes", rv.get("outcomes"), {"ok": 1, "partial": 1})
+eq("tokens", rv.get("tokens"), 1230000)
+eq("est. cost", rv.get("usd"), 2.40)
+eq("a single model covers every run", rv.get("models"), [{"model": "sonnet-5-5", "runs": 2}])
+eq("duration in seconds", rv.get("seconds"), 226)
+eq("an Agents line says so", at(tasks, "S001.T001").get("agents_status"), "recorded")
+eq("a malformed Agents line yields no entries", at(tasks, "S001.T002").get("agents"), None)
+eq("a malformed Agents line is marked", at(tasks, "S001.T002").get("agents_status"), "malformed")
+eq("a malformed Agents line is one advisory",
+   len([a for a in payload["advisories"] if "S001.T002" in a and "Agents" in a]), 1)
+eq("no Agents line is marked none", at(tasks, "S002.T001").get("agents_status"), "none")
+ex = {a["type"]: a for a in (at(tasks, "S002.T002").get("agents") or [])}.get("Explore", {})
+eq("an unpriced type has no USD", ex.get("usd"), None)
+eq("a model mix keeps its counts",
+   ex.get("models"), [{"model": "haiku-5-5", "runs": 2}, {"model": "sonnet-5-5", "runs": 1}])
+eq("a requested model is kept",
+   {a["type"]: a for a in (at(tasks, "S002.T002").get("agents") or [])}.get("reviewer", {}).get("requested"),
+   "opus-5-5")
+ua = payload["units"].get("agents") or {}
+eq("tasks with an Agents line, `none` included", ua.get("recorded"), 3)
+eq("closed tasks without one", ua.get("closed_without"), 2)
+by = {a["type"]: a for a in ua.get("by_type", [])}
+eq("types ordered by runs, then name", [a["type"] for a in ua.get("by_type", [])],
+   ["Explore", "reviewer", "investigator"])
+eq("summed runs and outcomes",
+   (by.get("reviewer", {}).get("runs"), by.get("reviewer", {}).get("outcomes")),
+   (3, {"ok": 2, "partial": 1}))
+eq("summed tokens", by.get("reviewer", {}).get("tokens"), 1530000)
+eq("summed est. cost", by.get("reviewer", {}).get("usd"), 3.50)
+eq("summed model mix", by.get("reviewer", {}).get("models"),
+   [{"model": "sonnet-5-5", "runs": 2}, {"model": "opus-5-5", "runs": 1}])
+eq("total and average duration",
+   (by.get("reviewer", {}).get("seconds"), by.get("reviewer", {}).get("avg_seconds")), (300, 100.0))
+eq("an unpriced type sums to no USD and counts its runs",
+   (by.get("Explore", {}).get("usd"), by.get("Explore", {}).get("unpriced_runs")), (None, 3))
+# agent-watch's forms (S019.T023): an empty session and `**Agents**: none`.
+z = at(tasks, "S002.T003")
+eq("an empty session is a record of zero spend",
+   ((z.get("cost") or {}).get("usd"), (z.get("cost") or {}).get("models"), z.get("cost_status")),
+   (0.0, [], "recorded"))
+eq("`**Agents**: none` is a record of no agents",
+   (z.get("agents"), z.get("agents_status")), ([], "recorded"))
+eq("per sprint by type",
+   [(a["type"], a["runs"]) for a in (at(sprints, "S001").get("agents") or [])],
+   [("reviewer", 2), ("investigator", 1)])
+eq("per sprint by type, the open sprint",
+   [(a["type"], a["runs"]) for a in (at(sprints, "S002").get("agents") or [])],
+   [("Explore", 3), ("reviewer", 1)])
+
+ok, err = B.parse_cost("$4.10 est. · 1.2M tok · opus-5-5 $2.90 · sonnet-5-5 $1.20 · 40k tok unpriced · list prices 2026-12-11")
+eq("unpriced tokens make the total a lower bound",
+   ((ok or {}).get("unpriced_tokens"), (ok or {}).get("lower_bound"), err), (40000, True, None))
+ok, err = B.parse_cost("$0.00 est. · 0 tok · list prices 2026-12-11")
+eq("an empty session parses", ((ok or {}).get("usd"), (ok or {}).get("tokens"), err), (0.0, 0, None))
+ok, err = B.parse_cost("$0.40 est. · 1.2k tok · m1 $0.40 · list prices 2026-12-11")
+eq("any model id, one-decimal k", ((ok or {}).get("tokens"), [m["model"] for m in (ok or {}).get("models", [])]),
+   (1200, ["m1"]))
+ok, err = B.parse_cost("$0.01+ est. · 150k tok · haiku-5-5 $0.01+ · list prices 2026-12-11")
+eq("a lower-bound model makes a lower-bound total",
+   ((ok or {}).get("usd"), (ok or {}).get("lower_bound"),
+    [(m["model"], m["usd"], m.get("lower_bound")) for m in (ok or {}).get("models", [])], err),
+   (0.01, True, [("haiku-5-5", 0.01, True)], None))
+ok, err = B.parse_cost("$4.11+ est. · 1.3M tok · opus-5-5 $2.90 · haiku-5-5 $0.01+ · sonnet-5-5 $1.20 · 40k tok unpriced · list prices 2026-12-11")
+eq("a + total with a + model and unpriced tokens",
+   ((ok or {}).get("usd"), (ok or {}).get("lower_bound"), (ok or {}).get("unpriced_tokens"),
+    [m["model"] for m in (ok or {}).get("models", [])], err),
+   (4.11, True, 40000, ["opus-5-5", "sonnet-5-5", "haiku-5-5"], None))
+ok, err = B.parse_cost("$4,100.00 est. · 1,240,000 tok · opus-5-5 $4,100.00 · list prices 2026-11-03")
+eq("grouped thousands", ((ok or {}).get("usd"), (ok or {}).get("tokens"), err), (4100.0, 1240000, None))
+for label, raw in (
+        ("a misplaced comma reads as no number", "$4,10 est. · 1M tok · m1 $4,10 · list prices 2026-11-03"),
+        ("a comma in the tokens", "$4.10 est. · 1,24M tok · m1 $4.10 · list prices 2026-11-03"),
+        ("a total too long to be a figure", "$" + "9" * 400 + " est. · 1M tok · m1 $1.00 · list prices 2026-11-03"),
+        ("tokens too long to be a count", "$1.00 est. · " + "9" * 400 + " tok · m1 $1.00 · list prices 2026-11-03")):
+    try:
+        ok, err = B.parse_cost(raw)
+    except Exception as exc:  # the build must never die on a brief
+        ok, err = "raised", repr(exc)
+    eq("refused: %s" % label, (ok, bool(err)), (None, True))
+for label, raw in (
+        ("agent tokens too long", "scout 1 run · 1 ok · " + "9" * 400 + " tok · $0.01 · m1 · 1s"),
+        ("agent dollars misplaced comma", "scout 1 run · 1 ok · 1k tok · $1,0 · m1 · 1s")):
+    try:
+        ok, err = B.parse_agents(raw)
+    except Exception as exc:
+        ok, err = "raised", repr(exc)
+    eq("refused: %s" % label, (ok, bool(err)), (None, True))
+
+# The KPI's token text matches the page's compact formatter (review L6).
+import pm_metrics as M
+eq("KPI tokens: 999,600", M.tokens_text(999600), "999.6k")
+eq("KPI tokens: 3.1B", M.tokens_text(3100000000), "3.1B")
+eq("KPI tokens: 1.24M", M.tokens_text(1240000), "1.24M")
+eq("KPI tokens: 980", M.tokens_text(980), "980")
+
+# validate() checks the new fields (review L5).
+import copy
+bad = copy.deepcopy(payload)
+bad["tasks"][0]["cost_status"] = "maybe"
+bad["tasks"][1]["cost_status"] = "malformed"; bad["tasks"][1]["cost"] = {"usd": 1}
+bad["tasks"][2]["agents"] = "reviewer"; bad["tasks"][2]["agents_status"] = "recorded"
+bad["tasks"][3]["cost"] = {"usd": "4.10", "tokens": 1, "models": [], "price_date": "x"}
+bad["tasks"][3]["cost_status"] = "recorded"
+problems = D.validate(bad)
+eq("validate refuses an unknown status", any("cost_status" in p and "maybe" in p for p in problems), True)
+eq("validate refuses malformed with a value", any("malformed" in p and "null" in p for p in problems), True)
+eq("validate refuses agents that are not a list", any("agents" in p and "list" in p for p in problems), True)
+eq("validate refuses a non-numeric cost", any("cost" in p and "usd" in p for p in problems), True)
+
+for label, raw in (
+        ("a + total with nothing to bound it", "$4.10+ est. · 1.24M tok · opus-5-5 $4.10 · list prices 2026-12-11"),
+        ("a + model under a total without one", "$0.01 est. · 150k tok · haiku-5-5 $0.01+ · list prices 2026-12-11"),
+        ("unpriced tokens twice", "$1.00 est. · 1k tok · m1 $1.00 · 1k tok unpriced · 2k tok unpriced · list prices 2026-12-11"),):
+    ok, err = B.parse_cost(raw)
+    eq("malformed: %s gives no figure" % label, ok, None)
+
+# 14. The agents parser: every field or nothing.
+ok, err = B.parse_agents("scout 2 runs · 1 ok 1 running · 1.2k tok · $1.10+ · m1 · 3s")
+eq("a partly priced type is a lower bound; `running` is an outcome",
+   ((ok or [{}])[0].get("usd"), (ok or [{}])[0].get("usd_lower_bound"), (ok or [{}])[0].get("outcomes")),
+   (1.10, True, {"ok": 1, "running": 1}))
+ok, err = B.parse_agents("none")
+eq("`none` is no agents", (ok, err), ([], None))
+ok, err = B.parse_agents("tester 1 run · 1 ok · 980 tok · $0.01 · haiku-5-5 · 9s")
+eq("plain tokens, seconds only", ((ok or [{}])[0].get("tokens"), (ok or [{}])[0].get("seconds")), (980, 9))
+ok, err = B.parse_agents("debugger 2 runs · 2 ok · 2M tok · $5.00 · opus-5-5 ×1, sonnet-5-5 ×1 (req opus-5-5) · 1h")
+eq("a mix with a requested model, hours",
+   ((ok or [{}])[0].get("requested"), (ok or [{}])[0].get("seconds")), ("opus-5-5", 3600))
+for label, raw in (
+        ("outcomes do not add up", "reviewer 2 runs · 1 ok · 1M tok · $1.00 · sonnet-5-5 · 1m"),
+        ("the mix does not add up", "reviewer 2 runs · 2 ok · 1M tok · $1.00 · sonnet-5-5 ×1 · 1m"),
+        ("no duration", "reviewer 1 run · 1 ok · 1M tok · $1.00 · sonnet-5-5"),
+        ("no dollar sign", "reviewer 1 run · 1 ok · 1M tok · 1.00 · sonnet-5-5 · 1m"),
+        ("a bad duration", "reviewer 1 run · 1 ok · 1M tok · $1.00 · sonnet-5-5 · soon"),
+        ("one bad entry spoils the line",
+         "reviewer 1 run · 1 ok · 1M tok · $1.00 · sonnet-5-5 · 1m; scout lots"),
+        ("a type twice", "scout 1 run · 1 ok · 1k tok · $0.01 · haiku-5-5 · 1s; scout 1 run · 1 ok · 1k tok · $0.01 · haiku-5-5 · 1s"),
+        ("empty", "")):
+    ok, err = B.parse_agents(raw)
+    eq("malformed agents: %s gives nothing" % label, ok, None)
+    eq("malformed agents: %s says why" % label, bool(err), True)
+
 if fail:
     print("check-dashboard.sh: FAILED")
     for f in fail:
@@ -297,6 +508,25 @@ eq("a new-id commit dates its brief's close",
 eq("an open brief has no close", tasks["S011.T003"]["closed_at"], None)
 eq("a renamed brief's `- Status:` line is read", tasks["S011.T001"]["state"], "done")
 eq("a bolded `**Status**:` line is read", tasks["S011.T003"]["state"], "pending")
+
+eq("a `- Cost:` bullet is read",
+   (tasks["S011.T001"].get("cost") or {}).get("usd"), 1.50)
+eq("a `- Cost:` bullet keeps every model",
+   [m["model"] for m in (tasks["S011.T001"].get("cost") or {}).get("models", [])],
+   ["opus-5-5", "haiku-5-5"])
+
+eq("unpriced tokens in the bullet form",
+   ((tasks["S011.T001"].get("cost") or {}).get("unpriced_tokens"),
+    (tasks["S011.T001"].get("cost") or {}).get("lower_bound")), (40000, True))
+eq("the corpus total is a lower bound", with_map["units"]["cost"].get("lower_bound"), True)
+eq("a `$1.20+` entry is a lower bound",
+   [(a["usd"], a["usd_lower_bound"]) for a in (tasks["S011.T001"].get("agents") or [])],
+   [(1.20, True)])
+eq("its type's sum stays a lower bound",
+   [a.get("usd_lower_bound") for a in with_map["units"]["agents"]["by_type"]], [True])
+eq("a `- Agents:` bullet is read",
+   [(a["type"], a["runs"], a["seconds"]) for a in (tasks["S011.T001"].get("agents") or [])],
+   [("builder", 1, 3723)])
 
 named = {c["subject"]: c["task_ids"] for c in with_map["commits"]}
 eq("an old-id commit also names the new id",

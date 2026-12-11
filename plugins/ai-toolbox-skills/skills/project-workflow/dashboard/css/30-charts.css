@@ -36,7 +36,8 @@
   max-width: 100%;
   height: auto;
   overflow: visible;
-  font-family: var(--pm-font);
+  /* AMcarbon sets every chart's text in Plex Mono 11px. */
+  font-family: var(--pm-font-mono);
 }
 
 /* === Axes, ticks and gridlines === */
@@ -59,13 +60,13 @@
 
 .pm-axis-label {
   fill: var(--pm-fg-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
 .pm-axis-title {
   fill: var(--pm-fg-faint);
-  font-size: 10.5px;
+  font-size: 11px;  text-transform: uppercase;  letter-spacing: .06em;
 }
 
 /* === Lines === */
@@ -435,7 +436,7 @@
    declaration beats an inherited value. */
 .pm-svg [tabindex]:focus-visible,
 .pm-svg [tabindex]:focus-visible > .pm-node {
-  stroke: var(--pm-accent);
+  stroke: var(--pm-focus);
   stroke-width: 2;
 }
 

@@ -303,6 +303,8 @@ def _velocity(tasks, sprints):
             "label": sprint["label"],
             "closed": len(closed),
             "points": sum(points) if points else None,
+            # The sprint's recorded estimated cost (ADR-0070), None if none.
+            "cost_usd": sprint.get("cost_usd"),
             "rolling_avg": None,
         })
 
@@ -981,6 +983,21 @@ def _trend_over(series, key, days, today):
     return series[-1][key] - past[key]
 
 
+def tokens_text(value):
+    """A token count the way the page writes it (`U.fmt.tokens`): 999.6k,
+    1.24M, 3.1B. A figure that rounds up to the next unit takes that unit,
+    so 999,960 reads 1M, never 1000k."""
+    v = float(value or 0)
+    units = ((1e3, "k", 1), (1e6, "M", 2), (1e9, "B", 2))
+    if round(v) < 1000:
+        return "%d" % round(v)
+    for i, (scale, unit, places) in enumerate(units):
+        text = ("%%.%df" % places) % (v / scale)
+        if float(text) < 1000 or i == len(units) - 1:
+            return text.rstrip("0").rstrip(".") + unit
+    return text
+
+
 def _kpis(record, totals, burnup, cycle, forecast, velocity, debt, today):
     kpis = []
 
@@ -1026,6 +1043,28 @@ def _kpis(record, totals, burnup, cycle, forecast, velocity, debt, today):
         "tone": "neutral", "trend": None,
         "hint": "Mean tasks closed per sprint that closed anything. Counts "
                 "tasks, not points: this corpus records no estimates.",
+    })
+
+    cost = (record.get("units") or {}).get("cost") or {}
+    if cost.get("usd_total") is not None:
+        tok = cost.get("tokens_total") or 0
+        tok_text = tokens_text(tok)
+        cost_sub = "%s tok over %d tasks; %d closed without a cost" % (
+            tok_text, cost["recorded"], cost["closed_without"])
+        # `+`: some tokens had no list price, so the total is a floor.
+        cost_display = "$%.2f%s est." % (cost["usd_total"], "+" if cost.get("lower_bound") else "")
+    else:
+        cost_sub = "no brief records a cost; %d closed tasks" % cost.get("closed_without", 0)
+        cost_display = "unknown"
+    kpis.append({
+        "key": "cost_est", "label": "Est. cost",
+        "value": cost.get("usd_total"), "unit": None,
+        "display": cost_display,
+        "sub": cost_sub,
+        "tone": "neutral", "trend": None,
+        "hint": "Sum of the briefs' **Cost** lines (ADR-0070): list prices on "
+                "the dated table, not the bill. A brief without one is unknown, "
+                "never $0.",
     })
 
     kpis.append({

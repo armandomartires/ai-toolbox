@@ -1061,6 +1061,17 @@ def collect_tasks(workflow_dir, git, log_entries, sprint_rows, shape=SHAPE_SPRIN
             sprint_source = "filename"
             depends_on, dropped = effective_dependencies(rec, text)
 
+        # Estimated cost (ADR-0070): read from the brief's text in both
+        # layouts, so the bold line and the `- Cost:` bullet are one reader.
+        cost_raw = pm_briefs.cost_field(text)
+        cost, cost_error = (None, None)
+        if cost_raw is not None:
+            cost, cost_error = pm_briefs.parse_cost(cost_raw)
+        agents_raw = pm_briefs.agents_field(text)
+        agents, agents_error = (None, None)
+        if agents_raw is not None:
+            agents, agents_error = pm_briefs.parse_agents(agents_raw)
+
         record = {
             "id": tid,
             "sprint_id": sprint_id,
@@ -1096,6 +1107,17 @@ def collect_tasks(workflow_dir, git, log_entries, sprint_rows, shape=SHAPE_SPRIN
                 if records.get(dep) is None or records[dep].state != "done"
             ],
             "points": points,
+            "cost": cost,
+            "cost_status": (
+                "none" if cost_raw is None else "malformed" if cost is None else "recorded"
+            ),
+            "cost_error": cost_error,
+            # Agent usage per type (ADR-0070), the same all-or-nothing rule.
+            "agents": agents,
+            "agents_status": (
+                "none" if agents_raw is None else "malformed" if agents is None else "recorded"
+            ),
+            "agents_error": agents_error,
             "size_bytes": len(text.encode("utf-8")),
             "size_bucket": None,
             "commits": commits,
@@ -1193,6 +1215,7 @@ def collect_sprints(tasks, sprint_rows, today):
             state = "closed"
 
         points = [t["points"] for t in members if t["points"] is not None]
+        costed = [t["cost"] for t in members if t.get("cost") is not None]
         record = {
             "id": sprint_id,
             "name": row.get("name") or (members[0]["sprint"] if members else sprint_id),
@@ -1214,6 +1237,15 @@ def collect_sprints(tasks, sprint_rows, today):
             "unparseable_count": len(unparseable),
             "cancelled_count": len(cancelled),
             "points_total": sum(points) if points else None,
+            # Recorded lines only; None when none is (unknown, never $0).
+            "cost_usd": round(sum(c["usd"] for c in costed), 2) if costed else None,
+            "cost_tokens": sum(c["tokens"] for c in costed) if costed else None,
+            "cost_recorded": len(costed),
+            "cost_closed_without": sum(
+                1 for t in done if t.get("cost") is None
+            ),
+            "cost_lower_bound": any(c.get("lower_bound") for c in costed),
+            "agents": pm_briefs.sum_agents(t.get("agents") for t in members),
             "completion_pct": (
                 round(100.0 * len(done) / len(in_scope), 1) if in_scope else 0.0
             ),
@@ -1825,6 +1857,42 @@ def build_provenance(tasks, git, workflow_dir, log_path, log_entries,
 # ---------------------------------------------------------------------------
 
 
+def summarise_cost(tasks):
+    """Corpus-wide estimated cost (ADR-0070): sums of recorded lines only.
+
+    `closed_without` counts closed tasks with no readable line, the figure that
+    says how much of the total is missing; a missing line is never $0.
+    """
+    # `is not None`: an empty session's $0.00 record is a cost, not a gap.
+    costed = [t["cost"] for t in tasks if t.get("cost") is not None]
+    by_model, floored = {}, set()
+    for cost in costed:
+        for entry in cost["models"]:
+            by_model[entry["model"]] = by_model.get(entry["model"], 0.0) + entry["usd"]
+            if entry.get("lower_bound"):
+                floored.add(entry["model"])
+    return {
+        "usd_total": round(sum(c["usd"] for c in costed), 2) if costed else None,
+        "tokens_total": sum(c["tokens"] for c in costed) if costed else None,
+        "recorded": len(costed),
+        "malformed": sum(1 for t in tasks if t.get("cost_status") == "malformed"),
+        "closed_without": sum(
+            1 for t in tasks if t["state"] == "done" and t.get("cost") is None
+        ),
+        "unpriced_tokens": sum(c.get("unpriced_tokens", 0) for c in costed),
+        "lower_bound": any(c.get("lower_bound") for c in costed),
+        "by_model": [
+            # share from the unrounded sums, so the shares add up to 1
+            # (review L4); rounding each amount first drifts.
+            {"model": model, "usd": round(usd, 2), "lower_bound": model in floored,
+             "share": (usd / sum(by_model.values())) if sum(by_model.values()) else 0.0}
+            for model, usd in sorted(by_model.items(), key=lambda kv: (-kv[1], kv[0]))
+        ],
+        "price_dates": sorted({c["price_date"] for c in costed}),
+        "note": "Estimated at list prices on the dates shown, not the bill.",
+    }
+
+
 def collect(root=None, today=None, use_git=True):
     """Read the whole corpus. Returns the SCHEMA.md sections 1 and 3 payload."""
     import datetime
@@ -1870,10 +1938,38 @@ def collect(root=None, today=None, use_git=True):
         ),
     }
 
+    units["cost"] = summarise_cost(tasks)
+    units["agents"] = {
+        "by_type": pm_briefs.sum_agents(t.get("agents") for t in tasks),
+        # `agents_status`, not truthiness: `**Agents**: none` is a record.
+        "recorded": sum(1 for t in tasks if t.get("agents_status") == "recorded"),
+        "malformed": sum(1 for t in tasks if t.get("agents_status") == "malformed"),
+        "closed_without": sum(
+            1 for t in tasks
+            if t["state"] == "done" and t.get("agents_status") != "recorded"
+        ),
+        "note": "From the briefs' Agents lines; costs are estimates at list prices.",
+    }
+
     # `defects` gates; `advisories` informs. See collect_adhoc for why.
     defects = list(queue_status.get("defects", []))
     defects.extend(sprint_defects)
     advisories = list(adhoc_advisories)
+    # A malformed cost line informs: the dashboard is a view, never a gate,
+    # and a cost the reader cannot read is a gap to fix, not a broken build.
+    for task in tasks:
+        if task["cost_status"] == "malformed":
+            advisories.append(
+                "%s: its **Cost** line cannot be read (%s), so its cost is "
+                "shown as unknown; ADR-0070 gives the format"
+                % (task["id"], task["cost_error"])
+            )
+        if task["agents_status"] == "malformed":
+            advisories.append(
+                "%s: its **Agents** line cannot be read (%s), so its agent "
+                "usage is shown as unknown; ADR-0070 gives the format"
+                % (task["id"], task["agents_error"])
+            )
 
     for entry in log_entries:
         entry.pop("_full", None)

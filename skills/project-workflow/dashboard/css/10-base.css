@@ -77,7 +77,7 @@ samp {
 }
 
 a {
-  color: var(--pm-accent);
+  color: var(--pm-link);
 }
 
 /* Form controls do not inherit type by default, and the header's two selects
@@ -129,7 +129,7 @@ input {
   top: 0;
   z-index: 20;                    /* above panel content, below #pm-tooltip */
   background: var(--pm-bg-elev);
-  border-bottom: 1px solid var(--pm-border);
+  border-bottom: 1px solid var(--pm-border-strong);
 }
 
 .pm-header-inner {
@@ -153,10 +153,10 @@ input {
 
 .pm-brand-mark {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--pm-radius-sm);
-  background: var(--pm-accent);
+  background: var(--pm-accent);  box-shadow: inset 0 -2px 0 0 var(--pm-link);
 }
 
 .pm-brand-text {
@@ -165,17 +165,17 @@ input {
 
 #pm-project-name {
   margin: 0;
-  font-size: var(--pm-fs-lg);
+  font-size: calc(var(--pm-fs-lg) * 1.25);
   font-weight: 600;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: nowrap;  font-family: var(--pm-font-display);  letter-spacing: 0;
 }
 
 .pm-brand-sub {
-  font-size: var(--pm-fs-sm);
-  color: var(--pm-fg-muted);
+  font-size: 11px;
+  color: var(--pm-fg-muted);  font-family: var(--pm-font-mono);  letter-spacing: .04em;
 }
 
 .pm-sep {
@@ -203,8 +203,7 @@ input {
   border-radius: var(--pm-radius-sm);
   font-size: var(--pm-fs-sm);
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease,
-              color 120ms ease;
+  transition: background-color 70ms cubic-bezier(0.2, 0, 0.38, 0.9), border-color 70ms cubic-bezier(0.2, 0, 0.38, 0.9), color 70ms cubic-bezier(0.2, 0, 0.38, 0.9);  border-bottom-width: 2px;  border-bottom-color: var(--pm-border-strong);
 }
 
 .pm-btn:hover,
@@ -215,7 +214,7 @@ input {
 
 .pm-btn:active {
   background: var(--pm-bg-sunken);
-  border-color: var(--pm-border-strong);
+  border-color: var(--pm-border-strong);  transform: translateY(1px);
 }
 
 .pm-btn-icon {
@@ -243,7 +242,7 @@ input {
 .pm-select:focus-visible,
 .pm-field:focus-within .pm-select,
 .pm-tab:focus-visible {
-  outline: 2px solid var(--pm-accent);
+  outline: 2px solid var(--pm-focus);
   outline-offset: 2px;
 }
 
@@ -298,7 +297,7 @@ input {
 .pm-tab[aria-selected="true"] {
   color: var(--pm-fg);
   font-weight: 600;
-  border-bottom-color: var(--pm-accent);
+  border-bottom-color: var(--pm-link);
 }
 
 /* ==========================================================================
@@ -336,9 +335,9 @@ input {
 }
 
 .pm-section-title {
-  font-size: var(--pm-fs-lg);
+  font-size: calc(var(--pm-fs-lg) * 1.25);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;  font-family: var(--pm-font-display);
 }
 
 .pm-section-sub {

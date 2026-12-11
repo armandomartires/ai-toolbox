@@ -93,6 +93,58 @@ window.PM = window.PM || {};
     return Number(value).toFixed(dp).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   }
 
+  /* Estimated cost (ADR-0070). Every figure carries "est." where it is shown:
+     it is list prices on a dated table, never the bill. */
+  function usd(value) {
+    if (value == null || !isFinite(value)) return "—";
+    return "$" + Number(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function tokens(value) {
+    if (value == null || !isFinite(value)) return "—";
+    var v = Number(value);
+    /* A figure that rounds up to the next unit takes it: 999,960 is 1M,
+       never 1000k (pm_metrics.tokens_text is the same rule). */
+    if (Math.round(v) < 1000) return String(Math.round(v));
+    var units = [[1e3, "k", 1], [1e6, "M", 2], [1e9, "B", 2]];
+    for (var i = 0; i < units.length; i++) {
+      var text = (v / units[i][0]).toFixed(units[i][2]);
+      if (Number(text) < 1000 || i === units.length - 1)
+        return text.replace(/\.?0+$/, "") + units[i][1];
+    }
+    return String(Math.round(v));
+  }
+
+  /* An agent run's duration, as agent-watch writes it: `1h2m3s`, `3m46s`. */
+  function duration(seconds) {
+    if (seconds == null || !isFinite(seconds)) return "—";
+    var t = Math.round(Number(seconds));
+    var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    return (h ? h + "h" : "") + (h || m ? m + "m" : "") + (s || (!h && !m) ? s + "s" : "");
+  }
+
+  /* One task's cost for a table cell: the figure, "unknown" when the brief
+     records none (never $0), "unreadable" when its line is malformed. */
+  function costCell(row) {
+    if (row && row.cost && isFinite(row.cost.usd)) {
+      var plus = row.cost.lower_bound ? "+" : "";
+      var models = (row.cost.models || []).map(function (m) {
+        return m.model + " " + usd(m.usd) + (m.lower_bound ? "+" : "");
+      }).join(", ");
+      return el("span", {
+        class: "pm-cost",
+        title: tokens(row.cost.tokens) + " tokens; " + (models || "no model") +
+               (plus ? "; " + tokens(row.cost.unpriced_tokens) + " tokens had no list price, so this is a floor" : "") +
+               "; list prices " + (row.cost.price_date || "?") + ". An estimate, not the bill.",
+        text: usd(row.cost.usd) + plus + " est."
+      });
+    }
+    if (row && row.cost_status === "malformed") {
+      return el("span", { class: "pm-cost is-unknown", title: row.cost_error || "", text: "unreadable" });
+    }
+    return el("span", { class: "pm-cost is-unknown", text: "unknown" });
+  }
+
   function pct(value, decimals) {
     if (value == null || !isFinite(value)) return "—";
     return n(value, decimals == null ? 1 : decimals) + "%";
@@ -423,7 +475,8 @@ window.PM = window.PM || {};
     DAY_MS: DAY_MS,
     fmt: {
       n: n, pct: pct, compact: compact, date: dateShort, dateLong: dateLong,
-      days: days, bytes: bytes, plural: plural, deCamel: deCamel, truncate: truncate
+      days: days, bytes: bytes, plural: plural, deCamel: deCamel, truncate: truncate,
+      usd: usd, tokens: tokens, duration: duration
     },
     d: {
       parse: parse, iso: iso, addDays: addDays, diffDays: diffDays,
@@ -436,7 +489,7 @@ window.PM = window.PM || {};
     card: card, kpi: kpi, table: table, badge: badge, empty: empty,
     note: note, section: section,
     toneFor: toneFor, stateTone: stateTone, stateLabel: stateLabel,
-    download: download, approxMark: approxMark,
+    download: download, approxMark: approxMark, costCell: costCell,
     /* The payload version THIS front end implements. One constant, because
        three modules used to hold the number as a literal and a schema bump
        updated one of them — so both remaining copies rendered a red "treat

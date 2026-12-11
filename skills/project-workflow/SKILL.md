@@ -4,7 +4,7 @@ description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/d
 license: MIT
 metadata:
   author: armando.martires
-  version: "10.0.0"
+  version: "11.0.0"
 ---
 
 # project-workflow
@@ -105,7 +105,7 @@ Proved offline by `scripts/check-index.sh` (fixtures `index/`, `index-handwritte
 
 **Files tracker only.** On a forge, `build-dashboard.sh` exits 2 with `not applicable`, `publish-dashboard.sh decision` answers `not applicable`, and `render --check` reports a conf that still declares targets (`references/dashboard.md`, *Files tracker only*).
 
-`scripts/build-dashboard.sh --root .ai --out docs/dashboard.html` renders the layer as one self-contained HTML file: burn-up, burn-down, flow, velocity, cycle time, dependencies, backlog, roadmap and forecast. It detects both corpus layouts.
+`scripts/build-dashboard.sh --root .ai --out docs/dashboard.html` renders the layer as one self-contained HTML file: burn-up, burn-down, flow, velocity, estimated cost, cycle time, dependencies, backlog, roadmap and forecast, in the AMcarbon look (light and dark). It detects both corpus layouts. A brief's optional `**Cost**:` and `**Agents**:` lines are written at close from agent-watch's totals: an estimate at list prices, not the bill, and the runs, outcomes, tokens, models and time per agent type (ADR-0070).
 
 `references/dashboard.md` covers what each metric does not prove, and which fields and headings must keep their shape.
 

@@ -561,6 +561,10 @@ PM.views = PM.views || {};
         fmt: function (v) { return v == null ? "—" : U.fmt.n(v); }
       },
       {
+        key: "cost", label: "Cost (est.)", align: "right",
+        fmt: function (v, row) { return U.costCell(row); }
+      },
+      {
         key: "blocked_by_unmet", label: "Blocked by",
         fmt: function (v) { return blockerChips(v) || "—"; }
       }
@@ -1064,6 +1068,18 @@ PM.views = PM.views || {};
         fmt: function (v) { return U.fmt.n(v == null ? 0 : v); } },
       { key: "completion_pct", label: "Completion", width: "11rem",
         fmt: function (v, row) { return progressCell(v, row); } },
+      { key: "cost_usd", label: "Cost (est.)", align: "right",
+        fmt: function (v, row) {
+          if (v == null) return el("span", { class: "pm-cost is-unknown", text: "unknown" });
+          return el("span", {
+            class: "pm-cost",
+            title: U.fmt.tokens(row.cost_tokens) + " tokens over " +
+                   U.fmt.plural(row.cost_recorded || 0, "task") + " with a cost; " +
+                   U.fmt.plural(row.cost_closed_without || 0, "closed task") +
+                   " without one. An estimate at list prices.",
+            text: U.fmt.usd(v) + (row.cost_lower_bound ? "+" : "") + " est."
+          });
+        } },
       {
         key: "theme", label: "Theme",
         fmt: function (v) {

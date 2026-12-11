@@ -359,6 +359,48 @@ VALID_SOURCES = (
 VALID_STATES = ("done", "pending", "cancelled", "unparseable")
 
 
+USAGE_STATUSES = ("none", "recorded", "malformed")
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _usage_problems(task):
+    """A task's Cost and Agents fields against SCHEMA.md §1.4 (ADR-0070)."""
+    problems, tid = [], task.get("id")
+    for field, kind in (("cost", dict), ("agents", list)):
+        status = task.get(field + "_status", "none")
+        value = task.get(field)
+        if status not in USAGE_STATUSES:
+            problems.append("%s: %s_status is %r, not one of %s"
+                            % (tid, field, status, "/".join(USAGE_STATUSES)))
+            continue
+        if status != "recorded" and value is not None:
+            problems.append("%s: %s is %s but %s is not null"
+                            % (tid, field + "_status", status, field))
+        if status == "recorded" and not isinstance(value, kind):
+            problems.append("%s: %s is recorded but is not a %s"
+                            % (tid, field, "list" if kind is list else "mapping"))
+    cost = task.get("cost")
+    if isinstance(cost, dict):
+        for key in ("usd", "tokens"):
+            if not _number(cost.get(key)):
+                problems.append("%s: cost.%s is %r, not a number" % (tid, key, cost.get(key)))
+        if not DATE_RE.match(str(cost.get("price_date"))):
+            problems.append("%s: cost.price_date is %r" % (tid, cost.get("price_date")))
+        for model in cost.get("models") or []:
+            if not isinstance(model.get("model"), str) or not _number(model.get("usd")):
+                problems.append("%s: cost.models has %r" % (tid, model))
+    for entry in task.get("agents") if isinstance(task.get("agents"), list) else []:
+        if (not isinstance(entry, dict) or not isinstance(entry.get("type"), str)
+                or not isinstance(entry.get("runs"), int)
+                or not _number(entry.get("tokens"))
+                or not (entry.get("usd") is None or _number(entry.get("usd")))):
+            problems.append("%s: agents has a malformed entry %r" % (tid, entry))
+    return problems
+
+
 def validate(payload):
     """Structural defects in the emitted payload. Empty list means clean."""
     problems = []
@@ -394,6 +436,7 @@ def validate(payload):
         if task.get("state") not in VALID_STATES:
             problems.append("%s: state %r is not a schema value"
                             % (task.get("id"), task.get("state")))
+        problems.extend(_usage_problems(task))
 
     metrics = payload.get("metrics") or {}
     for name in ("burnup", "burndown", "cfd"):
