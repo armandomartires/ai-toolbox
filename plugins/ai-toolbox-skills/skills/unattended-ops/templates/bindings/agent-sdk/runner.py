@@ -197,6 +197,7 @@ class SdkDriver(base.Driver):
         self.max_cost = None   # --max-cost-usd: the run's spend cap, None = no cap
         self.spent = 0.0
         self.sandbox_excluded = []
+        self.last_text = ""
 
     # -- step 1, the client half --------------------------------------------
 
@@ -497,7 +498,34 @@ class SdkDriver(base.Driver):
         final = getattr(result, "result", None)
         if isinstance(final, str) and final and final not in texts:
             texts.append(final)
-        return "\n".join(texts)
+        self.last_text = "\n".join(texts)
+        return self.last_text
+
+    def ask(self, role, prompt, validate=None):
+        """The driver's ask(), with what the role returned in a refusal.
+
+        A return the step cannot use was journalled only as the driver's
+        reason ("returned no usable plan", job 5979), so nothing showed why.
+        The last 300 characters of the role's text now ride along.
+        """
+        if validate is None:
+            return super().ask(role, prompt, validate)
+
+        def checked(got):
+            try:
+                validate(got)
+            except Mechanical as exc:
+                raise Mechanical("%s; it returned: %s" % (exc, self.excerpt(self.last_text)))
+        return super().ask(role, prompt, checked)
+
+    @staticmethod
+    def excerpt(text, limit=300):
+        text = " ".join((text or "").split())
+        text = text[-limit:] if len(text) > limit else text
+        for name, value in os.environ.items():
+            if value and len(value) >= 8 and name.upper().endswith(("KEY", "TOKEN", "SECRET")):
+                text = text.replace(value, "[redacted]")
+        return text or "(nothing)"
 
     @staticmethod
     def error_detail(exc):

@@ -230,6 +230,27 @@ class TestGolden(SdkHarness):
         self.assertIn("stopped at its maxTurns 120", retries[0]["error"])
         self.assertEqual([p["task"] for p in self.events("park")], ["TASK-0001"])
 
+    def test_an_unusable_return_is_journalled_with_what_the_role_said(self):
+        # Job 5979: "task-planner returned no usable plan", three times, and
+        # nothing in the journal showed what it had returned instead.
+        self.make_sdk_repo()
+        agents = oc.happy()
+        agents["task-planner"] = [{"text": "I cannot plan this: the criterion names no "
+                                           "function to add."}] * 3
+        self.assertEqual(self.run_runner(agents), 0, self.proc.stderr)
+        retries = self.events("mechanical-retry")
+        self.assertEqual(len(retries), 3)
+        self.assertIn("returned no usable plan; it returned: I cannot plan this", retries[0]["error"])
+
+    def test_the_golden_fixture_task_files_say_what_to_build(self):
+        import golden_fixture
+        repo = golden_fixture.build(os.path.join(self.tmp, "gold"))
+        with open(os.path.join(repo, ".ai", "tasks", "S001.T002_demo.md")) as fh:
+            body = fh.read()
+        self.assertIn("## Goal", body)
+        self.assertIn("`divide(a, b)`", body)
+        self.assertNotIn("assertRaises is implemented", body)
+
     def run_capped(self, agents, cap="0.5"):
         argv = [sys.executable, RUNNER, "--binding", "binding.md", "--run-id", "r1",
                 "--max-cost-usd", cap]

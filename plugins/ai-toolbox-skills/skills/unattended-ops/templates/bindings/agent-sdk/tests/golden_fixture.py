@@ -39,6 +39,20 @@ CODE = {
                   "    return a ** b\n",
                   "assertRaises(ValueError, calc.power, 2, -1)"),
 }
+# What each task file asks for: a goal and criteria a live task-planner can
+# plan from (job 5979 parked all three on "assertEqual is implemented").
+SPEC = {
+    "S001.T001": ("multiply", "Add `multiply(a, b)` to `calc.py`, returning `a * b`.",
+                  ["`calc.multiply(3, 4)` returns 12, asserted by a new test in `test_calc.py`"]),
+    "S001.T002": ("divide", "Add `divide(a, b)` to `calc.py`, returning `a / b` and raising "
+                  "`ValueError` on a zero divisor.",
+                  ["`calc.divide(6, 3)` returns 2, asserted by a new test in `test_calc.py`",
+                   "`calc.divide(1, 0)` raises `ValueError`, asserted by a new test in `test_calc.py`"]),
+    "S001.T003": ("power", "Add `power(a, b)` to `calc.py`, returning `a ** b` and raising "
+                  "`ValueError` on a negative exponent.",
+                  ["`calc.power(2, 3)` returns 8, asserted by a new test in `test_calc.py`",
+                   "`calc.power(2, -1)` raises `ValueError`, asserted by a new test in `test_calc.py`"]),
+}
 GATES = {"gates": {"unit": {"argv": [sys.executable, "-m", "unittest", "-q"]},
                    "compile": {"argv": [sys.executable, "-m", "compileall", "-q", "."]}},
          "kinds": {"default": ["unit"]},
@@ -75,9 +89,11 @@ def build(root, agents=None, guard=None, guard_json=None):
              "TODO.md": "# Tasks\n\n" + "".join("- %s — **Status**: todo\n" % i for i in IDS),
              "binding.md": tr.filled_binding(values)}
     for i in IDS:
+        name, goal, criteria = SPEC[i]
         files[".ai/tasks/%s_demo.md" % i] = (
-            "# %s\n\n**Status**: todo\n\n## Acceptance criteria\n- [ ] %s\n" % (
-                i, CODE[i][1].split("(")[0] + " is implemented"))
+            "# %s — %s\n\n**Status**: todo\n\n## Goal\n\n%s Only `calc.py` and "
+            "`test_calc.py` change.\n\n## Acceptance criteria\n\n%s- [ ] the unit gate passes\n"
+            % (i, name, goal, "".join("- [ ] %s\n" % c for c in criteria)))
     for rel, body in files.items():
         with open(os.path.join(repo, rel), "w") as fh:
             fh.write(body)
