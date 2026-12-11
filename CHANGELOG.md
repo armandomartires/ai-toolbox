@@ -1,5 +1,8 @@
 # Changelog
 
+## agent-watch 0.14.2
+- The pane's COST reads `$x+` when an agent's tokens could not be priced (`S019.T023`). Seen live on 2026-12-12: with five agents counted before 0.14 (tokens, no model record), the session's COST read a plain `$1.23`, its own turns only. A row whose tokens its model record does not account for now counts as unpriced in the roll-up, as 0.14.1 made `/agent-watch cost` do. Tested in the mod test kit, the new test failing first.
+
 ## agent-watch 0.14.1
 - Tokens no priced model accounts for are unpriced, never $0 (`S019.T023`). Seen live on 2026-12-12: `/agent-watch cost` printed `**Cost**: $0.00 est. · 6.7M tok` for four reviewers counted under 0.13, whose rows have tokens but no model record; the line counted as unpriced only the tokens of a model it knew. It now writes `· 6.7M tok unpriced`, which the dashboard reads as a lower bound. Tested in the mod test kit, the new test failing first.
 

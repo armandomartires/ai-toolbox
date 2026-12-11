@@ -203,12 +203,19 @@ export type Spend = { usd: number; priced: number; unpriced: number }
 
 export const NO_SPEND: Spend = { usd: 0, priced: 0, unpriced: 0 }
 
-/** A loop's spend as a roll-up counts it: priced once a turn was, unpriced once a turn was not. */
-export const spendOf = (held: { usd?: number; unpricedTurns?: number } | undefined): Spend => ({
-  usd: held?.usd ?? 0,
-  priced: held?.usd === undefined ? 0 : 1,
-  unpriced: (held?.unpricedTurns ?? 0) > 0 ? 1 : 0,
-})
+/**
+ * A loop's spend as a roll-up counts it: priced once a turn was, unpriced once
+ * a turn was not, or once it holds tokens its model record does not account
+ * for (an agent counted before 0.14.0, or known only from the ledger).
+ */
+export const spendOf = (held: { usd?: number; unpricedTurns?: number; tokens?: number; byModel?: Readonly<Record<string, { tokens: number }>> } | undefined): Spend => {
+  const recorded = Object.values(held?.byModel ?? {}).reduce((sum, one) => sum + one.tokens, 0)
+  return {
+    usd: held?.usd ?? 0,
+    priced: held?.usd === undefined ? 0 : 1,
+    unpriced: (held?.unpricedTurns ?? 0) > 0 || (held?.tokens ?? 0) > recorded ? 1 : 0,
+  }
+}
 
 export const addSpend = (a: Spend, b: Spend): Spend => ({ usd: a.usd + b.usd, priced: a.priced + b.priced, unpriced: a.unpriced + b.unpriced })
 

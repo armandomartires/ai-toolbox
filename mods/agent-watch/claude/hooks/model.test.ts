@@ -422,6 +422,16 @@ test('a turn on a model the table does not know is counted unpriced, its tokens 
   expect(spendOf(undefined)).toEqual({ usd: 0, priced: 0, unpriced: 0 })
 })
 
+test('an agent with tokens no model record accounts for is unpriced, so the COST above it reads $x+', () => {
+  // Seen live 2026-12-12: five agents counted before 0.14 (tokens, no model record) left the session's COST at a plain `$1.23`.
+  expect(spendOf(row('old', 'completed', { tokens: 759_000 }))).toEqual({ usd: 0, priced: 0, unpriced: 1 })
+  // Priced turns after earlier unrecorded ones: priced, and unpriced for the rest.
+  expect(spendOf(row('mixed', 'running', { tokens: 300_000, usd: 1, byModel: { 'opus-5-5': { tokens: 100_000, usd: 1 } } }))).toEqual({ usd: 1, priced: 1, unpriced: 1 })
+  // Every token recorded: priced only; a row with no tokens yet: nothing.
+  expect(spendOf(row('new', 'completed', { tokens: 100_000, usd: 1, byModel: { 'opus-5-5': { tokens: 100_000, usd: 1 } } }))).toEqual({ usd: 1, priced: 1, unpriced: 0 })
+  expect(spendOf(row('queued', 'running'))).toEqual({ usd: 0, priced: 0, unpriced: 0 })
+})
+
 test("the main loop's turns add to the session's own spend", () => {
   let main = mainCounted({}, opusTurn)
   expect(main).toMatchObject({ model: 'claude-opus-5-5', usage: { input: 1_000_000, cacheWrite1h: 1_000_000 } })
