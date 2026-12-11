@@ -3,6 +3,7 @@ import type { ConfigRow, On } from 'claude-code'
 
 import { engine as shared } from '../preview/fixtures'
 import { applyPlan, currentSprint, guessStory, parseSprints, setStoryStatus } from './model'
+import { writeCause } from './register'
 import { TOKENS } from './sigma'
 import { VERSION } from './view'
 
@@ -101,6 +102,13 @@ test('update_plan items, advance, done and start follow the app', () => {
   expect(list.map(task => task.status)).toEqual(['completed', 'completed', 'in_progress'])
 })
 
+test("a refused write's cause drops the engine's repeat of the call, whatever the path holds", () => {
+  expect(writeCause(new Error('task-compass: $.fs.write(/.ai/GOALS.md) failed: EACCES'))).toBe('EACCES')
+  expect(writeCause(new Error('$.fs.write(/x (copy)/.ai/GOALS.md) failed: EROFS: read-only file system.'))).toBe('EROFS: read-only file system')
+  expect(writeCause(new Error('task-compass: $.fs.write(/.ai/GOALS.md) failed:'))).toBe('the write was refused')
+  expect(writeCause('disk full')).toBe('disk full')
+})
+
 test('a live task is matched to the story it shares words with', () => {
   const stories = parseSprints(GOALS)[1]?.stories ?? []
   expect(guessStory('Build the hover cards', stories)).toBe('2.2')
@@ -151,14 +159,13 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     expect(await card()).toBeUndefined()
     await ui.press({ key: 'st2.1' })
     expect(await text(/· One color per/)).toBeDefined()
-    // A SIGMAorbital panel on `surface`, filling its column (the second of
-    // three in 72 cells) right of the rail, in the flow under its story: the
-    // stories below it slide down.
+    // A SIGMAorbital panel on `surface`, as wide as the board's 72 inner
+    // cells, under the sprint columns (S019.T022): no story moves.
     const opened = await card()
     // The card's rows: its text lines and the two its frame takes.
     const cardRows =
       (opened?.children ?? []).filter(one => typeof one === 'object' && (one as { type?: string }).type === 'Text').length + 2
-    expect(opened?.props).toMatchObject({ backgroundColor: DARK.surface, width: 22 })
+    expect(opened?.props).toMatchObject({ backgroundColor: DARK.surface, width: 72 })
     expect(opened?.props.position).toBeUndefined()
     // A square-cornered border on the terminal; elsewhere no border, padded to the same size.
     if (surface === 'terminal') expect(opened?.props).toMatchObject({ borderStyle: 'single', borderColor: DARK.line, paddingX: 1 })
@@ -180,25 +187,22 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     const all = await ui.findAll({})
     const at = (key: string) => all.findIndex(one => one.key === key)
     const cardAt = all.findIndex(isCard)
-    expect(at('st2.1')).toBeLessThan(cardAt)
-    expect(cardAt).toBeLessThan(at('st2.2'))
-    // The rail runs on beside it for all of the card's rows: `│` cells on the
-    // terminal, and elsewhere the left edge of one bordered Box, unbroken.
-    const before = all.slice(0, cardAt).reverse()
+    expect(at('st2.2')).toBeLessThan(cardAt)
+    expect(at('st3.1')).toBeLessThan(cardAt)
+    // No run of the rail is drawn for the card's rows: it is not in a column.
+    const before = all.slice(0, cardAt)
     if (surface === 'terminal') {
-      expect(before.find(one => one.type === 'Box' && one.props.width === 2)?.text).toBe('│'.repeat(cardRows))
+      expect(before.some(one => one.type === 'Box' && one.props.width === 2 && one.text === '│'.repeat(cardRows))).toBe(false)
     } else {
-      const edge = before.find(one => one.props.borderStyle === 'single')
-      expect(edge?.props).toMatchObject({ position: 'absolute', width: 3, height: cardRows + 2, borderColor: DARK.line })
+      expect(before.some(one => one.props.borderStyle === 'single' && one.props.height === cardRows + 2)).toBe(false)
       // The rail's slot is two cells wide and its line sits on their boundary (`left` 1), where the sprint's glyph is centred.
-      expect(edge?.props.left).toBe(1)
-      expect(all.find(one => one.props.overflow === 'hidden' && one.props.height === cardRows)?.props.width).toBe(2)
+      expect(before.some(one => one.props.borderStyle === 'single' && one.props.position === 'absolute' && one.props.width === 3 && one.props.left === 1)).toBe(true)
     }
     // Another press opens that one instead; pressing it again closes it.
     await ui.press({ key: 'st2.3' })
     expect(await text(/· One color per/)).toBeUndefined()
     // The status line is the status's glyph and word, in its colour: review is amber.
-    expect((await ui.find({ type: 'Text', text: /▲ IN REVIEW/ }))?.props).toMatchObject({ color: DARK.amber, mono: true, wrap: 'truncate-end' })
+    expect((await ui.find({ type: 'Text', text: /▲ IN REVIEW/ }))?.props).toMatchObject({ color: DARK.amber, mono: true, wrap: 'wrap' })
     await ui.press({ key: 's2' })
     expect(await text(/Goal: Show sprints/)).toBeDefined()
     await ui.press({ key: 's2' })
@@ -216,6 +220,89 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     expect(await text(/IN REVIEW/)).toBeDefined()
     expect(await text(/SESSIONS/)).toBeUndefined()
     expect(await text(/Explore · Find hooks/)).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
+// Seen on 2026-12-11: a story's card opened inside its narrow column, every line cut with `…` (S019.T022).
+const LONG_TITLE = "S011.T001 — switchboard 0.8.0: each repo mod's loaded version beside its manifest (B-071)"
+const LONG_PATH = '.ai/tasks/S011.T001_SwitchboardLoadedVersionBesideItsManifest.md'
+const LONG = `## Sprint 1 — Foundation
+- [x] Scaffold
+
+## Sprint 2 — Claude-centric alignment
+- [?] ${LONG_TITLE}
+  ${LONG_PATH}
+- [ ] Next
+
+## Sprint 3 — Later
+- [ ] Publish
+
+## Sprint 4 — Much later
+- [ ] More
+`
+
+test('an open card spans the board under its columns, every field whole', async ($, on) => {
+  mock.clock(on, { now: 1_000 })
+  shared(on, LONG)
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    await ui.press({ key: 'st2.1' })
+    const all = await ui.findAll({})
+    const isCard = (one: { type: string; props: Record<string, unknown> }) =>
+      one.type === 'Box' && one.props.backgroundColor === DARK.surface && one.props.width !== PANE.props.bodyColumns
+    const cardAt = all.findIndex(isCard)
+    const card = all[cardAt]
+    // The Sprints panel's inside: the pane less its bracketed frame's four cells.
+    expect(card?.props.width).toBe(PANE.props.bodyColumns - 4)
+    // Under the columns: after every sprint's and story's row, outside the columns Box.
+    const columns = all.find(one => one.key === 'sprint-columns')
+    const holds = (node: unknown): boolean =>
+      node === card || (typeof node === 'object' && node !== null && ((node as { children?: unknown[] }).children ?? []).some(holds))
+    expect(holds(columns)).toBe(false)
+    const rowKeys = all.flatMap((one, i) => (typeof one.key === 'string' && /^st?\d/.test(one.key) ? [i] : []))
+    expect(Math.max(...rowKeys)).toBeLessThan(cardAt)
+    // Each line wrapped, none padded or cut: the title and the path whole.
+    const lines = all.slice(cardAt + 1).filter(one => one.type === 'Text' && one.props.mono === true && one.props.backgroundColor === DARK.surface)
+    expect(lines.length).toBeGreaterThan(3)
+    for (const line of lines) {
+      expect(line.props.wrap).toBe('wrap')
+      expect(line.text).toBe(line.text.trimEnd())
+      expect(line.text).not.toContain('…')
+    }
+    const said = lines.map(line => line.text).join(' ')
+    expect(said).toContain(LONG_TITLE.toUpperCase())
+    expect(said).toContain(LONG_PATH)
+    expect(said).toContain('Claude-centric alignment')
+    // A second press on the same story closes it: the open card is the session's, not the surface's.
+    await ui.press({ key: 'st2.1' })
+    expect((await ui.findAll({ type: 'Box' })).some(isCard)).toBe(false)
+    await ui.unmount()
+  }
+})
+
+// A word longer than the card's line is broken across lines, never cut (S019.T022).
+const HUGE_PATH = `.ai/tasks/${'S011.T001_SwitchboardLoadedVersionBesideItsManifest'.repeat(2)}.md`
+test('a word longer than the card is broken across its lines, never cut', async ($, on) => {
+  mock.clock(on, { now: 1_000 })
+  shared(on, LONG.replace(LONG_PATH, HUGE_PATH))
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface, props: { ...PANE.props, bodyColumns: 40 } })
+    await ui.press({ key: 'st2.1' })
+    const all = await ui.findAll({})
+    const cardAt = all.findIndex(one => one.key === 'open-card')
+    expect(cardAt).toBeGreaterThan(-1)
+    const lines = all.slice(cardAt + 1).filter(one => one.type === 'Text' && one.props.mono === true && one.props.backgroundColor === DARK.surface).map(one => one.text)
+    expect(lines.some(line => line.includes('…'))).toBe(false)
+    // The path's pieces, on consecutive lines, rejoin to the whole path; no line is wider than the card's text.
+    expect(lines.length).toBeGreaterThan(5)
+    expect(lines.join('')).toContain(HUGE_PATH)
+    expect(Math.max(...lines.map(line => line.length))).toBeLessThanOrEqual(36)
+    await ui.press({ key: 'st2.1' })
     await ui.unmount()
   }
 })
@@ -270,6 +357,28 @@ test('wrap_up finishes the live task list, and the story tool says when review e
     provider: { plugin: 'task-compass', tier: 'user' },
   })
   expect(description).toContain('a story in review is done once they have seen it and moved on')
+})
+
+// The app calls wrap_up at every turn's end, mid-plan too: a plan with a pending step is not done (S019.T022, as agent-watch 0.13.6).
+test('wrap_up with a step still pending leaves the live task list as it is', async ($, on) => {
+  mock.clock(on)
+  engine(on)
+
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  await $.tool.call({
+    tool: 'mcp__ccd_turn__update_plan',
+    items: [
+      { content: 'Write the model', status: 'completed' },
+      { content: 'Render the dots', status: 'in_progress' },
+      { content: 'Test it', status: 'pending' },
+    ],
+  } as AppTool)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await $.tool.call({ tool: 'mcp__ccd_turn__wrap_up', recap: 'step two half done' } as AppTool)
+  expect(await ui.find({ text: /Render the dots/ })).toBeDefined()
+  expect(await ui.find({ text: /Test it/ })).toBeDefined()
+  expect(await ui.find({ text: /1 task done/ })).toBeDefined()
+  await ui.unmount()
 })
 
 test('on the terminal h, l and c steer the carousel; elsewhere the controls carry no key', async ($, on) => {

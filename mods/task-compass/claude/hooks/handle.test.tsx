@@ -32,7 +32,7 @@ const PANE = {
 const HANDLE = 'sprints-handle'
 
 /** The engine beneath the mod: a .ai/GOALS.md kept in memory in /p. */
-const engine = (on: On) => {
+const engine = (on: On, goals = GOALS) => {
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__task-compass__${e.name}` } }))
   on('tool.describe', (_, e) => ({ description: e.description }))
@@ -42,9 +42,9 @@ const engine = (on: On) => {
   on('session.cwd', () => ({ value: '/p' }))
   on('fs.stat', (_, e) => {
     if (!/[\\/]p[\\/]\.ai[\\/]GOALS\.md$/.test(e.path)) throw new Error('ENOENT')
-    return { value: { kind: 'file', size: GOALS.length, mtimeMs: 1, isLink: false } }
+    return { value: { kind: 'file', size: goals.length, mtimeMs: 1, isLink: false } }
   })
-  on('fs.read', () => ({ value: GOALS }))
+  on('fs.read', () => ({ value: goals }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.message', () => ({}))
   on('ui.render', { component: 'Pane', requestId: 'task-compass' }, ($, e) => {
@@ -102,6 +102,43 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await heldAt(ui)).toBe(10)
     await ui.key({ key: 'r', in: HANDLE })
     expect(await heldAt(ui)).toBeUndefined()
+    await ui.unmount()
+  })
+}
+
+// A held board's columns make room for the open card under them (S019.T022): the card's rows come off their room,
+// so the columns fold their leading done stories rather than being cut at the bottom.
+const DONE_FIRST = `# Project
+
+## Sprint 1 — Setup
+- [x] One
+- [x] Two
+- [x] Three
+- [x] Four
+- [>] Scaffold the mod
+- [ ] Draw the cards
+`
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`with the board held, an open card takes its rows from the columns' room (${surface})`, async ($, on) => {
+    engine(on, DONE_FIRST)
+    await $.session.start({ cwd: '/p', surface, isInteractive: true })
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const auto = (await handleRows(ui))!
+    // Held at 14 rows: 11 for the columns, enough for every story unfolded.
+    await ui.pointer({ type: 'down', x: 10, y: 0, button: 'left', in: HANDLE })
+    await ui.pointer({ type: 'move', x: 10, y: 14 - auto, button: 'left', in: HANDLE })
+    await ui.pointer({ type: 'up', x: 10, y: 14 - auto, button: 'left', in: HANDLE })
+    expect(await heldAt(ui)).toBe(14)
+    expect(await ui.find({ key: 's1-done' })).toBeUndefined()
+    expect(await ui.find({ key: 'st1.6' })).toBeDefined()
+    // The open card takes six of them (its margin, three lines and its frame): the done stories fold, the pressed story stays.
+    await ui.press({ key: 'st1.6' })
+    expect(await ui.find({ key: 'open-card' })).toBeDefined()
+    expect(await ui.find({ key: 's1-done' })).toBeDefined()
+    expect(await ui.find({ key: 'st1.6' })).toBeDefined()
+    await ui.press({ key: 'st1.6' })
+    expect(await ui.find({ key: 's1-done' })).toBeUndefined()
     await ui.unmount()
   })
 }

@@ -524,6 +524,16 @@ const isUnder = (path: string, dir: string) => {
 const isSame = (path: string, other: string) =>
   other !== '' && path.replace(/\\/g, '/').toLowerCase() === other.replace(/\\/g, '/').toLowerCase()
 
+/**
+ * A refused write's cause, for one sentence after its path: the engine's
+ * message repeats the call (`task-compass: $.fs.write(<path>) failed: EACCES`),
+ * so that part goes, whatever the path holds; an empty cause reads as refused.
+ */
+export const writeCause = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error))
+    .replace(/^(?:\S+:\s*)?\$\.fs\.write\(.*\) failed:\s*/, '')
+    .replace(/[.\s]+$/, '') || 'the write was refused'
+
 export const register: Register = on => {
   // SIGMAorbital's colours follow the host's theme setting (ADR-0043).
   watchTheme(on)
@@ -602,7 +612,13 @@ export const register: Register = on => {
       if (await $.fs.exists(goalsAt)) {
         return { text: `${GOALS_FILE} already exists; edit it to change the sprints.` }
       }
-      await $.fs.write(goalsAt, STARTER_GOALS)
+      // A folder the session cannot write (`/`, seen live, S019.T022) is said in one sentence: a throw here left /goals unanswered.
+      try {
+        await $.fs.write(goalsAt, STARTER_GOALS)
+      } catch (error) {
+        const why = writeCause(error)
+        return { text: `Compass cannot write ${goalsAt}: ${why}. Nothing was written.` }
+      }
       await loadGoals($, true)
     }
     const list = await read($, sprints)
@@ -689,7 +705,8 @@ export const register: Register = on => {
     } else if (PLAN_TOOL.test(name)) {
       await update($, tasks, list => applyPlan(list, e as unknown as PlanUpdate))
     } else if (WRAP_TOOL.test(name)) {
-      await update($, tasks, list => list.map((task): Task => ({ ...task, status: 'completed' })))
+      // The app calls wrap_up at every turn's end, mid-plan too: the list is done only when no step is pending (as agent-watch 0.13.6).
+      await update($, tasks, list => (list.some(task => task.status === 'pending') ? list : list.map((task): Task => ({ ...task, status: 'completed' }))))
     }
 
     return ran

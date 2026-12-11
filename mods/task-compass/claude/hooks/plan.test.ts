@@ -29,7 +29,6 @@ const context = (over: Partial<ColumnContext> = {}): ColumnContext => ({
   declared: null,
   tasks: [],
   room: 60,
-  opened: null,
   inner: 30,
   nowMs: 0,
   ...over,

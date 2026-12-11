@@ -29,7 +29,6 @@ const context = (over: Partial<ColumnContext> = {}): ColumnContext => ({
   declared: null,
   tasks: [],
   room: 40,
-  opened: null,
   inner: 20,
   nowMs: 0,
   ...over,
@@ -56,17 +55,17 @@ test('a sprint shows its progress and whether it ran past its end', () => {
   expect(card?.lines.map(line => line.text)).toContain('2 days left')
 })
 
-test('a long column folds its leading done stories, an open card counted', () => {
+test('a long column folds its leading done stories; an open card, drawn under the columns, changes none', () => {
   const [setup] = parseSprints(GOALS)
   const texts = (ctx: ColumnContext) => columnRows(setup!, ctx).map(row => row.text)
   // 13 rows: the dot, its progress, its toggle and five stories spaced by rails. Nothing folds.
   const closed = texts(context({ room: 13 }))
   expect(closed).toContain('One')
   expect(closed.filter(text => text === '')).toHaveLength(5)
-  // Story 1.5's open card takes eight rows of its own, so the same room folds.
-  const opened = texts(context({ room: 13, opened: 'st1.5' }))
-  expect(opened).not.toContain('One')
-  expect(opened).toContain('4 stories done')
+  // Less room folds the leading done stories into one dot.
+  const tight = texts(context({ room: 8 }))
+  expect(tight).not.toContain('One')
+  expect(tight).toContain('4 stories done')
 })
 
 test('a sprint\'s fold toggle hangs under its progress line, counts the rows it hides when folded, and a sprint with no stories has none', () => {
@@ -84,7 +83,7 @@ test('a sprint\'s fold toggle hangs under its progress line, counts the rows it 
 })
 
 test('the carousel centres the current sprint until scrolled, within the ends', () => {
-  expect(carousel(72, 5, 2, null)).toMatchObject({ count: 3, first: 1, centred: 1, later: 1, columnWidth: 24, cardWidth: 22 })
+  expect(carousel(72, 5, 2, null)).toMatchObject({ count: 3, first: 1, centred: 1, later: 1, columnWidth: 24, cardWidth: 72, inner: 68 })
   expect(carousel(72, 5, 2, 0)).toMatchObject({ first: 0, later: 2 })
   expect(carousel(72, 5, 2, 9)).toMatchObject({ first: 2, later: 0 })
   expect(carousel(44, 3, 0, null)).toMatchObject({ count: 2, first: 0 })

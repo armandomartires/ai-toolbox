@@ -701,6 +701,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T019_XaiTwoTrials.md
 - [?] S019.T020 — The plan and roadmap summaries are generated from the briefs, so parallel MRs stop conflicting on them
   .ai/tasks/S019.T020_GeneratedPlanSections.md
+- [?] S019.T022 — task-compass 0.13.2: an open story card spans the board, every field in full
+  .ai/tasks/S019.T022_CompassCardFullWidth.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

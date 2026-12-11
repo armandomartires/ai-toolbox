@@ -89,6 +89,9 @@ const project = (on: On, extra: Record<string, string> = {}, plan = true) => {
     return { value: file.text }
   })
   on('fs.write', (_, e) => {
+    // A path in `broken` is one the folder's permissions refuse: the write throws, nothing is kept. (The kit skips a
+    // throwing hook and the call rejects with "no implementation"; the engine rejects with EACCES.)
+    if (broken.has(posix(e.path))) throw new Error('EACCES: permission denied')
     log.writes.push(posix(e.path))
     put(posix(e.path), e.text)
     return { value: undefined }
@@ -264,6 +267,32 @@ test('only .ai/GOALS.md: nothing is written and no leftover is reported', async 
 
   expect(log.writes).toEqual([])
   expect((await $.command.run(GOALS())).text).toBe('Compass: 1 sprints, 1 stories loaded from /q/.ai/GOALS.md.')
+})
+
+// ai-toolbox's own case: a .ai/GOALS.md beside a .ai/ plan layer. A bare /goals reloads the board; only init says the file exists (S019.T022).
+test('beside a .ai/ layer, a bare /goals reloads .ai/GOALS.md and only /goals init says it exists', async ($, on) => {
+  mock.clock(on)
+  const { log } = project(on, { '/q/.ai/GOALS.md': OWN })
+  await $.session.start({ cwd: '/q', surface: 'desktop', isInteractive: true })
+
+  expect((await $.command.run(GOALS())).text).toBe('Compass: 1 sprints, 1 stories loaded from /q/.ai/GOALS.md.')
+  expect((await $.command.run(GOALS('  '))).text).toBe('Compass: 1 sprints, 1 stories loaded from /q/.ai/GOALS.md.')
+  expect((await $.command.run(GOALS('init'))).text).toBe('GOALS.md already exists; edit it to change the sprints.')
+  expect(log.writes).toEqual([])
+})
+
+// Seen live: a session whose folder is `/` threw from /goals init, and the engine said no hook answered (S019.T022).
+test('/goals init in a folder it cannot write answers in one sentence and writes nothing', async ($, on) => {
+  mock.clock(on)
+  const { files, log, broken } = project(on, {}, false)
+  broken.add('/q/.ai/GOALS.md')
+  await $.session.start({ cwd: '/q', surface: 'desktop', isInteractive: true })
+
+  const ran = await $.command.run(GOALS('init'))
+  expect(String(ran.text)).toMatch(/^Compass cannot write \/q\/\.ai\/GOALS\.md: [^\n]+\. Nothing was written\.$/)
+  expect(String(ran.text)).not.toContain('fs.write(')
+  expect(log.writes).toEqual([])
+  expect(files.has('/q/.ai/GOALS.md')).toBe(false)
 })
 
 test('with no GOALS.md nothing is written on load, and /goals init creates .ai/GOALS.md', async ($, on) => {

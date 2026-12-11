@@ -39,9 +39,8 @@ export const isRailRow = (row: Row) => row.glyph === '│' && !row.text
 
 export const cardHeight = (card: Card) => card.lines.length + 2
 
-/** The rows a column's rows draw: one each, and an open card's own under its dot. */
-export const drawnRows = (rows: Row[], opened: string | null) =>
-  rows.reduce((n, row) => n + 1 + (row.card && row.key !== undefined && row.key === opened ? cardHeight(row.card) : 0), 0)
+/** The rows a column's rows draw: one each. An open card is drawn under the columns, not in one (S019.T022). */
+export const drawnRows = (rows: Row[]) => rows.length
 
 export const shortTitle = (sprint: Sprint) =>
   sprint.title.replace(/^sprint\s*\d+\s*[—–:-]?\s*/i, '') || sprint.title
@@ -51,8 +50,15 @@ const statusLine = (status: Status): CardLine => ({
   color: STATUS[status].color,
 })
 
+/** A card's text wrapped to `width`: a word longer than a line is broken across lines, never cut with `…` (S019.T022). */
 const wrapped = (text: string, width: number, style: Omit<CardLine, 'text'> = {}) =>
-  wrap(text, width).map(line => ({ ...style, text: line }))
+  wrap(
+    text
+      .split(/\s+/)
+      .flatMap(word => (word.length > width ? (word.match(new RegExp(`.{1,${Math.max(1, width)}}`, 'gu')) ?? [word]) : [word]))
+      .join(' '),
+    width,
+  ).map(line => ({ ...style, text: line }))
 
 /**
  * The sprint the team is in and the story being worked on: the one Claude
@@ -91,8 +97,8 @@ export const carousel = (cols: number, sprintCount: number, cur: number, scrolle
   const centred = Math.max(0, Math.min(cur - (count >= 3 ? 1 : 0), lastFirst))
   const first = Math.max(0, Math.min(scrolled ?? centred, lastFirst))
   const columnWidth = Math.floor(cols / count)
-  // A card fills its column right of the rail; border and padding take four cells.
-  const cardWidth = Math.max(8, columnWidth - RAIL_GUTTER)
+  // An open card spans the board under the columns; border and padding take four cells (S019.T022).
+  const cardWidth = Math.max(8, cols)
 
   return {
     count,
@@ -177,8 +183,7 @@ export type ColumnContext = {
   tasks: Task[]
   /** The rows the column may take before it folds and packs. */
   room: number
-  /** The key of the row whose card is open. */
-  opened: string | null
+  /** The width a card's text is wrapped to. */
   inner: number
   nowMs: number
   /** This sprint is folded: its header, its progress and its toggle are drawn, the rows under them are not. */
@@ -189,7 +194,7 @@ export type ColumnContext = {
  * A sprint's column, top to bottom: its dot, its progress, then its stories
  * with Claude's live tasks under the one being worked on, a run of the rail
  * between dots while there is room. A long column folds its leading done
- * stories into one dot, the open card's rows counted. Under the progress line
+ * stories into one dot. Under the progress line
  * hangs the sprint's fold toggle (`▾ HIDE`, or `▸ SHOW N` with the N rows it
  * hides), which a sprint with no stories does not have.
  */
@@ -320,9 +325,8 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
     ...taskRows(story),
   ]
 
-  // The rows a body takes: one each, and the open card's under its row.
-  const height = (rows: Row[]) =>
-    rows.reduce((n, row) => n + 1 + (row.card && row.key === ctx.opened ? cardHeight(row.card) : 0), 0)
+  // The rows a body takes: one each. An open card is drawn under the columns, so it changes no column.
+  const height = (rows: Row[]) => rows.length
   // The toggle: a row on the rail under the progress line, its count set below.
   const toggle: Row = {
     prefix: '│ ',

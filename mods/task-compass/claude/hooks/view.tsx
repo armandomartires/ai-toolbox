@@ -4,7 +4,7 @@ import type { EngineInterface, On, RenderInput } from 'claude-code'
 import type { ForgeCard, Sprint, Status } from '../types'
 import { fit, STATUS, STATUSES } from './model'
 import { boardTitle, cardHeight, carousel, columnRows, COLUMN_MIN, drawnRows, focusOf, isRailRow, RAIL_GUTTER, sprintLabel } from './rails'
-import type { Row } from './rails'
+import type { Card, Row } from './rails'
 import { color, controlToken, heldOf, kit, recall, resizeAnswer } from './sigma'
 
 // The same $.state values register.tsx writes: the engine lists a module's
@@ -149,7 +149,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.13.1'
+export const VERSION = '0.13.2'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -383,46 +383,41 @@ export const registerPane = (on: On) => {
           {pressable({ key, label: nameText || ' ', token: nameToken, onPress: toggle }, name ?? ' ')}
         </Box>
       )
-      if (opened !== key) return dot
+      return dot
+    }
 
-      // The card opens in the flow under its dot, so the rows below slide down
-      // to make room, and beside the rail, which runs on past it as it does
-      // past the live tasks. A SIGMAorbital panel: `surface` behind a square
-      // `line` frame, the title uppercase in text-1, the status in its colour
-      // with its glyph, the rest text-2 and text-3.
+    // The open card, under the columns and as wide as the board (S019.T022):
+    // in a sprint's column it had a quarter of the pane, every line cut. A
+    // SIGMAorbital panel: `surface` behind a square `line` frame, the title
+    // uppercase in text-1, the status in its colour with its glyph, the rest
+    // text-2 and text-3. No line is padded, and each wraps rather than being
+    // cut where a surface measures it wider than its cells.
+    const drawCard = (open: Card) => {
       const fill = color('surface')
       return (
-        <Box flexDirection="column">
-          {dot}
-          <Box flexDirection="row">
-            <Box flexDirection="row" width={RAIL_GUTTER}>
-              {railRun(cardHeight(row.card))}
-            </Box>
-            {/* The terminal draws `single` with square corners, ┌┐. A desktop
-                rounds every border whatever its style, so there the panel is
-                padded and framed by four straight edges laid over it. */}
-            <Box
-              width={cardWidth}
-              flexDirection="column"
+        /* The terminal draws `single` with square corners, ┌┐. A desktop
+           rounds every border whatever its style, so there the panel is
+           padded and framed by four straight edges laid over it. */
+        <Box
+          key="open-card"
+          marginTop={1}
+          width={cardWidth}
+          flexDirection="column"
+          backgroundColor={fill}
+          {...(isTerminal ? { borderStyle: 'single', borderColor: color('line'), paddingX: 1 } : { paddingX: 2, paddingY: 1 })}
+        >
+          {!isTerminal && frame(cardWidth, cardHeight(open))}
+          {open.lines.map(line => (
+            <Text
+              color={color(line.color ?? (line.bold ? 'text-1' : line.dim ? 'text-3' : 'text-2'))}
               backgroundColor={fill}
-              {...(isTerminal
-                ? { borderStyle: 'single', borderColor: color('line'), paddingX: 1 }
-                : { paddingX: 2, paddingY: 1 })}
+              weight={line.bold ? 'semibold' : undefined}
+              mono
+              wrap="wrap"
             >
-              {!isTerminal && frame(cardWidth, cardHeight(row.card))}
-              {row.card.lines.map(line => (
-                <Text
-                  color={color(line.color ?? (line.bold ? 'text-1' : line.dim ? 'text-3' : 'text-2'))}
-                  backgroundColor={fill}
-                  weight={line.bold ? 'semibold' : undefined}
-                  mono
-                  wrap="truncate-end"
-                >
-                  {(line.bold || line.color ? line.text.toUpperCase() : line.text).padEnd(inner)}
-                </Text>
-              ))}
-            </Box>
-          </Box>
+              {line.bold || line.color ? line.text.toUpperCase() : line.text}
+            </Text>
+          ))}
         </Box>
       )
     }
@@ -430,7 +425,7 @@ export const registerPane = (on: On) => {
     // A `.ai/` board marks every open sprint current; GOALS.md has one.
     const hasOpen = sprintList.some(one => one.isOpen)
     const title = boardTitle(sprintList, cur)
-    const laid = shown.map(one =>
+    const layOut = (room: number) => shown.map(one =>
       columnRows(one, {
         isCurrent: hasOpen ? one.isOpen === true : one.n === sprintList[cur]?.n,
         focusId,
@@ -438,19 +433,26 @@ export const registerPane = (on: On) => {
         declared,
         tasks: taskList,
         room,
-        opened,
-        inner,
+        // A desktop's content box can measure a cell short of the count; a cell to spare keeps a line from wrapping again.
+        inner: isTerminal ? inner : Math.max(4, inner - 1),
         nowMs: at,
         isFolded: folds.has(one.n),
       }),
     )
+    // A held board makes room for the open card under its columns: the card's rows come off theirs, so they fold their
+    // leading done stories rather than being cut at the bottom (S019.T022). A board that sizes itself grows instead.
+    const isOpenRow = (row: Row) => row.card !== undefined && row.key !== undefined && row.key === opened
+    const unheld = layOut(room)
+    const shownCard = unheld.flat().find(isOpenRow)?.card
+    const laid = held !== undefined && shownCard ? layOut(Math.max(BOARD_FLOOR, room - 1 - cardHeight(shownCard))) : unheld
     const columns = laid.map(list => (
       <Box flexDirection="column" width={columnWidth}>
         {list.map(drawRow)}
       </Box>
     ))
     // What the body takes as drawn when it sizes itself: the longest column, the header and the legend.
-    const bodyRows = Math.max(1, ...laid.map(list => drawnRows(list, opened))) + BODY_EXTRA_ROWS
+    const openedCard = laid.flat().find(isOpenRow)?.card
+    const bodyRows = Math.max(1, ...laid.map(list => drawnRows(list))) + (openedCard ? 1 + cardHeight(openedCard) : 0) + BODY_EXTRA_ROWS
 
     // The carousel's controls; on the terminal, with the pane focused, h and
     // l scroll it and c goes back to the current sprint.
@@ -500,6 +502,7 @@ export const registerPane = (on: On) => {
             <Box key="sprint-columns" flexDirection="row" flexGrow={1} {...(held !== undefined ? { flexShrink: 1, overflow: 'hidden' as const } : {})}>
               {columns}
             </Box>
+            {openedCard && drawCard(openedCard)}
             {/* The status legend belongs to the board: inside its frame, wrapped to the frame's inner width. */}
             <Box marginTop={1} flexDirection="row" flexWrap="wrap" columnGap={2}>
               {STATUSES.map(status => (

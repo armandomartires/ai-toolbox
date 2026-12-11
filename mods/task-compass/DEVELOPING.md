@@ -46,12 +46,12 @@ Statuses map to fixed `GOALS.md` markers: plain item = backlog, `[ ]` todo, `[>]
 
 - The model reads the board from the `story` tool's description, re-described when `GOALS.md` changes.
 - The story tool is answered from the general `tool.call` hook by comparing `e.tool` with `mcp__task-compass__story`.
-- Cards open on a click on a dot's name, a plain `Button`; the dot stays a `Text` outside it. The open card sits in its column's flow under its story, so the rows below slide down. The tree sets no `minHeight` of `e.props.scroll.bodyRows` (it pushed a contributing mod's panel off the visible pane, TASK-0231); its outer Box takes `flexGrow={1}`.
+- Cards open on a click on a dot's name, a plain `Button`; the dot stays a `Text` outside it. The open card is drawn once, under the sprint columns and as wide as the board (`S019.T022`: in its column it had about a quarter of the pane and every line was cut); its lines are not padded and are drawn `wrap`, and the columns do not change when it opens. The tree sets no `minHeight` of `e.props.scroll.bodyRows` (it pushed a contributing mod's panel off the visible pane, TASK-0231); its outer Box takes `flexGrow={1}`.
 - On a desktop the rail is the left edge of a bordered `Box` clipped by a one-cell `overflow="hidden"` Box (`railRun`), and cards are four straight edges (`frame` from `sigma.tsx`); the terminal keeps `│` text.
 
 ## The resize handle
 
-The Sprints panel is `kit().panel` with `resize: { key: 'sprints-handle', rows, held, min }` (`ADR-0053`): the shared panel draws the handle on the frame's bottom edge on a surface whose table has `Client`, and holds the body at `held` rows. `held` is `heldOf(panelRows, e, 'sprints-handle')`, the body's rows; the columns get `held - BODY_EXTRA_ROWS` (the carousel header, the legend's margin and the legend) as `room`, and cut what is left over (`overflow: hidden`). Automatic `rows` is the longest column as drawn (`drawnRows`) plus those 3; the floor is 9. The pane's `ui.message` hook is `resizeAnswer` into `panelRows`. Tested in `handle.test.tsx`.
+The Sprints panel is `kit().panel` with `resize: { key: 'sprints-handle', rows, held, min }` (`ADR-0053`): the shared panel draws the handle on the frame's bottom edge on a surface whose table has `Client`, and holds the body at `held` rows. `held` is `heldOf(panelRows, e, 'sprints-handle')`, the body's rows; the columns get `held - BODY_EXTRA_ROWS` (the carousel header, the legend's margin and the legend) as `room`, and cut what is left over (`overflow: hidden`). Automatic `rows` is the longest column as drawn (`drawnRows`) plus those 3, plus `1 + cardHeight` while a card is open under the columns; the floor is 9. Held, the open card's `1 + cardHeight` comes off the columns' `room` (floor 6), so they fold their leading done stories rather than being cut under it (`S019.T022`). The pane's `ui.message` hook is `resizeAnswer` into `panelRows`. Tested in `handle.test.tsx`.
 
 
 ## Contributions
