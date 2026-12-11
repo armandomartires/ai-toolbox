@@ -25,6 +25,13 @@ test('the cost line: total est., total tokens, priced models largest first, unpr
   expect(costLine([], undefined)).toBe(`**Cost**: $0.00 est. · 0 tok · list prices ${PRICES_AS_OF}`)
 })
 
+test('tokens with no model record (an agent counted before 0.14.0, or from the ledger alone) are unpriced, never $0', () => {
+  // Seen live 2026-12-12: four reviewers that ran under 0.13 printed `$0.00 est. · 6.7M tok`.
+  const rows = [row('old', 'completed', { tokens: 6_700_000 }), row('new', 'completed', { tokens: 200_000, byModel: { 'sonnet-5-5': { tokens: 200_000, usd: 1.2 } } })]
+  expect(costLine(rows.slice(0, 1), undefined)).toBe(`**Cost**: $0.00 est. · 6.7M tok · 6.7M tok unpriced · list prices ${PRICES_AS_OF}`)
+  expect(costLine(rows, undefined)).toBe(`**Cost**: $1.20 est. · 6.9M tok · sonnet-5-5 $1.20 · 6.7M tok unpriced · list prices ${PRICES_AS_OF}`)
+})
+
 test('the agents line: each type by cost, its runs, outcomes, tokens, cost, model mix and summed duration', () => {
   const rows = [
     row('w1', 'completed', { type: 'task-orchestrator:reviewer', tokens: 1_000_000, usd: 2, model: 'claude-sonnet-5-5', endedAt: 120_000 }),

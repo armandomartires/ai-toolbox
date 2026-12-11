@@ -67,7 +67,7 @@ Since 0.14.0 (`S019.T023`) the pane shows each agent's model (a short name: `opu
 
 ## Not yet verified
 
-Version 0.14.0 (`S019.T023`): each agent's model and estimated cost, the COST block, the MODEL and COST columns, the SELECTED panel's model and cost, AGENT TYPES and `/agent-watch cost` (*Cost*, above). Tested in the mod test kit and previewed on both surfaces; not yet seen live.
+Version 0.14.1 (`S019.T023`): tokens with no model record (an agent counted before 0.14.0) are written `tok unpriced` in `/agent-watch cost`, not left out of a `$0.00` total. Tested in the mod test kit; 0.14.0 was seen live on 2026-12-12.
 
 Version 0.13.6 (`S011.T029`, reopened): seen live on 2026-12-11 on 0.13.5, the band read `7/7 STEPS · ALL DONE` while the pane read `8/8 STEPS`, and both counted a plan at step 3 of 7 as done once the turn ended. The band now counts what the pane's centre counts, and `wrap_up` no longer ticks off a plan with pending steps. Tested in the mod test kit; not yet seen live.
 

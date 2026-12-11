@@ -27,7 +27,7 @@ export const byModelOf = (rows: readonly AgentRow[], main: MainSpent | undefined
  * The brief's cost line: `**Cost**: $4.10 est. · 1.2M tok · opus-5-5 $2.90 ·
  * sonnet-5-5 $1.20 · list prices 2026-12-11`. Tokens are every row's and the
  * main loop's; the dollar list names priced models only, largest first; an
- * unpriced model's tokens add `· N tok unpriced`. A model with a turn priced
+ * unpriced model's tokens, and those of a row with no model record, add `· N tok unpriced`. A model with a turn priced
  * as a lower bound (`isOverPromptTier`) ends in `+`, and so does the total.
  */
 export const costLine = (rows: readonly AgentRow[], main: MainSpent | undefined): string => {
@@ -35,8 +35,11 @@ export const costLine = (rows: readonly AgentRow[], main: MainSpent | undefined)
   const priced = models.filter(([, one]) => one.usd !== undefined).sort((a, b) => b[1].usd! - a[1].usd! || a[0].localeCompare(b[0]))
   const usd = priced.reduce((sum, [, one]) => sum + one.usd!, 0)
   const low = (one: { isLowerBound?: true }) => (one.isLowerBound === true ? '+' : '')
-  const unpriced = models.filter(([, one]) => one.usd === undefined).reduce((sum, [, one]) => sum + one.tokens, 0)
   const tokens = rows.reduce((sum, row) => sum + row.tokens, 0) + (main?.usage === undefined ? 0 : splitTokens(main.usage))
+  // Unpriced is every token no priced model accounts for: an unpriced model's,
+  // and a row's with no model record at all (counted before 0.14.0, or known
+  // only from the ledger), which would otherwise read as $0.
+  const unpriced = Math.max(0, tokens - priced.reduce((sum, [, one]) => sum + one.tokens, 0))
   const isLow = priced.some(([, one]) => one.isLowerBound === true)
   const parts = [`${usdText(usd)}${isLow ? '+' : ''} est.`, `${tokensText(tokens)} tok`, ...priced.map(([key, one]) => `${key} ${usdText(one.usd!)}${low(one)}`)]
   if (unpriced > 0) parts.push(`${tokensText(unpriced)} tok unpriced`)

@@ -1,6 +1,6 @@
 # ADR-0070 — A brief records its estimated cost and agent usage at close
 
-**Status**: proposed
+**Status**: accepted (the human, 2026-12-12)
 **Date**: 2026-12-11
 **Sprint / task**: `S019.T024`
 
