@@ -92,6 +92,12 @@ MODEL = re.compile(r"^(per-role|sonnet|opus|haiku|fable|claude-[A-Za-z0-9.-]+)$"
 PERMISSION_MODES = ("acceptEdits", "default", "plan")
 # role-guard.py's own vocabulary: it answers deny or ask, never allow.
 GUARD_ANSWERS = ("deny", "ask")
+# Claude Code's Linux sandbox protects these paths in a role's cwd and creates
+# each missing one there as a mount point, so a role's `git status` sees them
+# untracked (job 5936: preflight halted on a "dirty" tree it had not touched).
+SANDBOX_PLACEHOLDERS = (".bash_profile", ".bashrc", ".claude/", ".gitconfig", ".gitmodules",
+                        ".idea/", ".mcp.json", ".profile", ".ripgreprc", ".vscode/",
+                        ".zprofile", ".zshrc")
 
 
 class SdkBinding(base.Binding):
@@ -188,6 +194,7 @@ class SdkDriver(base.Driver):
         self.denials = []
         self.max_cost = None   # --max-cost-usd: the run's spend cap, None = no cap
         self.spent = 0.0
+        self.sandbox_excluded = []
 
     # -- step 1, the client half --------------------------------------------
 
@@ -245,6 +252,34 @@ class SdkDriver(base.Driver):
         for role in self.b.roles:
             # Fail here, not mid-run, if this SDK does not take an option.
             self.options(role)
+        self.exclude_sandbox_placeholders()
+
+    def exclude_sandbox_placeholders(self):
+        """Hide the sandbox's mount points from git, local to this clone.
+
+        Runs after step 1 found the tree clean, so a path of these names that
+        was already there (untracked) has halted the run; only names absent
+        now are excluded, in .git/info/exclude (local, untracked), anchored at
+        the root. driver_checks() hands the names to preflight.
+        """
+        absent = [n for n in SANDBOX_PLACEHOLDERS
+                  if not os.path.lexists(os.path.join(self.repo, n.rstrip("/")))]
+        self.sandbox_excluded = absent
+        if not absent:
+            return
+        path = self.git("rev-parse", "--git-path", "info/exclude")
+        path = path if os.path.isabs(path) else os.path.join(self.repo, path)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                have = set(fh.read().split("\n"))
+        except FileNotFoundError:
+            have = set()
+        lines = ["/" + n for n in absent if "/" + n not in have]
+        if lines:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write("# unattended run: Claude Code sandbox mount points\n"
+                         + "\n".join(lines) + "\n")
 
     def driver_checks(self):
         return {"model": self.b.model,
@@ -253,7 +288,18 @@ class SdkDriver(base.Driver):
                 "agent_list_source": "the emitted definitions in %s, read by the runner at "
                                      "step 1" % self.b.agents_dir,
                 "role_guard": "%s with %s, as a PreToolUse hook callback"
-                              % (self.b.role_guard, self.b.role_guard_json)}
+                              % (self.b.role_guard, self.b.role_guard_json),
+                # ADR-0022 5.3's failure, a role silently replaced by the
+                # client's default agent, has no SDK analogue: no agent is
+                # looked up by name, each query() carries its role's body.
+                "agent_mode": {role: "primary: run as the query()'s own system_prompt, the "
+                                     "body of %s; no agent is looked up by name, so none can "
+                                     "be replaced by a default" % d["path"]
+                               for role, d in self.definitions.items()},
+                "sandbox_exclude": "the Claude Code sandbox's mount points %s, absent at "
+                                   "step 1, are in .git/info/exclude, added by the runner "
+                                   "after it found the tree clean; a role's status does not "
+                                   "list them" % (", ".join(self.sandbox_excluded) or "none")}
 
     # -- options ------------------------------------------------------------
 

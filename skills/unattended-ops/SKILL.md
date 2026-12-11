@@ -5,7 +5,7 @@ license: MIT
 disable-model-invocation: true
 metadata:
   author: armando.martires
-  version: "1.9.1"
+  version: "1.9.2"
 ---
 
 # unattended-ops

@@ -14,6 +14,8 @@ clients:
 bash_allow:
   - 'git status*'
   - 'git rev-parse*'
+  - 'git branch --show-current'
+  - 'git symbolic-ref --short HEAD'
   - 'git log*'
   - 'git diff*'
 ---

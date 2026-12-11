@@ -67,11 +67,16 @@ def build(root, agents=None, guard=None, guard_json=None):
              "test_calc.py": ("import unittest\nimport calc\n\n\nclass T(unittest.TestCase):\n"
                               "    def test_add(self):\n        self.assertEqual(calc.add(1, 2), 3)\n"),
              "queue.txt": "S001.T001\nS001.T002 after=S001.T001\nS001.T003 after=S001.T002\n",
-             "TODO.md": "".join("- [ ] %s\n" % i for i in IDS),
+             # A live preflight reads the status from both sources (job 5936
+             # halted on task files with none, and on no tracker.conf).
+             "tracker.conf": "# Work tracker (ADR-0037)\ntracker = files\n",
+             "TODO.md": "# Tasks\n\n[ ] = todo, [x] = done\n\n"
+                        + "".join("- [ ] %s\n" % i for i in IDS),
              "binding.md": tr.filled_binding(values)}
     for i in IDS:
-        files[".ai/tasks/%s_demo.md" % i] = "# %s\n\n## Acceptance criteria\n- [ ] %s\n" % (
-            i, CODE[i][1].split("(")[0] + " is implemented")
+        files[".ai/tasks/%s_demo.md" % i] = (
+            "# %s\n\n**Status**: todo\n\n## Acceptance criteria\n- [ ] %s\n" % (
+                i, CODE[i][1].split("(")[0] + " is implemented"))
     for rel, body in files.items():
         with open(os.path.join(repo, rel), "w") as fh:
             fh.write(body)

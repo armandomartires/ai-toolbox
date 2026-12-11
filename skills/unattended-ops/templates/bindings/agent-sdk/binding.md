@@ -166,8 +166,15 @@ While a role runs, Claude Code's sandbox (bwrap) shows placeholder entries for
 its protected paths in the working directory: `.bash_profile` `.bashrc`
 `.claude/` `.gitconfig` `.gitmodules` `.idea` `.mcp.json` `.profile`
 `.ripgreprc` `.vscode` `.zprofile` `.zshrc`. The preflight then reads a dirty
-tree and halts (golden26-r1). The consuming repository's `.gitignore` lists
-them, or the first preflight of a run halts.
+tree and halts (golden26-r1; again job 5936, S018.T004). The runner therefore
+excludes them itself (`SANDBOX_PLACEHOLDERS`). After step 1 has found the tree
+clean, it appends each name not already present, anchored at the root, to the
+clone's `.git/info/exclude`, a local file git does not track. The runner's
+checks handed to preflight (`sandbox_exclude`) name the paths, so the journal
+keeps the OpenCode driver's shape. An untracked path of one of
+these names that is there before the run still halts step 1. The cost: a file
+of one of those names created during the run is hidden from `git status` too.
+A consuming repository may still list them in its `.gitignore`.
 
 ## The dependency
 

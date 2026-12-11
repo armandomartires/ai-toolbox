@@ -188,6 +188,36 @@ class TestGolden(SdkHarness):
         self.assertIn("ClaudeAgentOptions.model", checks["model_passed_as"])
         self.assertIn("maxTurns 250", checks["agent_list"]["implementer"])
         self.assertIn("PreToolUse hook callback", checks["role_guard"])
+        # Job 5936: preflight halted, "the agent-mode check was not supplied".
+        self.assertEqual(set(checks["agent_mode"]), set(checks["agent_list"]))
+        self.assertTrue(all(v.startswith("primary") for v in checks["agent_mode"].values()))
+        self.assertIn(".bashrc", checks["sandbox_exclude"])
+
+    def test_the_sandbox_mount_points_do_not_dirty_the_tree(self):
+        # Job 5936: the Claude Code sandbox created its protected paths in the
+        # role's cwd and preflight saw 12 untracked files.
+        self.make_sdk_repo()
+        self.assertEqual(self.run_runner(oc.happy()), 0, self.proc.stderr)
+        os.makedirs(os.path.join(self.repo, ".claude"))
+        for rel in (".bashrc", ".mcp.json", ".claude/x", ".gitconfig"):
+            open(os.path.join(self.repo, rel), "w").close()
+        porcelain = subprocess.run([oc.REAL_GIT, "status", "--porcelain"], cwd=self.repo,
+                                   capture_output=True, text=True).stdout
+        self.assertEqual(porcelain, "")
+        checks = oc.Harness.prompt_inputs(self, [self.queries("preflight")[0]["prompt"]])["driver_checks"]
+        self.assertIn(".bashrc", checks["sandbox_exclude"])
+        # Another file stays visible.
+        open(os.path.join(self.repo, "stray.txt"), "w").close()
+        porcelain = subprocess.run([oc.REAL_GIT, "status", "--porcelain"], cwd=self.repo,
+                                   capture_output=True, text=True).stdout
+        self.assertEqual(porcelain, "?? stray.txt\n")
+
+    def test_a_placeholder_name_already_untracked_still_halts_step_one(self):
+        self.make_sdk_repo()
+        open(os.path.join(self.repo, ".bashrc"), "w").close()
+        self.assertEqual(self.run_runner(oc.happy()), 1, self.proc.stderr)
+        self.assertIn("working tree is dirty", self.events("halt")[0]["reason"])
+        self.assertIn(".bashrc", self.events("halt")[0]["reason"])
 
     def test_a_role_stopped_at_its_turn_limit_is_a_mechanical_failure(self):
         self.make_sdk_repo()
@@ -477,6 +507,15 @@ class TestRealGuard(GuardCase):
         self.assertEqual(call["decision"], "deny", call)
         self.assertFalse(call["ran"])
         self.assertFalse(self.forced_ref())
+
+    def test_preflight_may_read_the_branch_through_the_real_guard(self):
+        # Job 5936: both were refused, so preflight could not report a branch.
+        for cmd in ("git branch --show-current", "git symbolic-ref --short HEAD"):
+            self.FORCE_PUSH = cmd
+            d = self.driver_for("preflight")
+            d.invoke("preflight", self.runner.base.prompt("preflight", "Read the branch.", {}, "{}"))
+            call = self.queries("preflight")[-1]["calls"][0]
+            self.assertNotEqual(call["decision"], "deny", (cmd, call))
 
 
 class TestBindingChecker(unittest.TestCase):
