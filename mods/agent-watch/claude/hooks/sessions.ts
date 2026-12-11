@@ -25,6 +25,10 @@ export type AgentRow = {
   endedAt?: number
   calls: number
   tokens: number
+  /** The model it ran on, and what its turns spent at list prices (S019.T023). */
+  model?: string
+  usd?: number
+  unpricedTurns?: number
   activity?: Activity
   tasks?: Task[]
 }
@@ -61,6 +65,8 @@ export type OrchTask = {
   requested: { model: string; effort: string }
   observed?: { model: string; effort: string }
   agentId?: string
+  /** The agents of a retried task's earlier attempts, oldest first (task-orchestrator writes it on a retry). */
+  priorAgentIds?: string[]
   createdAt: number
   startedAt?: number
   endedAt?: number

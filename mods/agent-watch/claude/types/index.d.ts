@@ -32,6 +32,14 @@ export type AgentRow = {
   calls: number
   /** Tokens of its turns so far, the four usage counts summed. */
   tokens: number
+  /** Its turns' usage summed, split the way it is priced (S019.T023). */
+  usage?: UsageSplit
+  /** US dollars at list prices over its turns the price table knows (hooks/price.ts); absent until one is priced. */
+  usd?: number
+  /** Its turns on a model the price table does not know. */
+  unpricedTurns?: number
+  /** Its turns' tokens and priced dollars by model (`modelKey`), so a loop that changed model is split (`/agent-watch cost`). */
+  byModel?: ByModel
   /** The tool call in flight in its loop, if any. */
   activity?: Activity
   /** Its own task list, from the task tools called in its loop. */
@@ -39,6 +47,15 @@ export type AgentRow = {
   /** Set once its failure or stop was toasted; on the row, so it survives a hot reload. */
   isAlerted?: true
 }
+
+/** Turn usage split the way it is priced (hooks/price.ts `UsageSplit`). */
+export type UsageSplit = { input: number; output: number; cacheRead: number; cacheWrite: number; cacheWrite1h: number }
+
+/** The main loop's own turns: what they spent, as a row keeps a subagent's (S019.T023). */
+export type MainSpent = { model?: string; usage?: UsageSplit; usd?: number; unpricedTurns?: number; byModel?: ByModel }
+
+/** Tokens and priced dollars by model id (`opus-5-5`); `usd` absent for a model the price table does not know. */
+export type ByModel = Record<string, { tokens: number; usd?: number; /** A turn of it was priced low (a long-prompt tier it may have passed): `usd` is at least what it cost. */ isLowerBound?: true }>
 
 /** A tool call in flight: the tool, its main argument cut short, and when it started. */
 export type Activity = { tool: string; detail: string; since: number }
@@ -127,6 +144,8 @@ export type OrchTask = {
   requested: OrchSettings
   observed?: OrchSettings & { at: number }
   agentId?: string
+  /** The agents of a retried task's earlier attempts, oldest first (task-orchestrator writes it on a retry). */
+  priorAgentIds?: string[]
   createdAt: number
   startedAt?: number
   endedAt?: number
@@ -136,6 +155,8 @@ declare module 'claude-code' {
   interface PluginState {
     'agent-watch': {
       agents: AgentRow[]
+      /** The main loop's own turns' spend, the centre's share of the session's cost. */
+      main: MainSpent
       /** The clock the elapsed times are drawn against. */
       now: number
       /** The rows the person dragged this mod's panels' bodies to, by pane, handle and surface (sigma.tsx `heldOf`); a panel not listed sizes itself (ADR-0053). */
@@ -154,6 +175,8 @@ declare module 'claude-code' {
       selected: string | null
       /** The Sessions hierarchy list is folded to this session's row and its toggle (the chart, KPI row and selected panel stay). */
       listCollapsed: boolean
+      /** The AGENT TYPES section is folded to its toggle; folded by default (S019.T023). */
+      typesCollapsed: boolean
     }
     'task-orchestrator': {
       enabled: boolean

@@ -16,6 +16,7 @@ import {
   callStarted,
   endedBadly,
   isActive,
+  mainCounted,
   markAlerted,
   mergeListed,
   monitorEventsOf,
@@ -23,6 +24,7 @@ import {
   recordRun,
   runningText,
   spawnedRow,
+  spendOf,
   summarizeCall,
   taskChange,
   tokensOf,
@@ -37,6 +39,8 @@ import { PANE, TITLE } from './names'
 import { COMPASS_PANE, contributeSessions, renderOutput, renderPane, sizeSessions } from './view'
 import type { AgentRow } from '../types'
 import type { InFlight } from './model'
+import { addSpend } from './price'
+import { agentsLine, costLine } from './stats'
 
 // The engine lists a module's $.state reads and writes from the atoms declared
 // in that same file, so each module declares the atoms it uses.
@@ -47,6 +51,7 @@ const tasks = atom({ plugin: 'agent-watch', key: 'tasks' } as const, [])
 const runs = atom({ plugin: 'agent-watch', key: 'runs' } as const, [])
 const tones = atom({ plugin: 'agent-watch', key: 'tones' } as const, {})
 const background = atom({ plugin: 'agent-watch', key: 'background' } as const, [])
+const main = atom({ plugin: 'agent-watch', key: 'main' } as const, {})
 // task-orchestrator's ledger, read and never written (types/index.d.ts, the mirror).
 const ledger = atom({ plugin: 'task-orchestrator', key: 'ledger' } as const, [])
 
@@ -67,10 +72,11 @@ const reconcile = async ($: EngineInterface, inFlight: readonly InFlight[] | und
 /** The status-line text last set, so the entry is written only when it changes. */
 let lastStatus: string | undefined
 
-/** `N agents running` under the prompt; cleared at zero. */
+/** `N agents running` under the prompt, with the session's estimated cost; cleared at zero. */
 const syncStatus = async ($: EngineInterface) => {
-  const rows = await read($, agents)
-  const text = runningText(rows.filter(row => isActive(row.status)).length)
+  const [rows, own] = await Promise.all([read($, agents), read($, main)])
+  const spend = rows.reduce((sum, row) => addSpend(sum, spendOf(row)), spendOf(own))
+  const text = runningText(rows.filter(row => isActive(row.status)).length, spend)
   if (text !== lastStatus) {
     lastStatus = text
     $.ui.status(text)
@@ -122,7 +128,7 @@ export const register: Register = on => {
     // it the pane waits undrawn. `/agents` is a name Claude Code ships, so the
     // command is `/agent-watch`.
     void $.ui.open({ id: PANE, title: TITLE })
-    await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: `[${THEME_USAGE}]` })
+    await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: `[cost | ${THEME_USAGE}]` })
     await refresh($).catch(() => undefined)
 
     let tick = 0
@@ -158,6 +164,11 @@ export const register: Register = on => {
     const theme = themeArg(e.args)
     if (theme !== undefined) {
       return { text: 'error' in theme ? `${theme.error}. Usage: /agent-watch ${THEME_USAGE}` : await setTheme($, theme.choice) }
+    }
+    // `cost`: the two lines a task brief keeps at close, ready to paste (S019.T023).
+    if (e.args.trim().toLowerCase() === 'cost') {
+      const [rows, own, tasksOfOrch, at] = await Promise.all([read($, agents), read($, main), read($, ledger), $.clock.now()])
+      return { text: `${costLine(rows, own)}\n${agentsLine(rows, tasksOfOrch, at)}` }
     }
     const { isPlaced } = await $.ui.open({ id: PANE, title: TITLE })
     const rows = await read($, agents)
@@ -207,10 +218,15 @@ export const register: Register = on => {
       const at = await $.clock.now()
       // A subagent's end is its turn's: the list lags, or drops it unsaid,
       // and names no Workflow agent at all.
-      await changeAgents($, rows => turnEnded(turnCounted(rows, id, tokens, model), id, e.reason, at)).catch(() => undefined)
+      await changeAgents($, rows => turnEnded(turnCounted(rows, id, tokens, model, e.usage), id, e.reason, at)).catch(() => undefined)
       // Its background commands that die with its final answer end with it.
       await update($, background, list => backgroundOwnerEnded(list, id, at)).then(() => keep($)).catch(() => undefined)
       await refresh($).catch(() => undefined)
+    } else if (e.usage) {
+      // The main loop's own turn: its spend is the centre's share of the session's cost (S019.T023).
+      const usage = e.usage
+      await update($, main, held => mainCounted(held, usage)).then(() => keep($)).catch(() => undefined)
+      await syncStatus($).catch(() => undefined)
     }
 
     return done

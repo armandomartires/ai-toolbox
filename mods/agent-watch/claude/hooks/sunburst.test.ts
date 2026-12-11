@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { agentKey, runKey, sessionTree } from './sessions'
+import { ORCH, agentKey, runKey, sessionTree } from './sessions'
 import type { AgentRow, OrchTask } from './sessions'
 import { TOKENS } from './sigma'
 import { arcs, chartAgents, sessionSteps, chartFailed, chartRunning, dayFill, inkOn, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
@@ -764,4 +764,40 @@ test("an ended task counts every step done, whatever its worker's list was left 
   expect(by(chart, 'task-T1').progress).toEqual({ done: 4, total: 4 })
   expect(by(chart, 'task-T2').progress).toEqual({ done: 1, total: 4 })
   expect(by(chart, 'orch').progress).toEqual({ done: 5, total: 8 })
+})
+
+// S019.T023: cost rolls up the tree beside tokens, from each row's own priced turns; the centre adds the main loop's.
+test("cost and model roll up: members, a run, the ORCH run, a delegating agent's own, and the main loop's at the centre", () => {
+  const rows = [
+    row('a1', 'running', { model: 'claude-opus-5-5', usd: 1 }),
+    row('a2', 'completed', { model: 'm1', unpricedTurns: 2 }),
+    row('b1', 'running', { runId: 'r1', model: 'claude-sonnet-5-5', usd: 2 }),
+    row('w2', 'running', { model: 'claude-haiku-5-5', usd: 0.5 }),
+    row('d1', 'running', { model: 'claude-opus-5-5', usd: 3 }),
+    row('d2', 'completed', { parentId: 'd1', model: 'claude-haiku-5-5', usd: 0.25 }),
+  ]
+  const ledger = [task('T2', 'running', { agentId: 'w2' }), task('T3', 'queued')]
+  const tones = { [ORCH]: 1, [runKey('r1')]: 2, [agentKey('d1')]: 3 }
+  const tree = sessionTree({ rows, runs: [{ id: 'r1', name: 'rev', startedAt: 5 }], tones, tasks: [], ledger })
+  const list = arcs(tree, { main: { model: 'claude-opus-5-5', usd: 10 } })
+  expect(by(list, 'a1')).toMatchObject({ model: 'claude-opus-5-5', spend: { usd: 1, priced: 1, unpriced: 0 } })
+  // An unpriced row is counted as one, never as $0.
+  expect(by(list, 'a2')).toMatchObject({ model: 'm1', spend: { usd: 0, priced: 0, unpriced: 1 } })
+  expect(by(list, runKey('r1')).spend).toEqual({ usd: 2, priced: 1, unpriced: 0 })
+  // A ledger task joined to its agent's row carries that row's model and cost; a queued one has neither.
+  expect(by(list, 'task-T2')).toMatchObject({ model: 'claude-haiku-5-5', spend: { usd: 0.5, priced: 1, unpriced: 0 } })
+  expect(by(list, 'task-T3')).toMatchObject({ spend: { usd: 0, priced: 0, unpriced: 0 } })
+  expect(by(list, 'task-T3').model).toBeUndefined()
+  near(by(list, ORCH).spend.usd, 0.5)
+  // A delegating agent's session is its own turns plus its children's.
+  expect(by(list, agentKey('d1'))).toMatchObject({ model: 'claude-opus-5-5' })
+  near(by(list, agentKey('d1')).spend.usd, 3.25)
+  // The centre: every row's priced cost plus the main loop's, and the unpriced row counted.
+  const main = by(list, 'main')
+  expect(main.model).toBe('claude-opus-5-5')
+  near(main.spend.usd, 10 + 1 + 2 + 0.5 + 3 + 0.25)
+  expect(main.spend.unpriced).toBe(1)
+  expect(rollupOf(list, 'main')).toMatchObject({ model: 'claude-opus-5-5', spend: { unpriced: 1 } })
+  // With no tree at all, the centre still carries the main loop's spend.
+  expect(arcs([], { main: { model: 'claude-opus-5-5', usd: 2 } })[0]).toMatchObject({ model: 'claude-opus-5-5', spend: { usd: 2, priced: 1, unpriced: 0 } })
 })

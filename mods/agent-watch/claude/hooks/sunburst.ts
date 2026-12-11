@@ -4,6 +4,8 @@
 // `sunburstSvg` draws it for the surfaces that carry `Svg`; `sunburstCells`
 // rasterises it into braille cells for the terminal's `Raster`.
 import { isActive, sessionTree, tokensText } from './sessions'
+import { NO_SPEND, addSpend, spendOf } from './price'
+import type { Spend } from './price'
 import type { Member, SessionInput, SessionNode } from './sessions'
 import { TOKENS, hms } from './sigma'
 import type { ThemeId, Token } from './sigma'
@@ -32,6 +34,10 @@ export type Arc = {
   /** Steps done of steps in all, rolled up from its children. */
   progress: { done: number; total: number }
   tokens: number
+  /** What it and everything under it spent at list prices (S019.T023). */
+  spend: Spend
+  /** The model its own loop ran on: an agent's, the main loop's for the centre; none for a run, the ORCH session or a ledger task with no agent. */
+  model?: string
   /** Milliseconds: its own span, or the longest of its children when it has no start. */
   duration: number
   /** The arc a row press selected: outlined in `white`. */
@@ -45,7 +51,7 @@ export type Arc = {
 }
 
 /** What `arcs` and the drawings take beyond the tree: the selected arc's key, and the clock a running span ends at. */
-export type Opts = { selected?: string; now?: number }
+export type Opts = { selected?: string; now?: number; main?: { model?: string; usd?: number; unpricedTurns?: number } }
 
 /** Members drawn in all; past it each session's rest is one "+N" arc. */
 const MEMBER_CAP = 160
@@ -81,7 +87,7 @@ export const stateTone = (status: string, badge?: { status: string }): Token => 
 export const stateGlyph = (status: string, badge?: { status: string }): string => GLYPH[stateKind(status, badge)]
 
 type Struct = { node: SessionNode; members: Member[]; hidden: Member[]; kids: Struct[]; moreRunning: number; moreFailed: number; moreBackground: number; moreBackgroundRunning: number }
-type Roll = { done: number; total: number; tokens: number; duration: number }
+type Roll = { done: number; total: number; tokens: number; spend: Spend; duration: number }
 
 /** A stable order: ledger tasks by id, then agents by start; a status change moves none. */
 const stable = (members: Member[]) =>
@@ -156,6 +162,7 @@ const memberRoll = (m: Member, now: number | undefined): Roll => {
     done: isDone ? total : own ? tasks.filter(t => t.status === 'completed').length : reported !== undefined ? reported.done : ended ? 1 : 0,
     total,
     tokens: m.row?.tokens ?? 0,
+    spend: spendOf(m.row),
     duration: span(m.startedAt ?? m.row?.startedAt, m.endedAt ?? m.row?.endedAt, now),
   }
 }
@@ -164,6 +171,7 @@ const sum = (rolls: Roll[]): Roll => ({
   done: rolls.reduce((a, r) => a + r.done, 0),
   total: rolls.reduce((a, r) => a + r.total, 0),
   tokens: rolls.reduce((a, r) => a + r.tokens, 0),
+  spend: rolls.reduce((a, r) => addSpend(a, r.spend), NO_SPEND),
   duration: Math.max(0, ...rolls.map(r => r.duration)),
 })
 
@@ -176,7 +184,7 @@ const sum = (rolls: Roll[]): Roll => ({
  */
 export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
   const root = nest(tree)
-  if (root === undefined) return [{ key: 'main', depth: 0, start: 0, end: 1, tone: stateTone('idle'), status: 'idle', label: 'THIS SESSION', name: 'THIS SESSION', glyph: stateGlyph('idle'), code: '', kind: 'session', progress: { done: 0, total: 0 }, tokens: 0, duration: 0, selected: opts.selected === 'main' }]
+  if (root === undefined) return [{ key: 'main', depth: 0, start: 0, end: 1, tone: stateTone('idle'), status: 'idle', label: 'THIS SESSION', name: 'THIS SESSION', glyph: stateGlyph('idle'), code: '', kind: 'session', progress: { done: 0, total: 0 }, tokens: 0, spend: spendOf(opts.main), model: opts.main?.model, duration: 0, selected: opts.selected === 'main' }]
   const all = flatten(root)
   const codes = codesOf(all)
   const total = all.reduce((n, s) => n + s.members.length, 0)
@@ -200,13 +208,15 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
     if (known !== undefined) return known
     const parts = [...s.members, ...s.hidden].map(m => memberRoll(m, opts.now)).concat(s.kids.map(roll))
     // This session's own task list counts beside what sits below it, so the centre holds the band's steps too.
-    if (parts.length > 0 && s.node.kind === 'main' && s.node.progress?.unit === 'STEPS') parts.push({ done: s.node.progress.done, total: s.node.progress.total, tokens: 0, duration: 0 })
+    if (parts.length > 0 && s.node.kind === 'main' && s.node.progress?.unit === 'STEPS') parts.push({ done: s.node.progress.done, total: s.node.progress.total, tokens: 0, spend: NO_SPEND, duration: 0 })
+    // What a session's own loop spent: a delegating agent's row, the main loop's turns for the centre.
+    const ownSpend = s.node.kind === 'agent' ? spendOf(s.node.row) : s.node.kind === 'main' ? spendOf(opts.main) : NO_SPEND
     let out: Roll
     if (parts.length > 0) {
       const added = sum(parts)
-      out = { ...added, tokens: added.tokens + (s.node.kind === 'agent' ? s.node.row?.tokens ?? 0 : 0) }
+      out = { ...added, tokens: added.tokens + (s.node.kind === 'agent' ? s.node.row?.tokens ?? 0 : 0), spend: addSpend(added.spend, ownSpend) }
     } else if (s.node.kind === 'main') {
-      out = { done: s.node.progress.done, total: s.node.progress.total, tokens: 0, duration: 0 }
+      out = { done: s.node.progress.done, total: s.node.progress.total, tokens: 0, spend: ownSpend, duration: 0 }
     } else {
       const own = memberRoll({ key: s.node.key, label: s.node.name, status: s.node.status, isActive: s.node.isActive, startedAt: s.node.startedAt, endedAt: s.node.endedAt, row: s.node.row }, opts.now)
       out = own
@@ -237,6 +247,8 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
       ...(s.node.kind === 'agent' ? { agent: true } : {}),
       progress: { done: r.done, total: r.total },
       tokens: r.tokens,
+      spend: r.spend,
+      model: s.node.kind === 'agent' ? s.node.row?.model : s.node.kind === 'main' ? opts.main?.model : undefined,
       duration: r.duration,
       selected: opts.selected === key,
     })
@@ -263,6 +275,8 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
         ...(member.background !== undefined ? { background: true as const } : {}),
         progress: { done: m.done, total: m.total },
         tokens: m.tokens,
+        spend: m.spend,
+        model: member.row?.model,
         duration: m.duration,
         selected: opts.selected === member.key,
       })
@@ -272,7 +286,7 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
       const h = sum(s.hidden.map(m => memberRoll(m, opts.now)))
       const status = s.moreFailed > 0 ? 'failed' : s.moreRunning > 0 ? 'running' : 'completed'
       const moreKey = `${key}+more`
-      out.push({ key: moreKey, depth: s.node.depth + 1, start: from + at * share, end: from + (at + 1) * share, tone: stateTone(status), status, label: `+${s.hidden.length} more`, name: `+${s.hidden.length} MORE`, code: `+${s.hidden.length}`, glyph: stateGlyph(status), kind: 'member', parent: key, progress: { done: h.done, total: h.total }, tokens: h.tokens, duration: h.duration, selected: opts.selected === moreKey, hidden: { count: s.hidden.length, running: s.moreRunning, failed: s.moreFailed, background: s.moreBackground, backgroundRunning: s.moreBackgroundRunning } })
+      out.push({ key: moreKey, depth: s.node.depth + 1, start: from + at * share, end: from + (at + 1) * share, tone: stateTone(status), status, label: `+${s.hidden.length} more`, name: `+${s.hidden.length} MORE`, code: `+${s.hidden.length}`, glyph: stateGlyph(status), kind: 'member', parent: key, progress: { done: h.done, total: h.total }, tokens: h.tokens, spend: h.spend, duration: h.duration, selected: opts.selected === moreKey, hidden: { count: s.hidden.length, running: s.moreRunning, failed: s.moreFailed, background: s.moreBackground, backgroundRunning: s.moreBackgroundRunning } })
       at++
     }
     for (const kid of s.kids) {
@@ -302,7 +316,7 @@ export const rollupOf = (list: readonly Arc[], key: string) => {
   const path: string[] = []
   for (let at: Arc | undefined = arc; at !== undefined; at = at.parent === undefined ? undefined : list.find(a => a.key === at!.parent)) path.unshift(at.name)
   const children = list.reduce((n, a) => n + (a.parent !== key ? 0 : a.hidden ? a.hidden.count : 1), 0)
-  return { done: arc.progress.done, total: arc.progress.total, tokens: arc.tokens, duration: arc.duration, children, status: arc.status, label: arc.label, name: arc.name, code: arc.code, glyph: arc.glyph, tone: arc.tone, path: path.join(' / ') }
+  return { done: arc.progress.done, total: arc.progress.total, tokens: arc.tokens, spend: arc.spend, model: arc.model, duration: arc.duration, children, status: arc.status, label: arc.label, name: arc.name, code: arc.code, glyph: arc.glyph, tone: arc.tone, path: path.join(' / ') }
 }
 
 const TAU = Math.PI * 2

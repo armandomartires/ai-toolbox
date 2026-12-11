@@ -14,6 +14,7 @@ const tasks = atom({ plugin: 'agent-watch', key: 'tasks' } as const, [])
 const runs = atom({ plugin: 'agent-watch', key: 'runs' } as const, [])
 const tones = atom({ plugin: 'agent-watch', key: 'tones' } as const, {})
 const background = atom({ plugin: 'agent-watch', key: 'background' } as const, [])
+const main = atom({ plugin: 'agent-watch', key: 'main' } as const, {})
 // The rows the person dragged this mod's panels to (ADR-0053), read with `heldOf`, written by `resizeAnswer`.
 const panelRows = atom({ plugin: 'agent-watch', key: 'panelRows' } as const, {})
 // task-orchestrator's run, read and never written (types/index.d.ts, the mirror).
@@ -42,7 +43,7 @@ const noteBelow = ($: EngineInterface, said: string) => {
 
 /** The state the Sessions panel is drawn from: the atoms this mod writes and the orchestrator's run it reads. */
 const readState = async ($: EngineInterface) => {
-  const [rows, at, list, all, held, orchTasks, orchPolicy, orchOn, bg] = await Promise.all([
+  const [rows, at, list, all, held, orchTasks, orchPolicy, orchOn, bg, own] = await Promise.all([
     read($, agents),
     read($, now),
     read($, tasks),
@@ -52,9 +53,10 @@ const readState = async ($: EngineInterface) => {
     read($, policy),
     read($, enabled),
     read($, background),
+    read($, main),
   ])
 
-  return { agents: rows, now: at, tasks: list, runs: all, tones: held, ledger: orchTasks, policy: orchPolicy, isOrchOn: orchOn, background: bg }
+  return { agents: rows, now: at, tasks: list, runs: all, tones: held, ledger: orchTasks, policy: orchPolicy, isOrchOn: orchOn, background: bg, main: own }
 }
 
 /**

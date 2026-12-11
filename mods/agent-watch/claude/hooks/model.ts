@@ -1,7 +1,10 @@
 // Pure logic: no `$`, so a test calls it directly.
 import type { AgentInfo } from 'claude-code'
 
-import type { Activity, AgentRow, BackgroundStatus, BackgroundTask, OrchTask, Task, TaskStatus, WorkflowRun } from '../types'
+import type { Activity, AgentRow, BackgroundStatus, BackgroundTask, MainSpent, OrchTask, Task, TaskStatus, WorkflowRun } from '../types'
+import { NO_USAGE, addSplit, costOf, isOverPromptTier, modelKey, spendText, splitOf, splitTokens } from './price'
+export { spendOf } from './price'
+import type { Spend, TurnUsageLike } from './price'
 import { elapsed, fit, hms } from './sigma'
 import { ORCH, SESSION_TONES, agentKey, isActive, isOrchWorker, memberCaption, runKey, workersOf } from './sessions'
 import type { Member, SessionNode } from './sessions'
@@ -47,6 +50,10 @@ export const spawnedRow = (
     model: spawn.model ?? known?.model,
     calls: known?.calls ?? 0,
     tokens: known?.tokens ?? 0,
+    usage: known?.usage,
+    usd: known?.usd,
+    unpricedTurns: known?.unpricedTurns,
+    byModel: known?.byModel,
     tasks: known?.tasks,
   }
 
@@ -86,6 +93,10 @@ export const mergeListed = (rows: AgentRow[], listed: readonly AgentInfo[], at: 
       model: row?.model,
       calls: row?.calls ?? 0,
       tokens: row?.tokens ?? 0,
+      usage: row?.usage,
+      usd: row?.usd,
+      unpricedTurns: row?.unpricedTurns,
+      byModel: row?.byModel,
       activity: isActive(info.status) ? row?.activity : undefined,
       tasks: row?.tasks,
       isAlerted: row?.isAlerted,
@@ -222,8 +233,40 @@ export const tokensOf = (usage?: Usage) =>
     ? 0
     : (usage.input_tokens ?? 0) + (usage.output_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0)
 
-export const turnCounted = (rows: AgentRow[], agentId: string, tokens: number, model?: string) =>
-  onRow(rows, agentId, row => ({ ...row, tokens: row.tokens + tokens, model: model ?? row.model }))
+/**
+ * What a turn adds to what a loop has spent (S019.T023): its usage split to
+ * the sum, and its cost at `model`'s list price to `usd`, or one more
+ * unpriced turn when the table does not know the model. Priced per turn, as
+ * a loop's model can change between turns. Nothing for a turn with no usage.
+ */
+export const spentAdded = <T extends MainSpent>(held: T, model: string | undefined, usage?: TurnUsageLike): T => {
+  if (usage === undefined) return held
+  const split = splitOf(usage)
+  const cost = costOf(model, split)
+  // A turn that may have passed a long-prompt tier is priced low and counted unpriced too, so its total reads `$x+`.
+  const isLowerBound = cost !== undefined && isOverPromptTier(model, split)
+  // The same turn under its model, so a loop that changed model is split by model (`/agent-watch cost`).
+  const key = modelKey(model)
+  const was = held.byModel?.[key]
+  const tokens = (was?.tokens ?? 0) + splitTokens(split)
+  const usd = cost === undefined ? was?.usd : (was?.usd ?? 0) + cost
+  const isLow = isLowerBound || was?.isLowerBound === true
+  return {
+    ...held,
+    usage: addSplit(held.usage ?? NO_USAGE, split),
+    ...(cost === undefined || isLowerBound ? { unpricedTurns: (held.unpricedTurns ?? 0) + 1 } : {}),
+    ...(cost === undefined ? {} : { usd: (held.usd ?? 0) + cost }),
+    byModel: { ...held.byModel, [key]: { tokens, ...(usd === undefined ? {} : { usd }), ...(isLow ? { isLowerBound: true as const } : {}) } },
+  }
+}
+
+/** A subagent's turn counted: its tokens, its model, and with `usage` what it spent. */
+export const turnCounted = (rows: AgentRow[], agentId: string, tokens: number, model?: string, usage?: TurnUsageLike) =>
+  onRow(rows, agentId, row => spentAdded({ ...row, tokens: row.tokens + tokens, model: model ?? row.model }, model ?? row.model, usage))
+
+/** A main-loop turn counted into the session's own spend. */
+export const mainCounted = (main: MainSpent, usage?: TurnUsageLike & { model?: string }): MainSpent =>
+  usage === undefined ? main : spentAdded({ ...main, model: usage.model ?? main.model }, usage.model ?? main.model, usage)
 
 /** Rows that just ended badly: failed or killed now, active before (or new), and not yet alerted. */
 export const endedBadly = (before: AgentRow[], after: AgentRow[]) => {
@@ -244,8 +287,9 @@ export const markAlerted = (rows: AgentRow[], ids: Iterable<string>) => {
 export const alertText = (row: AgentRow) =>
   `${row.type.toUpperCase()} · ${row.description} · ${row.status === 'failed' ? 'FAILED' : 'STOPPED'} ${hms((row.endedAt ?? row.startedAt) - row.startedAt)}`
 
-/** The status-line entry; none at zero, which clears it. */
-export const runningText = (n: number) => (n === 0 ? undefined : `${n} AGENT${n === 1 ? '' : 'S'} RUNNING`)
+/** The status line: `N AGENTS RUNNING`, and with a spend the session's estimated cost; cleared at zero. */
+export const runningText = (n: number, spend?: Spend) =>
+  n === 0 ? undefined : `${n} AGENT${n === 1 ? '' : 'S'} RUNNING${spend === undefined || spend.priced === 0 ? '' : ` · ${spendText(spend)} EST.`}`
 
 /** What `/agent-watch` answers, and the counts its panel draws. */
 export type WatchOutput = { isPlaced: boolean; running: number; completed: number; failed: number }

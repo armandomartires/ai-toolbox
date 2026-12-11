@@ -16,7 +16,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { AgentRow, BackgroundTask, Task, WorkflowRun } from '../types'
+import type { AgentRow, BackgroundTask, MainSpent, Task, WorkflowRun } from '../types'
 
 // The engine lists a module's $.state reads and writes from the atoms declared
 // in that same file, so each module declares the atoms it uses.
@@ -25,6 +25,7 @@ const tasks = atom({ plugin: 'agent-watch', key: 'tasks' } as const, [])
 const runs = atom({ plugin: 'agent-watch', key: 'runs' } as const, [])
 const tones = atom({ plugin: 'agent-watch', key: 'tones' } as const, {})
 const background = atom({ plugin: 'agent-watch', key: 'background' } as const, [])
+const main = atom({ plugin: 'agent-watch', key: 'main' } as const, {})
 
 /** The store key 0.11.2 to 0.12.0 kept every session's rows under, one for all; read once more for this session's own rows, then removed. */
 export const STORE_ROWS = 'agent-watch:rows'
@@ -45,6 +46,8 @@ export type KeptRows = {
   runs: WorkflowRun[]
   tones: Record<string, number>
   background: BackgroundTask[]
+  /** The main loop's spend; absent on rows 0.13.6 or earlier wrote. */
+  main?: MainSpent
 }
 
 /** This session's id, read once at `session.start`; unset, nothing is kept. */
@@ -58,16 +61,16 @@ const isKept = (value: unknown): value is KeptRows =>
   Array.isArray((value as KeptRows).background) && typeof (value as KeptRows).tones === 'object' && (value as KeptRows).tones !== null
 
 async function rowsOf($: EngineInterface) {
-  const [a, t, r, o, b] = await Promise.all([read($, agents), read($, tasks), read($, runs), read($, tones), read($, background)])
-  return { agents: a, tasks: t, runs: r, tones: o, background: b }
+  const [a, t, r, o, b, m] = await Promise.all([read($, agents), read($, tasks), read($, runs), read($, tones), read($, background), read($, main)])
+  return { agents: a, tasks: t, runs: r, tones: o, background: b, main: m }
 }
 
 type Rows = Awaited<ReturnType<typeof rowsOf>>
-const isEmpty = (rows: Rows) => rows.agents.length === 0 && rows.tasks.length === 0 && rows.runs.length === 0 && rows.background.length === 0 && Object.keys(rows.tones).length === 0
+const isEmpty = (rows: Rows) => rows.agents.length === 0 && rows.tasks.length === 0 && rows.runs.length === 0 && rows.background.length === 0 && Object.keys(rows.tones).length === 0 && rows.main.usage === undefined
 
 /** The rows as compared between writes: their time left out. */
 const textOf = (kept: KeptRows) =>
-  JSON.stringify({ sessionId: kept.sessionId, agents: kept.agents, tasks: kept.tasks, runs: kept.runs, tones: kept.tones, background: kept.background })
+  JSON.stringify({ sessionId: kept.sessionId, agents: kept.agents, tasks: kept.tasks, runs: kept.runs, tones: kept.tones, background: kept.background, main: kept.main })
 
 /** When kept rows were last written: `savedAt`, else (rows 0.12.0 or earlier wrote) the latest start or end among them. */
 const lastWrittenOf = (kept: KeptRows): number =>
@@ -131,6 +134,7 @@ async function restoreFrom($: EngineInterface, own: string): Promise<boolean> {
   await update($, runs, () => held.runs)
   await update($, tones, () => held.tones)
   await update($, background, () => held.background)
+  await update($, main, () => held.main ?? {})
   lastKept = textOf(held)
   // Rows found under the shared key move to this session's own.
   if (held !== mine) {

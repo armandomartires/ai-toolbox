@@ -5,10 +5,11 @@
 A Claude Code mod that keeps an **Agents** pane beside the chat: this session and its sub-sessions as a status dashboard, with the subagents each owns, animated while they work. A meter above the prompt shows how far Claude's task list has come. It draws in SIGMAorbital (`ADR-0043`): monochrome, uppercase labels, its Night ops or Daylight colours following your theme setting, or pinned by hand with `/agent-watch theme dark|light|auto`. Colour says **state**, never which session owns a row (`ADR-0046` clause 1, which `ADR-0047` clause 2 extends to this mod).
 
 - **A SESSIONS panel** (`ADR-0047`), the whole of the Agents pane, in a bracketed frame headed `N RUNNING`:
-  - A **KPI row**: PROGRESS with its steps, AGENTS and how many run, TOKENS, and FAILED (agents and background tasks), red only above 0.
+  - A **KPI row**: PROGRESS with its steps, AGENTS and how many run, TOKENS, COST (since 0.14.0: the session's estimated cost, captioned `EST.`; see *Cost* below), and FAILED (agents and background tasks), red only above 0.
   - A **status sunburst**: an `Svg` on the desktop, braille cells in a terminal. This session is the centre with its state, `done/total` steps and duration (since 0.13.5 its own task list's steps plus every step below it, background commands included; since 0.13.6 the band counts the same figure), its sub-sessions the first ring, their agents the next. Each parent splits its span **equally** among its children, so nothing moves while work runs and tokens never size an arc. A legend sits under it.
-  - A **SELECTED panel** (a one-line strip when the pane is short): the element's name, path, state, progress, duration, tokens and children, with OPEN TRANSCRIPT for an agent.
-  - A **hierarchy table** (`SESSION STATE STEPS TIME TOK`): every session and member, indented. Pressing a row selects it, its arc outlined in white; pressing it again clears it.
+  - A **SELECTED panel** (a one-line strip when the pane is short): the element's name, path, state, model and estimated cost (0.14.0), progress, duration, tokens and children, with OPEN TRANSCRIPT for an agent.
+  - A **hierarchy table** (`SESSION STATE STEPS TIME TOK`, and since 0.14.0 `MODEL COST` when the pane is wide enough: COST from 81 columns, MODEL from 90, so a member's name keeps 24 cells): every session and member, indented. Pressing a row selects it, its arc outlined in white; pressing it again clears it.
+  - **AGENT TYPES** (0.14.0), under the table, folded to `▸ AGENT TYPES · n` (terminal hotkey `t`): one line per agent type, task-orchestrator's role for its workers (joined to the ledger by agent id) and a plain subagent's own type (`Explore`, `general-purpose`), with its runs, outcomes (ok, partial, failed, stopped, running), tokens, estimated cost, observed models (and the requested one where it differs) and summed duration, ordered by cost.
   - A fold under THIS SESSION's row: `▾ HIDE` folds the table to `▸ SHOW n SESSIONS · m AGENTS` (terminal hotkey `s`).
 - **Sessions**: **THIS SESSION** first, then each sub-session under the one that started it, active ones before ended ones, newest first:
   - **ORCH BALANCED** (the policy in force; `· OFF` once `/orchestrate off`): the [task-orchestrator](../task-orchestrator/README.md) run, while its ledger holds a task. Its rows are the ledger's tasks in order, `T1 · builder · <objective>`, with the worker's model/effort (observed, else requested). A queued task waits and says `WAITS ON T1`. The ledger's words are badges: `▲ BLOCKED` and `▲ PARTIAL` amber, `◆ FAILED` red, `○ CANCELLED` grey.
@@ -50,7 +51,23 @@ A Claude Code mod that keeps an **Agents** pane beside the chat: this session an
 
 Lines printed within 200 ms reach the mod as one event, and each of its lines is read.
 
+## Cost
+
+Since 0.14.0 (`S019.T023`) the pane shows each agent's model (a short name: `opus5.5`, `son5.5`, `haiku5.5`) and **an estimate** of what its turns cost, and the session's total in the COST block, the status line (`2 AGENTS RUNNING · $1.23 EST.`) and the SELECTED panel.
+
+- **What the figure is.** Each turn's token counts (input, output, cache reads, cache writes split into 5-minute and 1-hour as the engine reports them) multiplied by Anthropic's **list prices** for the model that answered, from a dated table in the mod (`hooks/price.ts`, `PRICES_AS_OF`, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing)). Each turn is priced at its own model, and a session adds up its agents' and its own main loop's turns. TOKENS still counts the subagents only.
+- **What it is not.** It is not the bill. On a Claude subscription, usage inside the plan has no per-token bill at all, so the figure only says what the same work would cost at API list prices. Real billed totals come from the Claude Console's Usage and Cost Analytics API (organization-wide, 4-24 hours late, not split by agent), which the mod does not read.
+- **What is not counted.** Fast mode and its premium rates; US-only inference (1.1×); batch discounts; web search, web fetch and other server-tool fees; Haiku 5.5's higher rates for prompts over 100,000 tokens exactly (a turn's counts are summed over its requests, so which request passed 100K cannot be told: a turn whose prompt passes 100K goes at the ≤ 100K rates and is shown as a lower bound, `$x+`); `$.model` calls by mods; the engine's side queries; and turns before the mod loaded. A cache write the engine did not split by lifetime goes at the 5-minute rate, as `/cost` prices it.
+- **Unpriced models.** A model the table does not know shows `—`, never `$0`. A total over some unpriced rows is the priced part with `+` ("at least"). A task-orchestrator task with no agent row shows `—` for both: the ledger keeps one token total, which cannot be priced.
+- **For a task brief.** `/agent-watch cost` prints two lines to paste at task close; the delivery dashboard reads them back, so their shape is fixed (`hooks/stats.ts`):
+  `**Cost**: $4.10 est. · 1.2M tok · opus-5-5 $2.90 · sonnet-5-5 $1.20 · 40k tok unpriced · list prices 2026-12-11`
+  `**Agents**: reviewer 2 runs · 1 ok 1 partial · 1.2M tok · $2.40 · sonnet-5-5 · 3m46s; investigator 1 run · 1 ok · 243k tok · $0.49 · sonnet-5-5 · 2m10s`
+  Tokens are written as the TOKENS block writes them (one decimal); priced models largest first, unpriced ones only as `N tok unpriced`; types by cost, largest first; a type with no priced run shows `$—`, one with some unpriced `$x+`.
+- **Keeping the table true.** `python3 scripts/check-model-prices.py` fetches the pricing page and fails when the table differs from it. It goes online, so it is not part of `tests/validate.sh` (which runs only its offline `--self-test`): run it by hand before a release, or on a schedule, and update `PRICES` and `PRICES_AS_OF` together, with `scripts/fixtures/model-pricing.md` (the page's table saved again): the self-test reads that copy against `PRICES` and fails when they differ.
+
 ## Not yet verified
+
+Version 0.14.0 (`S019.T023`): each agent's model and estimated cost, the COST block, the MODEL and COST columns, the SELECTED panel's model and cost, AGENT TYPES and `/agent-watch cost` (*Cost*, above). Tested in the mod test kit and previewed on both surfaces; not yet seen live.
 
 Version 0.13.6 (`S011.T029`, reopened): seen live on 2026-12-11 on 0.13.5, the band read `7/7 STEPS · ALL DONE` while the pane read `8/8 STEPS`, and both counted a plan at step 3 of 7 as done once the turn ended. The band now counts what the pane's centre counts, and `wrap_up` no longer ticks off a plan with pending steps. Tested in the mod test kit; not yet seen live.
 

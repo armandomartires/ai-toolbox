@@ -1,9 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { AgentRow, BackgroundTask, OrchPolicy, OrchTask, Task, WorkflowRun } from '../types'
+import type { AgentRow, BackgroundTask, MainSpent, OrchPolicy, OrchTask, Task, WorkflowRun } from '../types'
 import { elapsed, fit, headCaption, trimTree } from './model'
 import { drawnBackground, memberCaption, sessionTree, tokensText } from './sessions'
+import { shortModel, spendText } from './price'
+import { typeEntry, typeStats } from './stats'
 import type { Member, SessionNode } from './sessions'
 import { color, controlToken, hms, kit, theme } from './sigma'
 import type { Token } from './sigma'
@@ -12,22 +14,66 @@ import { arcs, chartAgents, chartFailed, chartRunning, rollupOf, stateGlyph, sta
 // The Sessions panel (ADR-0046, ADR-0047): the KPI row, the sunburst, the
 // selected element, the hierarchy table. One renderer draws it, for this mod's
 // own pane and for any pane that has rows above it. The engine lists a
-// module's reads and writes from atoms declared in that file, so the two the
+// module's reads and writes from atoms declared in that file, so the three the
 // panel owns are declared here.
 
 /** The key of the Sessions row a press selected (ADR-0046); null selects none, and the panel shows this session. */
 const selected = atom({ plugin: 'agent-watch', key: 'selected' } as const, null)
 /** The hierarchy list under this session is folded to this session's row and its toggle. */
 const listCollapsed = atom({ plugin: 'agent-watch', key: 'listCollapsed' } as const, false)
+/** The AGENT TYPES section is folded to its toggle (S019.T023); folded until a press opens it. */
+const typesCollapsed = atom({ plugin: 'agent-watch', key: 'typesCollapsed' } as const, true)
+
+/** The cells a plain panel's border and padding take from its width. */
+const PANEL_FRAME = 4
+
+/**
+ * Which of the selected panel's State-row fields fit `body` on one line, so
+ * a wrap never breaks PANEL_ROWS: COST always; its `EST.` caption, then
+ * MODEL, dropped when the row would pass the panel's inside width.
+ */
+export const stateRowFields = (body: number, word: string, model: string, cost: string) => {
+  const inside = body - PANEL_FRAME
+  const state = 5 + 1 + 1 + 1 + (word.length + 1)
+  const modelCells = 2 + 5 + 1 + model.length
+  const costCells = 2 + 4 + 1 + cost.length
+  if (state + modelCells + costCells + 5 <= inside) return { hasModel: true, hasEst: true }
+  if (state + modelCells + costCells <= inside) return { hasModel: true, hasEst: false }
+  return { hasModel: false, hasEst: false }
+}
 
 /** The least width the panel is drawn for, in cells. */
 const COLUMNS_MIN = 22
-/** The hierarchy table's columns, in cells: STATE, STEPS, TIME, TOK. */
-const COL = { state: 11, steps: 7, time: 6, tok: 6 }
+/** The hierarchy table's columns, in cells: STATE, STEPS, TIME, TOK, and when the pane is wide enough MODEL and COST. */
+const COL = { state: 11, steps: 7, time: 6, tok: 6, model: 8, cost: 7 }
+/** The AGENT TYPES section's type lines at most; the rest is one `+N more` line. */
+const TYPES_MAX = 6
+
+/** The rows the AGENT TYPES section takes: none without an agent; its margin and toggle; open, a line per type (capped) and a `+N more`. */
+export const typesRows = (types: number, isFolded: boolean) =>
+  types === 0 ? 0 : 2 + (isFolded ? 0 : Math.min(types, TYPES_MAX) + (types > TYPES_MAX ? 1 : 0))
+
+/** The least width a member's name keeps: COST is dropped below it, then MODEL (S019.T023). */
+const NAME_MIN = 24
+/** A member row's code and its separator, `A01 · `. */
+const CODE_CELLS = 6
+
+/**
+ * Which of the optional columns fit, in a frame `body` cells wide: COST first,
+ * then MODEL, each only while a member's name keeps NAME_MIN cells. Neither
+ * fits at 80 columns, so a pane that narrow keeps 0.13.6's table.
+ */
+export const tableColumns = (body: number) => {
+  // A member's name's room: its indent, the glyph and its gap, its code, the fixed columns and their gaps, the gap before them.
+  const room = (extra: number) => body - 2 - 2 - CODE_CELLS - (COL.state + COL.steps + COL.time + COL.tok + 4) - 1 - extra
+  const hasCost = room(COL.cost + 1) >= NAME_MIN
+  const hasModel = hasCost && room(COL.cost + 1 + COL.model + 1) >= NAME_MIN
+  return { hasModel, hasCost }
+}
 /** The rows the KPI row (a label, a value and a caption, and the margin above) and the selected-element panel take. */
 const KPI_ROWS = 4
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it under the table, so the person sees which copy draws the panel. */
-export const VERSION = '0.13.6'
+export const VERSION = '0.14.0'
 const PANEL_ROWS = 9
 /** The compact strip's rows: its margin and its line. */
 const STRIP_ROWS = 2
@@ -104,6 +150,8 @@ export const sessionsLayout = (input: {
   hasFold?: boolean
   /** The Sessions hierarchy list is folded to this session's row and its toggle. */
   isListCollapsed?: boolean
+  /** Rows the panel spends below the table (the AGENT TYPES section), paid for like the frame. */
+  extraRows?: number
 }): SessionsLayout => {
   const { rows, cols, isTerminal } = input
   const isListCollapsed = input.isListCollapsed === true
@@ -126,7 +174,7 @@ export const sessionsLayout = (input: {
   ]
   let tier = tiers[0]!
   // What the panel spends beside its tree, KPI row, chart and selection: what the pane holds above it, the title bar and rule, the frame, the table's head.
-  const fixed = Math.max(0, input.reservedRows) + HEAD_ROWS + FRAME_ROWS + TABLE_HEAD_ROWS + SPARE_ROWS
+  const fixed = Math.max(0, input.reservedRows) + HEAD_ROWS + FRAME_ROWS + TABLE_HEAD_ROWS + SPARE_ROWS + Math.max(0, input.extraRows ?? 0)
   // The chart's rows, the strip (the least the Selected part takes) and the tree are all paid for.
   const credit = (one: (typeof tiers)[number]) => (fold === 1 && one.headGap === 0 ? 1 : 0)
   const blockOf = (one: (typeof tiers)[number]) => one.chartMin + one.gap + legendRows
@@ -192,6 +240,8 @@ export type SessionsState = {
   isOrchOn: boolean
   /** The background shells and monitors (ADR-0049); none when the pane did not read them. */
   background?: BackgroundTask[]
+  /** The main loop's own spend (S019.T023); none when the pane did not read it. */
+  main?: MainSpent
 }
 
 /**
@@ -214,7 +264,7 @@ export async function renderSessions(
   // `Raster` is the terminal's alone and `Svg` the remote surfaces'; each is drawn only on its own.
   const { Raster, Svg } = ui as unknown as Record<'Raster' | 'Svg', (props: Record<string, unknown>) => never>
   const { label, meter, panel, pressable, stats, value } = kit(ui, e.surface)
-  const [picked, isListFolded] = await Promise.all([read($, selected), read($, listCollapsed)])
+  const [picked, isListFolded, isTypesFolded] = await Promise.all([read($, selected), read($, listCollapsed), read($, typesCollapsed)])
   const isTerminal = e.surface === 'terminal'
   const cols = Math.max(COLUMNS_MIN, e.props.bodyColumns)
   // The rows a drag on the handle holds the panel at, else the pane's.
@@ -233,11 +283,14 @@ export async function renderSessions(
   let trimmed = trimTree(tree, TREE_LINES, clock)
   // The sunburst above the tree draws the untrimmed tree. A selection that no longer exists (its agent left the tree) selects none.
   const rootKey = tree[0]?.key ?? 'main'
-  const chart = arcs(tree, { selected: picked ?? undefined, now: clock })
+  const chart = arcs(tree, { selected: picked ?? undefined, now: clock, main: state.main })
   const byKey = new Map(chart.map(arc => [arc.key, arc] as const))
   const isPicked = picked !== null && byKey.has(picked)
   const current = isPicked ? picked : rootKey
-  const chartOpts = { selected: isPicked ? picked : undefined, now: clock }
+  const chartOpts = { selected: isPicked ? picked : undefined, now: clock, main: state.main }
+  const { hasModel, hasCost } = tableColumns(body)
+  // The agents by type (S019.T023): task-orchestrator's role for its workers, a plain subagent's own type.
+  const types = typeStats(state.agents, state.ledger, clock)
   const layout = sessionsLayout({
     rows,
     cols,
@@ -251,6 +304,7 @@ export async function renderSessions(
     reservedRows,
     hasFold: canFold,
     isListCollapsed: isListFoldedNow,
+    extraRows: typesRows(types.length, isTypesFolded),
   })
   const { hasChart, hasKpi, hasSelected, chartGap, headGap, chartPx, chartColumns, chartWidth } = layout
 
@@ -259,6 +313,7 @@ export async function renderSessions(
   const foldButton = (key: string, hotkey: string | undefined, text: string, flip: () => void) =>
     pressable({ key, label: text, token: controlToken(), hotkey: isTerminal ? hotkey : undefined, onPress: flip }, <Text color={color(controlToken())}>{text}</Text>)
   const flipList = () => void update($, listCollapsed, now => !now)
+  const flipTypes = () => void update($, typesCollapsed, now => !now)
 
   // The Sessions tree as the hierarchy table (ADR-0046): one row per session
   // and member, indented by depth and coloured by its state. Pressing a row
@@ -273,13 +328,13 @@ export async function renderSessions(
       {children as never}
     </Box>
   )
-  const tableRow = (one: { key: string; depth: number; kind: 'session' | 'member'; name: string; agentId?: string; status: string; badge?: { status: string; word: string }; isActive: boolean }) => {
+  const tableRow = (one: { key: string; depth: number; kind: 'session' | 'member'; name: string; agentId?: string; status: string; badge?: { status: string; word: string }; isActive: boolean; isUnrun?: boolean }) => {
     const arc = byKey.get(one.key)
     const tone = stateTone(one.status, one.badge)
     const isSelected = isPicked && picked === one.key
     const isViewed = one.agentId !== undefined && one.agentId === viewing
     const indent = '  '.repeat(Math.min(4, one.depth))
-    const fixedCols = COL.state + COL.steps + COL.time + COL.tok + 4
+    const fixedCols = COL.state + COL.steps + COL.time + COL.tok + 4 + (hasCost ? COL.cost + 1 : 0) + (hasModel ? COL.model + 1 : 0)
     const code = shownCode(arc?.code ?? '', one.name)
     const name = fit(`${isViewed ? '▸' : ''}${one.name}`, Math.max(8, body - indent.length - 2 - fixedCols - 1 - (code === '' ? 0 : code.length + 3)))
     const fill = isSelected ? { backgroundColor: color('raised') } : {}
@@ -288,6 +343,9 @@ export async function renderSessions(
     const steps = arc !== undefined && arc.progress.total > 0 ? `${arc.progress.done}/${arc.progress.total}` : ''
     const time = arc !== undefined && arc.duration > 0 ? elapsed(arc.duration) : ''
     const tokens = arc !== undefined && arc.tokens > 0 ? tokensText(arc.tokens) : ''
+    // A ledger task with no agent row has no split to price (task-orchestrator keeps one total): `—`.
+    const model = one.isUnrun ? '—' : shortModel(arc?.model, COL.model)
+    const cost = one.isUnrun ? '—' : arc === undefined ? '' : spendText(arc.spend)
     return (
       <Box flexDirection="row" columnGap={1} {...fill}>
         <Box flexShrink={0}>
@@ -319,6 +377,8 @@ export async function renderSessions(
         {column(COL.steps, <Text color={color('text-1')} tabular {...fill}>{steps}</Text>)}
         {column(COL.time, <Text color={color('text-3')} tabular size="caption" {...fill}>{time}</Text>)}
         {column(COL.tok, <Text color={color('text-3')} tabular size="caption" {...fill}>{tokens}</Text>)}
+        {hasModel && column(COL.model, <Text color={color('text-3')} size="caption" wrap="truncate-end" {...fill}>{model}</Text>)}
+        {hasCost && column(COL.cost, <Text color={color('text-3')} tabular size="caption" {...fill}>{cost}</Text>)}
       </Box>
     )
   }
@@ -328,7 +388,7 @@ export async function renderSessions(
     const indent = '  '.repeat(Math.min(4, depth))
     return (
       <Box key={`member-${member.key}`} flexDirection="column">
-        {tableRow({ key: member.key, depth, kind: 'member', name: member.label, agentId: member.agentId, status: member.status, badge: member.badge, isActive: member.isActive })}
+        {tableRow({ key: member.key, depth, kind: 'member', name: member.label, agentId: member.agentId, status: member.status, badge: member.badge, isActive: member.isActive, isUnrun: member.taskId !== undefined && member.row === undefined })}
         {caption !== '' && <Text color={color('text-3')} size="caption" wrap="truncate-end">{`${indent}  ${caption}`}</Text>}
       </Box>
     )
@@ -361,10 +421,10 @@ export async function renderSessions(
     )
   }
 
-  // The KPI row: this session's progress, the agents, its tokens, the failed.
+  // The KPI row: this session's progress, the agents, its tokens, its estimated cost, the failed.
   const main = rollupOf(chart, rootKey)
   const failed = chartFailed(chart)
-  // Four stat blocks in one divided row across the frame: a value is coloured only when out of limits (a failure).
+  // Five stat blocks in one divided row across the frame: a value is coloured only when out of limits (a failure).
   const percent = main !== undefined && main.total > 0 ? Math.round((main.done / main.total) * 100) : 0
   const kpiRow = (
     <Box marginTop={1}>
@@ -373,6 +433,8 @@ export async function renderSessions(
         { label: 'Agents', value: String(chartAgents(chart)), caption: `${chartRunning(chart)} running` },
         // The unit under the value, as the other blocks' captions sit, not beside it.
         { label: 'Tokens', value: tokensText(main?.tokens ?? 0), caption: 'TOK' },
+        // At list prices on a date, not the bill (README); `—` when nothing spent could be priced.
+        { label: 'Cost', value: main === undefined ? '$0.00' : spendText(main.spend) || '$0.00', caption: 'est.' },
         { label: 'Failed', value: String(failed), status: failed > 0 ? 'red' : undefined },
       ])}
     </Box>
@@ -399,6 +461,10 @@ export async function renderSessions(
   const openOne = () => void $.ui.view(isOneViewed ? {} : { agentId: oneAgent })
   const transcriptWords = isOneViewed ? 'CLOSE TRANSCRIPT' : 'OPEN TRANSCRIPT'
   const transcript = pressable({ key: 'transcript', label: transcriptWords, token: 'text-1', onPress: openOne }, <Text color={color('text-1')} weight="semibold">{transcriptWords}</Text>)
+  const oneWord = one === undefined || oneArc === undefined ? '' : stateWord(one.status, oneArc.badge)
+  const oneModel = one === undefined ? '—' : shortModel(one.model) || '—'
+  const oneCost = one === undefined ? '—' : spendText(one.spend) || '—'
+  const oneFields = stateRowFields(body, oneWord, oneModel, oneCost)
   const selectedPanel =
     one === undefined || oneArc === undefined
       ? null
@@ -414,7 +480,9 @@ export async function renderSessions(
             <Box flexDirection="row" columnGap={1}>
               {label('State')}
               <Text color={color(one.tone)}>{one.glyph}</Text>
-              <Text color={color(one.tone)} size="caption">{` ${stateWord(one.status, oneArc.badge)}`}</Text>
+              <Text color={color(one.tone)} size="caption">{` ${oneWord}`}</Text>
+              {oneFields.hasModel && <Box flexDirection="row" columnGap={1} marginLeft={1}>{label('Model')}{value(oneModel)}</Box>}
+              <Box flexDirection="row" columnGap={1} marginLeft={1}>{label('Cost')}{value(oneCost, oneFields.hasEst ? 'est.' : undefined)}</Box>
             </Box>
             <Box flexDirection="row" columnGap={1}>
               {label('Progress')}
@@ -446,7 +514,7 @@ export async function renderSessions(
             </Box>
             <Box flexShrink={0} flexDirection="row">
               <Text color={color(one.tone)} size="caption">{`· ${one.glyph} ${stateWord(one.status, oneArc.badge)}`}</Text>
-              <Text color={color('text-3')} size="caption" tabular>{` · ${one.done}/${one.total} · ${tokensText(one.tokens)} TOK`}</Text>
+              <Text color={color('text-3')} size="caption" tabular>{` · ${one.done}/${one.total} · ${tokensText(one.tokens)} TOK${one.spend.priced > 0 ? ` · ${spendText(one.spend)}` : ''}`}</Text>
             </Box>
             {oneAgent !== undefined && (
               transcript
@@ -490,8 +558,19 @@ export async function renderSessions(
         {column(COL.steps, label('Steps'))}
         {column(COL.time, label('Time'))}
         {column(COL.tok, label('Tok'))}
+        {hasModel && column(COL.model, label('Model'))}
+        {hasCost && column(COL.cost, label('Cost'))}
       </Box>
       {(isListFoldedNow ? tree.slice(0, 1) : tree).map(sessionHead)}
+      {types.length > 0 && (
+        <Box flexDirection="column" marginTop={1}>
+          {foldButton('toggle-types', 't', isTypesFolded ? `▸ AGENT TYPES · ${types.length}` : '▾ AGENT TYPES', flipTypes)}
+          {!isTypesFolded && types.slice(0, TYPES_MAX).map(one => (
+            <Text key={`type-${one.type}`} color={color('text-2')} size="caption" wrap="truncate-end">{`  ${typeEntry(one)}`}</Text>
+          ))}
+          {!isTypesFolded && types.length > TYPES_MAX && <Text color={color('text-3')} size="caption">{`  +${types.length - TYPES_MAX} more`}</Text>}
+        </Box>
+      )}
       {!isTerminal && (
         <Box marginTop={1} justifyContent="flex-end">
           <Text key="agent-watch-version" color={color('text-3')} size="caption">{`AGENT-WATCH ${VERSION}`}</Text>

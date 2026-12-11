@@ -14,6 +14,7 @@ import {
   headCaption,
   iconOf,
   ledgerBadge,
+  mainCounted,
   markAlerted,
   memberCaption,
   memberTone,
@@ -27,6 +28,7 @@ import {
   runningText,
   sessionTree,
   spawnedRow,
+  spendOf,
   summarizeCall,
   taskChange,
   tokensOf,
@@ -384,4 +386,78 @@ test('a session with a running or queued member is never done, in its own row or
   expect(tree[0]?.status).not.toBe('completed')
   const waiting = sessionTree({ rows: [], runs: [], tones: {}, tasks: [], ledger: [task('T1', 'completed'), task('T3', 'queued', { deps: ['T1'] })] })
   expect(waiting.find(node => node.kind === 'orch')).toMatchObject({ isActive: true, status: 'pending' })
+})
+
+/** Dollars equal to a billionth: the kit has no toBeCloseTo. */
+const near = (a: number | undefined, b: number) => expect(Math.abs((a ?? NaN) - b) < 1e-9).toBe(true)
+
+// S019.T023: each turn's usage kept split, and priced at its own model.
+const opusTurn = { input_tokens: 1_000_000, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 2_000_000, ephemeral_5m_input_tokens: 1_000_000, ephemeral_1h_input_tokens: 1_000_000, model: 'claude-opus-5-5' }
+
+test('a turn adds its split and its cost at its own model to the row; turns add up, a model change included', () => {
+  let rows = [row('a', 'running')]
+  rows = turnCounted(rows, 'a', 3_000_000, 'claude-opus-5-5', opusTurn)
+  // $4 input + $5 per 5m write + $8 per 1h write.
+  expect(rows[0]).toMatchObject({ tokens: 3_000_000, model: 'claude-opus-5-5', usage: { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 2_000_000, cacheWrite1h: 1_000_000 } })
+  near(rows[0]!.usd, 17)
+  // A second turn on Sonnet 5.5 is priced at Sonnet's rates, and the split keeps adding up.
+  rows = turnCounted(rows, 'a', 1_000_000, 'claude-sonnet-5-5', { input_tokens: 0, output_tokens: 1_000_000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: 'claude-sonnet-5-5' })
+  near(rows[0]!.usd, 27)
+  expect(rows[0]).toMatchObject({ model: 'claude-sonnet-5-5', usage: { input: 1_000_000, output: 1_000_000, cacheWrite: 2_000_000 } })
+  expect(rows[0]!.unpricedTurns).toBeUndefined()
+  // A turn with no usage changes neither.
+  near(turnCounted(rows, 'a', 0, undefined)[0]!.usd, 27)
+  // The fields survive a list merge and a re-spawn.
+  const merged = mergeListed(rows, [{ id: 'a', type: 'Explore', description: 'a', status: 'completed' }], 5)
+  expect(merged[0]).toMatchObject({ usage: rows[0]!.usage, usd: rows[0]!.usd })
+  expect(spawnedRow(rows, { id: 'a', type: 'Explore', description: 'a' }, 9)[0]).toMatchObject({ usage: rows[0]!.usage, usd: rows[0]!.usd })
+})
+
+test('a turn on a model the table does not know is counted unpriced, its tokens still split', () => {
+  const rows = turnCounted([row('a', 'running')], 'a', 10, 'm1', { input_tokens: 10, model: 'm1' })
+  expect(rows[0]).toMatchObject({ unpricedTurns: 1, usage: { input: 10 } })
+  expect(rows[0]!.usd).toBeUndefined()
+  expect(spendOf(rows[0])).toEqual({ usd: 0, priced: 0, unpriced: 1 })
+  expect(spendOf(turnCounted(rows, 'a', 1, 'opus', { output_tokens: 1_000_000, model: 'opus' })[0])).toEqual({ usd: 20, priced: 1, unpriced: 1 })
+  expect(spendOf(undefined)).toEqual({ usd: 0, priced: 0, unpriced: 0 })
+})
+
+test("the main loop's turns add to the session's own spend", () => {
+  let main = mainCounted({}, opusTurn)
+  expect(main).toMatchObject({ model: 'claude-opus-5-5', usage: { input: 1_000_000, cacheWrite1h: 1_000_000 } })
+  near(main.usd, 17)
+  main = mainCounted(main, { ...opusTurn, model: 'claude-opus-5-5' })
+  near(main.usd, 34)
+  expect(mainCounted(main, undefined)).toBe(main)
+})
+
+test('the status line adds the estimated total once something was priced', () => {
+  expect(runningText(2, { usd: 1.234, priced: 2, unpriced: 0 })).toBe('2 AGENTS RUNNING · $1.23 EST.')
+  expect(runningText(1, { usd: 1.234, priced: 1, unpriced: 1 })).toBe('1 AGENT RUNNING · $1.23+ EST.')
+  expect(runningText(1, { usd: 0, priced: 0, unpriced: 1 })).toBe('1 AGENT RUNNING')
+  expect(runningText(0, { usd: 9, priced: 1, unpriced: 0 })).toBeUndefined()
+})
+
+test('each turn adds its tokens and dollars under its own model, so a loop that changed model is split', () => {
+  let rows = turnCounted([row('a', 'running')], 'a', 3_000_000, 'claude-opus-5-5', opusTurn)
+  rows = turnCounted(rows, 'a', 1_000_000, 'claude-sonnet-5-5', { output_tokens: 1_000_000, model: 'claude-sonnet-5-5' })
+  rows = turnCounted(rows, 'a', 10, 'm1', { input_tokens: 10, model: 'm1' })
+  const by = rows[0]!.byModel!
+  expect(Object.keys(by).sort()).toEqual(['m1', 'opus-5-5', 'sonnet-5-5'])
+  expect(by['opus-5-5']!.tokens).toBe(3_000_000)
+  near(by['opus-5-5']!.usd, 17)
+  near(by['sonnet-5-5']!.usd, 10)
+  expect(by.m1).toEqual({ tokens: 10 })
+  // The main loop keeps its own, and both survive a list merge.
+  expect(mainCounted({}, opusTurn).byModel?.['opus-5-5']?.tokens).toBe(3_000_000)
+  expect(mergeListed(rows, [{ id: 'a', type: 'Explore', description: 'a', status: 'completed' }], 5)[0]!.byModel).toEqual(by)
+})
+
+test('a Haiku 5.5 turn past 100K of prompt is a lower bound: priced at the low rate, shown with +', () => {
+  const rows = turnCounted([row('h', 'running')], 'h', 151_000, 'claude-haiku-5-5', { input_tokens: 150_000, output_tokens: 1_000, model: 'claude-haiku-5-5' })
+  const one = rows[0]!
+  near(one.usd, (150_000 * 0.1 + 1_000 * 0.5) / 1_000_000)
+  expect(one.unpricedTurns).toBe(1)
+  expect(one.byModel?.['haiku-5-5']?.isLowerBound).toBe(true)
+  expect(runningText(1, spendOf(one))).toBe('1 AGENT RUNNING · $0.02+ EST.')
 })

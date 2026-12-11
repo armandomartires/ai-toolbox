@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo, AgentSpawnInput, EngineInterface, On, Register } from 'claude-code'
 
-import { engine, populate, TREE, usage } from '../preview/fixtures'
-import { sessionsLayout, VERSION } from './panel'
+import { engine, populate, priced, TREE, usage } from '../preview/fixtures'
+import { sessionsLayout, stateRowFields, tableColumns, typesRows, VERSION } from './panel'
 import { TOKENS } from './sigma'
 
 // The Sessions panel (ADR-0047) in agent-watch's own pane: one fixture of a
@@ -207,7 +207,7 @@ test('the selected panel is funded before the KPI row', TREE, async ($, on) => {
   expect((await shows(90)).kpi).toBe(true)
 })
 
-test('the KPI row is four stat blocks in one divided row: label, tabular value, unit and caption', TREE, async ($, on) => {
+test('the KPI row is five stat blocks in one divided row: label, tabular value, unit and caption', TREE, async ($, on) => {
   await populate($, on)
   const ui = await mount($, 'terminal')
   const texts = await ui.findAll({ type: 'Text' })
@@ -716,5 +716,134 @@ test('a desktop\'s pressable overlay is never longer than the words it lies over
     await ui.press({ key: 'toggle-list' })
     await ui.press({ key: 'row-id-Scan docs' })
     await ui.unmount()
+  }
+})
+
+// S019.T023: each agent's model and estimated cost, and the session's total at the top.
+test('the KPI row has a COST block: the estimate in dollars, caption est.; — while nothing spent could be priced', TREE, async ($, on) => {
+  await populate($, on)
+  for (const surface of SURFACES) {
+    const ui = await mount($, surface)
+    const texts = await ui.findAll({ type: 'Text' })
+    // The fixture's one turn ran on m1, which the table does not know: —, never $0.
+    const at = texts.findIndex((one, i) => /^COST$/.test(one.text ?? '') && texts[i + 1]?.text === '—')
+    expect(at, surface).toBeGreaterThan(-1)
+    expect(texts[at + 1]?.props).toMatchObject({ size: 'title', tabular: true })
+    expect(texts[at + 2]?.text).toBe('EST.')
+    expect(texts.some(one => one.text === '$0.00')).toBe(false)
+    await ui.unmount()
+  }
+})
+
+test("the COST block totals every priced turn, the main loop's own included, + when part was unpriced", TREE, async ($, on) => {
+  await priced($, on)
+  const ui = await mount($, 'terminal')
+  const texts = await ui.findAll({ type: 'Text' })
+  const at = texts.findIndex((one, i) => /^COST$/.test(one.text ?? '') && texts[i + 1]?.text === '$17.40+')
+  expect(at).toBeGreaterThan(-1)
+  expect(texts[at + 2]?.text).toBe('EST.')
+  await ui.unmount()
+})
+
+test('MODEL and COST columns: both from 90 columns, COST alone from 81, neither at 80 or 60', () => {
+  // A frame is four cells narrower than the pane.
+  expect(tableColumns(56)).toEqual({ hasModel: false, hasCost: false })
+  expect(tableColumns(76)).toEqual({ hasModel: false, hasCost: false })
+  expect(tableColumns(77)).toEqual({ hasModel: false, hasCost: true })
+  expect(tableColumns(85)).toEqual({ hasModel: false, hasCost: true })
+  expect(tableColumns(86)).toEqual({ hasModel: true, hasCost: true })
+})
+
+test("the table shows each row's model and cost when wide; an unpriced or unrun row shows —; narrow, the columns go", TREE, async ($, on) => {
+  await priced($, on)
+  for (const surface of SURFACES) {
+    const wide = await mount($, surface, TALL, 100)
+    const texts = (await wide.findAll({ type: 'Text' })).map(one => one.text ?? '')
+    // The head, and the table's own MODEL beside the selected panel's.
+    expect(texts.filter(one => one === 'MODEL').length, surface).toBe(2)
+    expect(texts.filter(one => one === 'COST').length, surface).toBe(3)
+    // Scan docs ran on Opus 5.5; this session's row is the whole: $17 + $0.40, and review:tests unpriced.
+    expect(texts, surface).toContain('opus5.5')
+    expect(texts, surface).toContain('$17.00')
+    expect(texts, surface).toContain('$17.40+')
+    // review:tests (m1) and the queued T3 (no agent, no split) both show —.
+    expect(texts.filter(one => one === '—').length, surface).toBeGreaterThanOrEqual(3)
+    expect(texts, surface).not.toContain('$0.00')
+    // A name keeps its width: the Workflow agent's whole name is drawn.
+    expect(texts.some(one => /^Explore · review:tests$/.test(one)), surface).toBe(true)
+    await wide.unmount()
+    for (const columns of [80, 60]) {
+      const narrow = await mount($, surface, TALL, columns)
+      const shown = (await narrow.findAll({ type: 'Text' })).map(one => one.text ?? '')
+      // Only the selected panel's MODEL and the KPI's and selected panel's COST are left.
+      expect(shown.filter(one => one === 'MODEL').length, `${surface} ${columns}`).toBe(1)
+      expect(shown.filter(one => one === 'COST').length, `${surface} ${columns}`).toBe(2)
+      expect(shown, `${surface} ${columns}`).not.toContain('$17.00')
+      await narrow.unmount()
+    }
+  }
+})
+
+test('the selected panel shows the model and the cost; an unpriced model shows —', TREE, async ($, on) => {
+  await priced($, on)
+  for (const surface of SURFACES) {
+    const ui = await mount($, surface)
+    const near = async (title: string) => {
+      const texts = await ui.findAll({ type: 'Text' })
+      // The selected panel's, the last one drawn: the KPI row's COST comes first.
+      const at = texts.map(one => one.text).lastIndexOf(title)
+      return texts.slice(at + 1, at + 3).map(one => one.text)
+    }
+    // This session by default: the main loop's model and the whole session's cost.
+    expect(await near('MODEL'), surface).toEqual(['opus5.5', expect.anything()])
+    await ui.press({ key: 'row-id-Scan docs' })
+    expect((await near('MODEL'))[0], surface).toBe('opus5.5')
+    expect((await ui.findAll({ type: 'Text' })).filter(one => one.text === '$17.00').length, surface).toBeGreaterThanOrEqual(1)
+    expect((await ui.findAll({ type: 'Text', text: /^ EST\.$/ })).length, surface).toBeGreaterThanOrEqual(1)
+    await ui.press({ key: 'row-id-Scan docs' })
+    await ui.press({ key: 'row-id-review:tests' })
+    expect((await near('MODEL'))[0], surface).toBe('m1')
+    expect((await near('COST')).slice(0, 1), surface).toContain('—')
+    await ui.press({ key: 'row-id-review:tests' })
+    await ui.unmount()
+  }
+})
+
+test('/agent-watch cost prints the cost line and the agents line, ready to paste into a brief', TREE, async ($, on) => {
+  await priced($, on)
+  const { text } = (await $.command.run({ command: 'agent-watch', args: 'cost' } as never)) as { text: string }
+  const [cost, agents, ...rest] = text.split('\n')
+  expect(rest).toEqual([])
+  // Scan docs' $17 and the main loop's $0.40, all on Opus 5.5; review:tests' 1.2k tokens on m1 are unpriced.
+  expect(cost).toMatch(/^\*\*Cost\*\*: \$17\.40 est\. · 3\.1M tok · opus-5-5 \$17\.40 · 1\.2k tok unpriced · list prices \d{4}-\d{2}-\d{2}$/)
+  expect(agents).toMatch(/^\*\*Agents\*\*: Explore 3 runs · 1 ok 1 failed 1 running · 3M tok · \$17\.00\+ · m ×1, m1 ×1, opus-5-5 ×1 · \d+s; builder 1 run · 1 running · 0 tok · \$— · m \(req sonnet-5-5\) · \d+s$/)
+})
+
+test('AGENT TYPES is folded to its toggle; a press lists one line per type, in the row budget', TREE, async ($, on) => {
+  await priced($, on)
+  for (const surface of SURFACES) {
+    const ui = await mount($, surface)
+    expect((await ui.find({ text: /^▸ AGENT TYPES · 2$/ }))?.text, surface).toBeDefined()
+    expect(await ui.find({ text: /Explore 3 runs/ }), surface).toBeUndefined()
+    await ui.press({ key: 'toggle-types' })
+    expect((await ui.find({ text: /^▾ AGENT TYPES$/ }))?.text, surface).toBeDefined()
+    expect((await ui.find({ text: /^  Explore 3 runs · 1 ok 1 failed 1 running · 3M tok · \$17\.00\+/ }))?.text, surface).toBeDefined()
+    expect((await ui.find({ text: /^  builder 1 run · 1 running/ }))?.text, surface).toBeDefined()
+    await ui.press({ key: 'toggle-types' })
+    await ui.unmount()
+  }
+  // Two rows folded (margin, toggle); open, one more per type; none without an agent.
+  expect([typesRows(0, true), typesRows(2, true), typesRows(2, false), typesRows(9, false)]).toEqual([0, 2, 4, 9])
+})
+
+test("the selected panel's State row never wraps: at 60 columns the worst case drops EST., then MODEL", () => {
+  // 60 columns: a 56-cell body, 52 inside the panel. CANCELLED, haiku5.5 and $17.40+ EST. come to 53.
+  expect(stateRowFields(56, 'CANCELLED', 'haiku5.5', '$17.40+')).toEqual({ hasModel: true, hasEst: false })
+  expect(stateRowFields(116, 'CANCELLED', 'haiku5.5', '$17.40+')).toEqual({ hasModel: true, hasEst: true })
+  expect(stateRowFields(46, 'CANCELLED', 'haiku5.5', '$17.40+')).toEqual({ hasModel: false, hasEst: false })
+  for (const body of [18, 30, 46, 56, 76]) {
+    const { hasModel, hasEst } = stateRowFields(body, 'CANCELLED', 'haiku5.5', '$17.40+')
+    const cells = 5 + 1 + 1 + 1 + 10 + (hasModel ? 2 + 5 + 1 + 8 : 0) + 2 + 4 + 1 + 7 + (hasEst ? 5 : 0)
+    if (hasModel || hasEst) expect(cells <= body - 4, String(body)).toBe(true)
   }
 })

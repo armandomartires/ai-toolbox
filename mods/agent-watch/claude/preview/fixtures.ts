@@ -79,3 +79,16 @@ export const populate = async ($: EngineInterface, on: On) => {
 
   return { clock, said }
 }
+
+/**
+ * `populate`, then turns the price table knows (S019.T023): Scan docs one Opus 5.5 turn
+ * ($4 in + $5 per 5m write + $8 per 1h write = $17), the main loop one ($0.40 of input).
+ * review:tests stays unpriced (model m1), so the session's total reads $17.40+.
+ */
+export const priced = async ($: EngineInterface, on: On) => {
+  const out = await populate($, on)
+  const opus = { input_tokens: 1_000_000, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 2_000_000, ephemeral_5m_input_tokens: 1_000_000, ephemeral_1h_input_tokens: 1_000_000, model: 'claude-opus-5-5' }
+  await $.turn.complete({ agentId: 'id-Scan docs', reason: 'answer', answer: '', durationMs: 1, isAborted: false, turnId: 't2', usage: opus })
+  await $.turn.complete({ reason: 'answer', answer: '', durationMs: 1, isAborted: false, turnId: 't3', usage: { input_tokens: 100_000, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: 'claude-opus-5-5' } })
+  return out
+}

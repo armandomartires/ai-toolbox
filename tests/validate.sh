@@ -2131,6 +2131,20 @@ fi
 python3 scripts/check-mod-status.py || fail=1
 
 # --------------------------------------------------------------------------
+# agent-watch's price table (S019.T023). WHY: the mod estimates cost from a
+# dated table of list prices and never goes online for them. WHAT THIS
+# PROVES: the checker reads hooks/price.ts and a saved copy of the pricing
+# page's model table (scripts/fixtures/model-pricing.md), agrees with it, and
+# fails on a seeded changed price, an added or removed row, a missing table
+# and a renamed column. WHAT IT DOES NOT PROVE: that the live page still
+# agrees; that is `python3 scripts/check-model-prices.py`, online, run by
+# hand or on a schedule, never here.
+if ! python3 scripts/check-model-prices.py --self-test >/dev/null; then
+  echo "PRICES: scripts/check-model-prices.py self-test failed"
+  fail=1
+fi
+
+# --------------------------------------------------------------------------
 # Agent eval suite (issue #10). WHY: role quality had no measurement. WHAT
 # THIS PROVES: the golden tasks load and name real agents, the mock run
 # scores 1.0, seeded bad answers lower every category and trip the
