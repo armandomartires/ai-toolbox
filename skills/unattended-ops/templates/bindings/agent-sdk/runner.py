@@ -45,6 +45,7 @@ import datetime
 import importlib
 import importlib.util
 import json
+import types
 import os
 import re
 import sys
@@ -383,6 +384,7 @@ class SdkDriver(base.Driver):
                        % (self.spent, self.max_cost, role))
         limit = self.b.role_timeouts.get(role, self.b.role_timeout)
         started = time.time()
+        error = None
         try:
             texts, result = asyncio.run(asyncio.wait_for(
                 self._query(prompt, self.options(role)), limit))
@@ -401,8 +403,18 @@ class SdkDriver(base.Driver):
                 # and a short message only (nothing from the environment).
                 raise Mechanical("%s: the SDK call failed with %s: %s"
                                  % (role, type(exc).__name__, str(exc)[:200]))
-            texts, result = [], exc
+            # The SDK puts the CLI's whole result payload on the exception
+            # (`data`: cost, turns, the "API Error: ..." text), having yielded
+            # it as a ResultMessage first; read it from there, so the cost
+            # still counts against the cap and the journal says why it failed.
+            data = getattr(exc, "data", None)
+            texts, result = [], types.SimpleNamespace(**(data if isinstance(data, dict) else {}))
+            if getattr(result, "subtype", None) is None:
+                result.subtype = getattr(exc, "subtype", None)
+            if getattr(result, "num_turns", None) is None:
+                result.num_turns = getattr(exc, "num_turns", None)
             result.is_error = True
+            error = self.error_detail(exc)
         finally:
             if self.denials:
                 self.journal("tool-denied", role=role,
@@ -412,7 +424,8 @@ class SdkDriver(base.Driver):
                      subtype=getattr(result, "subtype", None),
                      turns=getattr(result, "num_turns", None),
                      cost_usd=getattr(result, "total_cost_usd", None),
-                     duration_ms=getattr(result, "duration_ms", int((time.time() - started) * 1000)))
+                     duration_ms=getattr(result, "duration_ms", int((time.time() - started) * 1000)),
+                     **({"error": error} if error else {}))
         cost = getattr(result, "total_cost_usd", None)
         usable = isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0
         if usable:
@@ -424,18 +437,35 @@ class SdkDriver(base.Driver):
             self.journal("cost-unknown", role=role,
                          note="total_cost_usd missing, None or unusable while --max-cost-usd is set")
             if role != "run-scribe":
-                raise Halt("spend cap: cost unknown (%s)" % role)
+                raise Halt("spend cap: cost unknown (%s)%s" % (role, ": " + error if error else ""))
         if result is None:
             raise Mechanical("%s returned no result message" % role)
         if getattr(result, "subtype", "") == "error_max_turns":
             raise Mechanical("%s stopped at its maxTurns %d"
                              % (role, self.definitions[role]["max_turns"]))
         if getattr(result, "is_error", False):
-            raise Mechanical("%s ended in error: %s" % (role, getattr(result, "subtype", "?")))
+            raise Mechanical("%s ended in error: %s%s" % (role, getattr(result, "subtype", "?"),
+                                                          " (%s)" % error if error else ""))
         final = getattr(result, "result", None)
         if isinstance(final, str) and final and final not in texts:
             texts.append(final)
         return "\n".join(texts)
+
+    @staticmethod
+    def error_detail(exc):
+        """Why an SDK call ended in an error result, in at most 300
+        characters: terminal reason, API status and the CLI's result or error
+        text, with the value of any *KEY, *TOKEN or *SECRET variable removed."""
+        parts = [str(v) for v in (getattr(exc, "terminal_reason", None),
+                                  getattr(exc, "api_error_status", None)) if v]
+        text = getattr(exc, "result", None) or "; ".join(getattr(exc, "errors", None) or [])
+        if isinstance(text, str) and text:
+            parts.append(" ".join(text.split()))
+        detail = " · ".join(parts)[:300]
+        for name, value in os.environ.items():
+            if value and len(value) >= 8 and name.upper().endswith(("KEY", "TOKEN", "SECRET")):
+                detail = detail.replace(value, "[redacted]")
+        return detail or None
 
     async def _query(self, prompt, options):
         texts, result = [], None

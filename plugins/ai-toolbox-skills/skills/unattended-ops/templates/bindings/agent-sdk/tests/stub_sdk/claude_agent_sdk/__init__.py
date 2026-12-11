@@ -76,13 +76,20 @@ class ResultMessage:
 
 class ResultError(Exception):
     """A single-shot query() that ends in an error result raises this (with
-    the result's `subtype`) instead of yielding the ResultMessage; the SDK's
-    python.md, "ResultError", read 2026-11-12."""
+    the result's `subtype`) after yielding the ResultMessage. Shaped as
+    claude-agent-sdk 0.2.193's `_errors.ResultError`: the payload in `data`,
+    and subtype, errors, result, api_error_status, terminal_reason read
+    from it (read 2026-12-11)."""
 
-    def __init__(self, subtype, num_turns=None):
-        super().__init__("query ended in %s" % subtype)
-        self.subtype = subtype
-        self.num_turns = num_turns
+    def __init__(self, message, data=None, exit_code=None):
+        super().__init__(message)
+        data = data if isinstance(data, dict) else {}
+        self.data, self.exit_code = data, exit_code
+        self.subtype = data.get("subtype")
+        self.errors = list(data.get("errors") or [])
+        self.result = data.get("result")
+        self.api_error_status = data.get("api_error_status")
+        self.terminal_reason = data.get("terminal_reason")
 
 
 @dataclass
@@ -210,7 +217,12 @@ async def query(*, prompt, options=None, transport=None):
     result = dict({"subtype": "success", "is_error": False, "num_turns": 1 + len(calls)},
                   **resp.get("result", {}))
     if result["is_error"]:
-        raise ResultError(result["subtype"], result["num_turns"])
+        data = dict(result, total_cost_usd=resp.get("cost", 0.0), duration_ms=1)
+        yield ResultMessage(subtype=result["subtype"], duration_ms=1, duration_api_ms=1,
+                            is_error=True, num_turns=result["num_turns"], session_id="stub",
+                            total_cost_usd=data["total_cost_usd"], usage={},
+                            result=result.get("result"))
+        raise ResultError("Claude Code returned an error result", data=data, exit_code=1)
     yield ResultMessage(subtype=result["subtype"], duration_ms=1, duration_api_ms=1,
                         is_error=result["is_error"], num_turns=result["num_turns"],
                         session_id="stub", total_cost_usd=resp.get("cost", 0.0), usage={}, result=text)

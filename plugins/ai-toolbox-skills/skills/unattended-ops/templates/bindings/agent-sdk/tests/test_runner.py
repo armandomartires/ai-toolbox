@@ -242,6 +242,35 @@ class TestGolden(SdkHarness):
         self.assertIn("spend cap: cost unknown", [e for e in journal if e["event"] == "halt"][0]["reason"])
         self.assertEqual(self.queries("task-planner"), [])
 
+    def test_an_api_error_result_is_journalled_with_its_reason_and_cost(self):
+        # Job 5907 (pipeline 1759): the real SDK raised ResultError with
+        # subtype "success" after an API error; the runner kept neither the
+        # cost nor the reason, so the cap halted on "cost unknown".
+        self.make_sdk_repo()
+        agents = oc.happy()
+        key = "sk-ant-fake-0123456789"
+        agents["task-planner"] = [{"text": None, "cost": 0.0, "result": {
+            "subtype": "success", "is_error": True, "terminal_reason": "api_error",
+            "api_error_status": 401,
+            "result": "API Error: 401 invalid x-api-key %s" % key}}] * 3
+        argv = [sys.executable, RUNNER, "--binding", "binding.md", "--run-id", "r1",
+                "--max-cost-usd", "5"]
+        env = dict(self.runner_env(agents), ANTHROPIC_API_KEY=key)
+        self.proc = subprocess.run(argv, cwd=self.repo, env=env, capture_output=True,
+                                   text=True, timeout=300)
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        journal = self.journal()
+        first = [e for e in journal if e["event"] == "role-result" and e.get("error")][0]
+        self.assertEqual(first["role"], "task-planner")
+        self.assertEqual(first["cost_usd"], 0.0)
+        self.assertIn("api_error", first["error"])
+        self.assertIn("401", first["error"])
+        self.assertIn("API Error: 401 invalid x-api-key [redacted]", first["error"])
+        self.assertEqual(self.events("cost-unknown"), [])
+        self.assertIn("API Error: 401", self.events("mechanical-retry")[0]["error"])
+        with open(os.path.join(self.repo, ".run", "r1", "journal.jsonl")) as fh:
+            self.assertNotIn(key, fh.read())
+
     def test_a_call_with_no_cost_and_no_cap_changes_nothing(self):
         self.make_sdk_repo()
         agents = oc.happy()
