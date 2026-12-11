@@ -103,6 +103,9 @@ def check_golden(text, root_ci):
         if not re.search(r'\$CI_PIPELINE_SOURCE == "schedule"\n\s+when: never', live):
             errs.append("golden-run-live: a schedule is not refused")
         if "--max-cost-usd" not in live: errs.append("golden-run-live: no spend cap")
+        hdr = live.find('ANTHROPIC_CUSTOM_HEADERS="anthropic-workspace-id: $ANTHROPIC_WORKSPACE_ID"')
+        if hdr < 0 or (live.find("runner.py") >= 0 and hdr > live.find("runner.py")):
+            errs.append("golden-run-live: no anthropic-workspace-id header before the run")
         probe, spend = live.find("bwrap --unshare-user"), live.find("runner.py")
         if probe < 0 or (spend >= 0 and probe > spend) or (0 <= live.find("claude-agent-sdk") < probe):
             errs.append("golden-run-live: no bubblewrap probe before the SDK install and the run")
@@ -145,12 +148,14 @@ def self_test():
     gold = ("golden-run-dry:\n  tags: [docker]\n  script:\n    - bash tests/test-golden-run.sh\n"
             "golden-run-live:\n  tags: [userns]\n  rules:\n    - if: $CI_PIPELINE_SOURCE == \"schedule\"\n"
             "      when: never\n    - when: manual\n  script:\n    - bwrap --unshare-user true || exit 77\n"
+            "    - export ANTHROPIC_CUSTOM_HEADERS=\"anthropic-workspace-id: $ANTHROPIC_WORKSPACE_ID\"\n"
             "    - runner.py --max-cost-usd 10\n"
             "    - test -n \"$ANTHROPIC_API_KEY\"\n  artifacts:\n    paths:\n      - golden-live/journal.jsonl\n")
     inc = "- local: .gitlab/ci/golden-run.yml"
     assert not check_golden(gold, inc), check_golden(gold, inc)
     assert check_golden(gold, "")
     assert check_golden(gold.replace("tags: [userns]", "tags: [docker]"), inc)
+    assert check_golden(gold.replace("anthropic-workspace-id", "x-workspace"), inc)
     assert check_golden(gold.replace("tests/test-golden-run.sh", "x"), inc)
     assert check_golden(gold.replace("    - when: manual", "    - when: always"), inc)
     assert check_golden(gold.replace(" --max-cost-usd 10", ""), inc)

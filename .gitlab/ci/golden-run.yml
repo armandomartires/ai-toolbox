@@ -84,6 +84,13 @@ golden-run-live:
     - python3 scripts/emit-agents.py --guard-json="$work/role-guard.json"
     - repo="$(python3 skills/unattended-ops/templates/bindings/agent-sdk/tests/golden_fixture.py build "$work" --agents "$work/agents" --guard "$PWD/configs/claude-code/hooks/role-guard.py" --guard-json "$work/role-guard.json")"
     - mkdir golden-live
+    - |
+      # A key not scoped to a workspace is refused without this header (job
+      # 5921: API 400). Claude Code sends ANTHROPIC_CUSTOM_HEADERS on every
+      # request; the ID is not a secret (evals/run.py sends the same header).
+      if [ -n "${ANTHROPIC_WORKSPACE_ID:-}" ]; then
+        export ANTHROPIC_CUSTOM_HEADERS="anthropic-workspace-id: $ANTHROPIC_WORKSPACE_ID"
+      fi
     - rc=0; (cd "$repo" && python3 "$CI_PROJECT_DIR/skills/unattended-ops/templates/bindings/agent-sdk/runner.py" --binding binding.md --run-id "$GOLDEN_RUN_ID" --max-cost-usd 10) || rc=$?
     - cp "$repo/.run/$GOLDEN_RUN_ID/journal.jsonl" "$repo/.run/$GOLDEN_RUN_ID/progress.md" golden-live/ || true
     - grep -h '"role-result"' "$repo/.run/$GOLDEN_RUN_ID/journal.jsonl" > golden-live/role-results.jsonl || true
