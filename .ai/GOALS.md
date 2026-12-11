@@ -275,21 +275,21 @@ Goal: Claude Code becomes the reference harness, with generated ports; see .ai/a
   .ai/tasks/S011.T026_AgentSdkRunner.md
 - [x] S011.T027 — Gates over HTTP behind OAuth 2.1, sandboxed (P2.6, HIGH RISK)
   .ai/tasks/S011.T027_GatesHttpTransport.md
-- [?] S011.T001 — switchboard 0.8.0: each repo mod's loaded version beside its manifest (B-071)
+- [x] S011.T001 — switchboard 0.8.0: each repo mod's loaded version beside its manifest (B-071)
   .ai/tasks/S011.T001_SwitchboardLoadedVersions.md
-- [?] S011.T002 — task-compass 0.12.3: an OpenCode port on a shared core/ (B-069)
+- [x] S011.T002 — task-compass 0.12.3: an OpenCode port on a shared core/ (B-069)
   .ai/tasks/S011.T002_TaskCompassOpencodePort.md
-- [?] S011.T003 — task-compass for Codex: a plugin bundle on core/ (B-070)
+- [x] S011.T003 — task-compass for Codex: a plugin bundle on core/ (B-070)
   .ai/tasks/S011.T003_TaskCompassCodexPort.md
-- [?] S011.T004 — Toggles draw SIGMAorbital's square switch on a desktop
+- [x] S011.T004 — Toggles draw SIGMAorbital's square switch on a desktop
   .ai/tasks/S011.T004_DesktopToggleSwitch.md
-- [?] S011.T005 — switchboard 0.9.0: the pane follows the design of Compass and Agents
+- [x] S011.T005 — switchboard 0.9.0: the pane follows the design of Compass and Agents
   .ai/tasks/S011.T005_SwitchboardDesignParity.md
 - [x] S011.T006 — task-orchestrator 0.6.0: a worker stopped at its turn cap is reported, resumable, and given more turns
   .ai/tasks/S011.T006_OrchestratorTurnCap.md
 - [x] S011.T007 — task-orchestrator 0.7.0: the REVIEW-0013 fixes (path fence, one admission gate, stall advice, model families, observability)
   .ai/tasks/S011.T007_OrchestratorReviewFixes.md
-- [?] S011.T029 — agent-watch 0.13.5: the band and the Sessions pane agree on steps
+- [x] S011.T029 — agent-watch 0.13.6: the band and the Sessions pane agree on steps
   .ai/tasks/S011.T029_AgentWatchStepsAgree.md
   branch: agent/steps-mismatch-20eb29
 - [x] S011.T030 — task-orchestrator 0.7.1: a worker that stopped itself is reopened when resumed
@@ -300,7 +300,7 @@ Goal: Claude Code becomes the reference harness, with generated ports; see .ai/a
   .ai/tasks/S011.T033_OrchestratorWriterSpawned.md
 - [x] S011.T034 — Planning skills on a forge: a state file stays, and a tag marks the removed history
   .ai/tasks/S011.T034_ForgeStateAndHistoryMarker.md
-- [?] S011.T035 — task-compass honours tracker.conf: a forge project shows its state, and nothing is written
+- [x] S011.T035 — task-compass honours tracker.conf: a forge project shows its state, and nothing is written
   .ai/tasks/S011.T035_CompassForgeTracker.md
 
 ## S012 — Post-S4, no sprint open
@@ -701,7 +701,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T019_XaiTwoTrials.md
 - [?] S019.T020 — The plan and roadmap summaries are generated from the briefs, so parallel MRs stop conflicting on them
   .ai/tasks/S019.T020_GeneratedPlanSections.md
-- [?] S019.T022 — task-compass 0.13.2: an open story card spans the board, every field in full
+- [x] S019.T022 — task-compass 0.13.2: an open story card spans the board, every field in full
   .ai/tasks/S019.T022_CompassCardFullWidth.md
 
 ## Backlog — open items
