@@ -88,7 +88,8 @@ def check_golden(text, root_ci):
     for name, body in (("golden-run-dry", dry), ("golden-run-live", live)):
         if body is None:
             errs.append(f"job {name} missing"); continue
-        if not re.search(r"^\s+tags:\s*\[docker\]", body, re.M): errs.append(f"{name}: not pinned to tag docker")
+        tag = "userns" if name == "golden-run-live" else "docker"
+        if not re.search(rf"^\s+tags:\s*\[{tag}\]", body, re.M): errs.append(f"{name}: not pinned to tag {tag}")
         if re.search(r"^\s*-\s+(env|printenv|export -p)\s*$|set -x|set -o xtrace", body, re.M):
             errs.append(f"{name}: can dump the environment")
         if re.search(r"\$(VAULT_TOKEN|GITLAB_TOKEN|GITHUB_TOKEN|GITLAB_PUSH_TOKEN)", body):
@@ -142,13 +143,14 @@ def self_test():
     assert check_ci(run + '    - eval "$(python3 f.py)"\n')
     assert check_ci(run.replace("unset CI_JOB_TOKEN", "true"))
     gold = ("golden-run-dry:\n  tags: [docker]\n  script:\n    - bash tests/test-golden-run.sh\n"
-            "golden-run-live:\n  tags: [docker]\n  rules:\n    - if: $CI_PIPELINE_SOURCE == \"schedule\"\n"
+            "golden-run-live:\n  tags: [userns]\n  rules:\n    - if: $CI_PIPELINE_SOURCE == \"schedule\"\n"
             "      when: never\n    - when: manual\n  script:\n    - bwrap --unshare-user true || exit 77\n"
             "    - runner.py --max-cost-usd 10\n"
             "    - test -n \"$ANTHROPIC_API_KEY\"\n  artifacts:\n    paths:\n      - golden-live/journal.jsonl\n")
     inc = "- local: .gitlab/ci/golden-run.yml"
     assert not check_golden(gold, inc), check_golden(gold, inc)
     assert check_golden(gold, "")
+    assert check_golden(gold.replace("tags: [userns]", "tags: [docker]"), inc)
     assert check_golden(gold.replace("tests/test-golden-run.sh", "x"), inc)
     assert check_golden(gold.replace("    - when: manual", "    - when: always"), inc)
     assert check_golden(gold.replace(" --max-cost-usd 10", ""), inc)

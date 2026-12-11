@@ -20,8 +20,10 @@
 #   before the SDK install and the first API call, so nothing was spent. The
 #   roles' Claude Code sandbox runs commands under bubblewrap, with
 #   allowUnsandboxedCommands false; runner 3's docker executor refuses user
-#   namespaces (gates-sandbox exits 77 for the same reason, ADR 0020), so a
-#   run there would spend toward the cap on roles whose commands cannot run.
+#   namespaces (its ADR 0020), so a run there would spend toward the cap on
+#   roles whose commands cannot run. The job therefore takes the userns
+#   project runner (tag `userns`, runner 4, ai-toolbox only), as gates-sandbox
+#   does; the probe stays, so a runner that lost that setup stops unspent.
 
 golden-run-dry:
   stage: test
@@ -41,7 +43,7 @@ golden-run-dry:
 golden-run-live:
   stage: test
   image: python:3.11
-  tags: [docker]
+  tags: [userns]
   timeout: 1h
   interruptible: false
   resource_group: golden-run-live
