@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { agentKey, runKey, sessionTree } from './sessions'
 import type { AgentRow, OrchTask } from './sessions'
 import { TOKENS } from './sigma'
-import { arcs, chartAgents, chartFailed, chartRunning, dayFill, inkOn, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
+import { arcs, chartAgents, sessionSteps, chartFailed, chartRunning, dayFill, inkOn, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
 import type { Arc } from './sunburst'
 
 const near = (a: number, b: number) => expect(Math.abs(a - b) < 1e-9).toBe(true)
@@ -53,6 +53,24 @@ const threeRuns = (more: Partial<AgentRow> = {}) => {
   const runs = [{ id: 'r1', name: 'one', startedAt: 10 }, { id: 'r2', name: 'two', startedAt: 20 }, { id: 'r3', name: 'three', startedAt: 30 }]
   return build(rows, [], runs).list
 }
+
+// S011.T029: the band reads this figure, so it must be the pane centre's own.
+test('sessionSteps is the centre arc: the list plus a running agent, a ledger, or nothing', () => {
+  const list = [{ id: '1', text: 'a', status: 'completed' as const }, { id: '2', text: 'b', status: 'in_progress' as const }, { id: '3', text: 'c', status: 'pending' as const }]
+  const input = (rows: AgentRow[], ledger: OrchTask[], tasks: typeof list) => ({ rows, runs: [], tones: ledger.length > 0 ? { orch: 1 } : {}, tasks, ledger })
+  const centre = (i: ReturnType<typeof input>) => arcs(sessionTree(i))[0]!.progress
+  // A running agent under a 1/3 list adds 0/1.
+  const agent = input([row('a1', 'running')], [], list)
+  expect(sessionSteps(agent)).toEqual({ done: 1, total: 4 })
+  expect(sessionSteps(agent)).toEqual(centre(agent))
+  // An orchestrator ledger, T1 done and T2 running, beside the list: 2/5.
+  const orch = input([], [task('T1', 'completed'), task('T2', 'running', { agentId: 'w2' })], list)
+  expect(sessionSteps(orch)).toEqual({ done: 2, total: 5 })
+  expect(sessionSteps(orch)).toEqual(centre(orch))
+  // No list and nothing below: nothing to count. No list with an agent: the pane counts the agent.
+  expect(sessionSteps(input([], [], []))).toEqual({ done: 0, total: 0 })
+  expect(sessionSteps(input([row('a1', 'running')], [], []))).toEqual({ done: 0, total: 1 })
+})
 
 test('a node splits its span equally among its children, whatever sits below them', () => {
   const list = threeRuns()

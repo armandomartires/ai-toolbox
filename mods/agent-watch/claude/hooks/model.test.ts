@@ -230,9 +230,20 @@ test('task tools change a loop\'s list: TodoWrite, TaskCreate/TaskUpdate, the pl
   list = taskChange('TaskUpdate', { taskId: '9', status: 'deleted' }, {})!(list)
   expect(list.length).toBe(2)
   expect(taskChange('mcp__x__update_plan', { items: [{ content: 'p', status: 'pending' }] }, {})!(list)).toEqual([{ id: '1', text: 'p', status: 'pending' }])
-  expect(taskChange('mcp__x__wrap_up', {}, {})!(list).every(one => one.status === 'completed')).toBe(true)
+  expect(taskChange('mcp__x__wrap_up', {}, {})!([{ id: '1', text: 'a', status: 'completed' }, { id: '2', text: 'b', status: 'in_progress' }]).every(one => one.status === 'completed')).toBe(true)
   expect(taskChange('TaskCreate', { subject: 'c' }, {})).toBeUndefined()
   expect(taskChange('Bash', {}, {})).toBeUndefined()
+})
+
+// S011.T029, seen live 2026-12-11: a turn that ends mid-plan calls wrap_up, and the app keeps the open steps open.
+test('wrap_up with steps still pending leaves the plan as it was', () => {
+  const plan = [
+    { id: '1', text: 'a', status: 'completed' as const },
+    { id: '2', text: 'b', status: 'completed' as const },
+    { id: '3', text: 'c', status: 'in_progress' as const },
+    { id: '4', text: 'd', status: 'pending' as const },
+  ]
+  expect(taskChange('mcp__ccd_turn__wrap_up', { recap: 'r' }, {})!(plan)).toEqual(plan)
 })
 
 test('update_plan items, advance, done and start follow the app', () => {

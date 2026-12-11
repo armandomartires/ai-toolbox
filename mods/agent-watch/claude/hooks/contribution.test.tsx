@@ -129,7 +129,8 @@ for (const surface of SURFACES) {
       await populate($, on, true, { plan: true })
       const ui = await $.ui.mount(mountProps('task-compass', surface, 'task-compass'))
       const texts = await order(ui)
-      const meter = texts.findIndex(text => /^1\/3$/.test(text))
+      // The plan's 1/3 and the running agent's 0/1, as the pane's centre counts them (S011.T029).
+      const meter = texts.findIndex(text => /^1\/4$/.test(text))
       expect(meter).toBeGreaterThan(-1)
       expect(texts.some(text => /Draw the meter/.test(text))).toBe(true)
       expect(texts.indexOf('BOARD')).toBeLessThan(meter)

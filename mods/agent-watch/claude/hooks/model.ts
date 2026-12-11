@@ -171,7 +171,9 @@ export const taskChange = (tool: string, e: Record<string, unknown>, result: unk
           )
   }
   if (PLAN_TOOL.test(tool)) return list => applyPlan(list, e as PlanUpdate)
-  if (WRAP_TOOL.test(tool)) return list => list.map((task): Task => ({ ...task, status: 'completed' }))
+  // wrap_up checks off a plan whose last step is the one open; a turn that ends
+  // with steps still pending leaves them as they are, as the app does (S011.T029).
+  if (WRAP_TOOL.test(tool)) return list => (list.some(task => task.status === 'pending') ? list : list.map((task): Task => ({ ...task, status: 'completed' })))
 
   return undefined
 }

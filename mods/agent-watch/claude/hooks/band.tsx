@@ -4,7 +4,7 @@ import type { EngineInterface, On, RenderInput } from 'claude-code'
 import { fit, iconOf, isEnded, ledgerBadge, memberTone, progressOf } from './model'
 import { drawnBackground, isOrchWorker, workersOf } from './sessions'
 import { color, elapsed, kit } from './sigma'
-import { stateGlyph, stateTone } from './sunburst'
+import { sessionSteps, stateGlyph, stateTone } from './sunburst'
 import { PANE, TITLE } from './names'
 
 // The same $.state values register.tsx writes: the engine lists a module's
@@ -61,8 +61,12 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
     read($, background),
   ])
   const running = rows.filter(row => row.status === 'running')
-  const { done, total, current } = progressOf(list)
+  const own = progressOf(list)
+  const { current } = own
   const isRun = orchTasks.some(task => !isEnded(task))
+  // The pane centre's count: the list plus what sits below it, background commands included (S011.T029).
+  // An open run draws the ledger instead, so it is not computed then; with no list the band draws no meter.
+  const { done, total } = own.total === 0 || isRun ? own : sessionSteps({ rows, runs: all, tones: held, tasks: list, ledger: orchTasks, policy: mode, isOrchOn: isOn, background: shells }, at)
   if (total === 0 && running.length === 0 && !isRun && !isOn) return undefined
   // The orchestrator's switch and policy, shown while it is on.
   const orch = isOn ? `ORCH ${String(mode).toUpperCase()}` : ''
@@ -185,7 +189,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   const room = cols - width - count.length - 6 - running.length * 2 - 12
   // The ORCH label closes the line, and goes when the step would be cut for it.
   // Every step ticked while a background command runs: the band says what it waits on.
-  const waiting = !isDone && current === undefined && total > 0 && done === total && shellsRunning > 0 ? `${shellsRunning} BACKGROUND RUNNING` : undefined
+  const waiting = !isDone && current === undefined && own.total > 0 && own.done === own.total && shellsRunning > 0 ? `${shellsRunning} BACKGROUND RUNNING` : undefined
   const text = isDone ? 'ALL DONE' : (current ?? waiting ?? '')
   const hasOrch = orch !== '' && room - orch.length - 1 >= text.length
   const step = isDone ? 'ALL DONE' : text !== '' ? fit(text, Math.max(8, room - (hasOrch ? orch.length + 1 : 0))) : ''

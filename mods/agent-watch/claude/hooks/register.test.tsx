@@ -332,9 +332,10 @@ test('the band shows the task list as a bar and the running agents, and nothing 
     ui = await $.ui.mount({ ...BAND, surface })
     const text = async (pattern: RegExp) => (await ui.find({ text: pattern }))?.text
     const on = await ui.find({ type: 'Text', text: /^▰+$/ })
-    expect([on?.text, on?.props.color]).toEqual(['▰▰▰▰▰▰▰', DARK.cyan])
+    // The plan's 1/3 and the running agent's 0/1: the pane centre's count (S011.T029).
+    expect([on?.text, on?.props.color]).toEqual(['▰▰▰▰▰', DARK.cyan])
     expect((await ui.find({ type: 'Text', text: /^▱+$/ }))?.props.color).toBe(DARK.line)
-    expect((await ui.find({ type: 'Text', text: /^1\/3$/ }))?.props.tabular).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /^1\/4$/ }))?.props.tabular).toBe(true)
     expect(await text(/ STEPS/)).toBeDefined()
     expect(await text(/Draw the band/)).toBeDefined()
     expect(await text(/1 RUNNING/)).toBeDefined()
@@ -342,7 +343,8 @@ test('the band shows the task list as a bar and the running agents, and nothing 
     await ui.unmount()
   }
 
-  // wrap_up ticks every step off, but an agent still runs: not done.
+  // The plan is advanced to its end and wrap_up ticks it off, but an agent still runs: not done.
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true } as AppTool)
   await $.tool.call({ tool: 'mcp__ccd_turn__wrap_up', recap: 'done' } as AppTool)
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ text: /ALL DONE/ })).toBeUndefined()
@@ -472,7 +474,7 @@ test('with failed, blocked and cancelled tasks the band counts every ended one a
   await ui.unmount()
 })
 
-test('a run that is not open leaves the band as the task list draws it', { plugins: [{ name: 'task-orchestrator', register: doneRun }] }, async ($, on) => {
+test('a run that is not open leaves the band to the task list, counted as the pane centre counts it', { plugins: [{ name: 'task-orchestrator', register: doneRun }] }, async ($, on) => {
   const clock = mock.clock(on, { now: 1_000 })
   const listed = { value: [] as AgentInfo[] }
   engine(on, listed)
@@ -488,16 +490,23 @@ test('a run that is not open leaves the band as the task list draws it', { plugi
   await ui.unmount()
 
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Draw the band', status: 'in_progress' }, { content: 'Test it', status: 'pending' }] } as AppTool)
+  // The list's 0/2 and the ended run's T1 and T2 at 1/1 each, as the pane's centre counts them (S011.T029).
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ text: /^0\/2$/ })).toBeDefined()
+  expect(await ui.find({ text: /^2\/4$/ })).toBeDefined()
   expect(await ui.find({ text: / STEPS/ })).toBeDefined()
   expect(await ui.find({ text: /TASKS/ })).toBeUndefined()
   expect(await ui.find({ text: /Draw the band/ })).toBeDefined()
   await ui.unmount()
+  // The list finished: band and pane both 4/4, and the band is ALL DONE.
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true } as AppTool)
   await $.tool.call({ tool: 'mcp__ccd_turn__wrap_up', recap: 'done' } as AppTool)
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ text: /^4\/4$/ })).toBeDefined()
   expect(await ui.find({ text: /ALL DONE/ })).toBeDefined()
   await ui.unmount()
+  const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await pane.find({ text: /^4\/4 STEPS$/ })).toBeDefined()
+  await pane.unmount()
 
   // The same list with an agent running is not done, and the agent's glyph and count stay as they were.
   await $.agent.spawn({ prompt: 'look', description: 'Find hooks', subagentType: 'Explore' } as AgentSpawnInput)
@@ -937,10 +946,13 @@ test('a finished task list with a background command still running is not ALL DO
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Run the gate', status: 'in_progress' }, { content: 'Commit', status: 'pending' }] } as AppTool)
   await $.tool.call({ tool: 'Bash', command: './gates.sh', description: 'Run the driver', run_in_background: true })
+  // The last step is advanced to, and wrap_up checks it off.
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', advance: true } as AppTool)
   await $.tool.call({ tool: 'mcp__ccd_turn__wrap_up', recap: 'done' } as AppTool)
   await clock.advance(1_000)
   let ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ text: /^2\/2$/ })).toBeDefined()
+  // The band counts what the pane's centre counts: the plan's two steps and B01's one.
+  expect(await ui.find({ text: /^2\/3$/ })).toBeDefined()
   expect(await ui.find({ text: /ALL DONE/ })).toBeUndefined()
   expect(await ui.find({ text: /1 BACKGROUND RUNNING/ })).toBeDefined()
   await ui.unmount()
@@ -948,9 +960,55 @@ test('a finished task list with a background command still running is not ALL DO
   await $.prompt.submit({ text: notice('b1', 'completed', 'Background command "Run the driver" completed (exit code 0)'), origin: { kind: 'task-notification' } } as never)
   await clock.advance(1_000)
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ text: /^3\/3$/ })).toBeDefined()
   expect(await ui.find({ text: /ALL DONE/ })).toBeDefined()
   expect(await ui.find({ text: /BACKGROUND RUNNING/ })).toBeUndefined()
   await ui.unmount()
+})
+
+// S011.T029, seen live 2026-12-11: the band read 7/7 STEPS · ALL DONE while the pane's centre read 8/8 STEPS.
+test('the band and the pane count the same steps, a background command included, while it runs and after it ends', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  engine(on, { value: [] })
+  backgroundTools(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: Array.from({ length: 7 }, (_, i) => ({ content: `Step ${i + 1}`, status: 'completed' })) } as AppTool)
+  await $.tool.call({ tool: 'Bash', command: 'sleep 120', description: 'Run the driver', run_in_background: true })
+  const both = async (count: string) => {
+    const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    expect(await band.find({ text: new RegExp(`^${count}$`) }), `band ${count}`).toBeDefined()
+    await band.unmount()
+    const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    expect(await pane.find({ text: new RegExp(`^${count} STEPS$`) }), `pane ${count}`).toBeDefined()
+    await pane.unmount()
+  }
+  await clock.advance(1_000)
+  await both('7/8')
+  await $.prompt.submit({ text: notice('b1', 'completed', 'Background command "Run the driver" completed (exit code 0)'), origin: { kind: 'task-notification' } } as never)
+  await clock.advance(1_000)
+  await both('8/8')
+})
+
+// S011.T029, seen live 2026-12-11: step 3 of 7 in progress, the turn over, and both drew 7/7 and 100 %.
+test('a turn that ends mid-plan keeps its open steps open in the band and the pane', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  engine(on, { value: [] })
+  backgroundTools(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  const status = (i: number) => (i < 2 ? 'completed' : i === 2 ? 'in_progress' : 'pending')
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: Array.from({ length: 7 }, (_, i) => ({ content: `Step ${i + 1}`, status: status(i) })) } as AppTool)
+  await $.tool.call({ tool: 'mcp__ccd_turn__wrap_up', recap: 'waiting' } as AppTool)
+  await $.classic.Stop({ stop_hook_active: false, session_id: 's', transcript_path: '/t', cwd: '/p', background_tasks: [] } as never)
+  await clock.advance(1_000)
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await band.find({ text: /^2\/7$/ })).toBeDefined()
+  expect(await band.find({ text: /Step 3/ })).toBeDefined()
+  expect(await band.find({ text: /ALL DONE/ })).toBeUndefined()
+  await band.unmount()
+  const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await pane.find({ text: /^2\/7 STEPS$/ })).toBeDefined()
+  expect(await pane.find({ text: /^100$/ })).toBeUndefined()
+  await pane.unmount()
 })
 
 test('a PowerShell command moved to the background at its timeout is a running shell until its notification', async ($, on) => {

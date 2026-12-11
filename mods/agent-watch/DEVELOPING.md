@@ -70,7 +70,7 @@ In the desktop app a subagent has no TodoWrite, TaskCreate or TaskUpdate, so a s
 
 ## The task list
 
-`taskChange` applies every task tool to a loop's list, the main loop's and a subagent's alike; `applyPlan` repeats the desktop app's `update_plan` semantics (`items` replaces, `advance` completes the step in progress and starts the next pending, `done` and `start` are 1-based) and `wrap_up` completes every step; `task-compass` has its own copy for story matching, kept in step by hand since the sandbox cannot share a module between mods. A test's engine stub answers `ui.render` with a marked `Text`, so a band that passes is told apart from one that drew nothing.
+`taskChange` applies every task tool to a loop's list, the main loop's and a subagent's alike; `applyPlan` repeats the desktop app's `update_plan` semantics (`items` replaces, `advance` completes the step in progress and starts the next pending, `done` and `start` are 1-based) and `wrap_up` completes every step only when none is pending (a turn ended mid-plan keeps its open steps, S011.T029); the band's count is `sessionSteps` in `sunburst.ts`, the pane centre's roll-up; `task-compass` has its own copy for story matching, since the sandbox cannot share a module between mods; that copy still ticks every step on `wrap_up` and gets the same guard in S019.T022. A test's engine stub answers `ui.render` with a marked `Text`, so a band that passes is told apart from one that drew nothing.
 
 ## Activity, alerts, the band's buttons
 

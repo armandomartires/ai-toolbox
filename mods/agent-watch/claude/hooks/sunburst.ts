@@ -3,8 +3,8 @@
 // equally among its children, and rolls steps, tokens and time up the tree;
 // `sunburstSvg` draws it for the surfaces that carry `Svg`; `sunburstCells`
 // rasterises it into braille cells for the terminal's `Raster`.
-import { isActive, tokensText } from './sessions'
-import type { Member, SessionNode } from './sessions'
+import { isActive, sessionTree, tokensText } from './sessions'
+import type { Member, SessionInput, SessionNode } from './sessions'
 import { TOKENS, hms } from './sigma'
 import type { ThemeId, Token } from './sigma'
 
@@ -283,6 +283,16 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
   place(root, 0, 1, undefined)
 
   return out
+}
+
+/**
+ * The steps the pane's centre counts for this session: its own task list plus
+ * what sits below it, background commands included. The band reads the same
+ * figure, so the two never tell different stories (S011.T029).
+ */
+export const sessionSteps = (input: SessionInput, now?: number) => {
+  const centre = arcs(sessionTree(input), { now })[0]
+  return centre === undefined ? { done: 0, total: 0 } : { done: centre.progress.done, total: centre.progress.total }
 }
 
 /** An arc's roll-up and place for the KPI row and the selected-element panel: steps, tokens, time, direct children (a "+N" counts N), state, label, name, code, glyph, tone and its path of names from the centre. */
