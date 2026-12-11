@@ -199,7 +199,7 @@ class TestGolden(SdkHarness):
         self.make_sdk_repo()
         self.assertEqual(self.run_runner(oc.happy()), 0, self.proc.stderr)
         os.makedirs(os.path.join(self.repo, ".claude"))
-        for rel in (".bashrc", ".mcp.json", ".claude/x", ".gitconfig"):
+        for rel in (".bashrc", ".mcp.json", ".claude/x", ".gitconfig", ".idea", ".vscode"):
             open(os.path.join(self.repo, rel), "w").close()
         porcelain = subprocess.run([oc.REAL_GIT, "status", "--porcelain"], cwd=self.repo,
                                    capture_output=True, text=True).stdout

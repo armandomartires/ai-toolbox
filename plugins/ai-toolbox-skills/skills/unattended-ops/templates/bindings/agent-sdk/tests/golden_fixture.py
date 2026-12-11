@@ -70,8 +70,9 @@ def build(root, agents=None, guard=None, guard_json=None):
              # A live preflight reads the status from both sources (job 5936
              # halted on task files with none, and on no tracker.conf).
              "tracker.conf": "# Work tracker (ADR-0037)\ntracker = files\n",
-             "TODO.md": "# Tasks\n\n[ ] = todo, [x] = done\n\n"
-                        + "".join("- [ ] %s\n" % i for i in IDS),
+             # The same status string as the task file: job 5966's preflight
+             # would not equate "**Status**: todo" with "- [ ]".
+             "TODO.md": "# Tasks\n\n" + "".join("- %s — **Status**: todo\n" % i for i in IDS),
              "binding.md": tr.filled_binding(values)}
     for i in IDS:
         files[".ai/tasks/%s_demo.md" % i] = (

@@ -95,8 +95,10 @@ GUARD_ANSWERS = ("deny", "ask")
 # Claude Code's Linux sandbox protects these paths in a role's cwd and creates
 # each missing one there as a mount point, so a role's `git status` sees them
 # untracked (job 5936: preflight halted on a "dirty" tree it had not touched).
-SANDBOX_PLACEHOLDERS = (".bash_profile", ".bashrc", ".claude/", ".gitconfig", ".gitmodules",
-                        ".idea/", ".mcp.json", ".profile", ".ripgreprc", ".vscode/",
+# No trailing slash: a mount point may be a file or a directory (job 5966 had
+# `.idea` and `.vscode` as files, past a directory-only pattern).
+SANDBOX_PLACEHOLDERS = (".bash_profile", ".bashrc", ".claude", ".gitconfig", ".gitmodules",
+                        ".idea", ".mcp.json", ".profile", ".ripgreprc", ".vscode",
                         ".zprofile", ".zshrc")
 
 
@@ -263,7 +265,7 @@ class SdkDriver(base.Driver):
         the root. driver_checks() hands the names to preflight.
         """
         absent = [n for n in SANDBOX_PLACEHOLDERS
-                  if not os.path.lexists(os.path.join(self.repo, n.rstrip("/")))]
+                  if not os.path.lexists(os.path.join(self.repo, n))]
         self.sandbox_excluded = absent
         if not absent:
             return
