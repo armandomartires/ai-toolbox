@@ -2673,3 +2673,21 @@ test('/orchestrate trace lists the turn events in order, with origin, text and t
   expect(events[4]).toBe('turn.complete - - personTurn=false')
   expect(events[5]).toBe('command.run none "/orchestrate trace" personTurn=false')
 })
+
+test('a session dispatch in a prompt sent after slash commands, a reload among them, is handed off in that turn (S019.T030, B-073)', async ($, on) => {
+  mock.clock(on, { now: 1_000 })
+  mock.store(on)
+  mock.env(on, {})
+  engine(on, { model: 'claude-opus-5-5' })
+  // The order the live trace recorded on 2026-12-12: each command first, then the message's prompt.
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on', origin: { kind: 'composer' } } as never)
+  await $.prompt.submit({ text: 'Dispatch one lookup task as a session', context: [], origin: { kind: 'composer' } } as never)
+  const answer = String((await $.tool.call(dispatch({ id: 'P2', class: 'lookup', objective: 'Find it', runAs: 'session' }))).result)
+  expect(answer).toContain('mcp__ccd_session__start_session')
+  expect(answer).not.toContain("waiting for the person's turn")
+  // The coordinator's turn ends: a session task dispatched after it waits for the person.
+  await $.turn.complete({ reason: 'answer', answer: 'done', durationMs: 1, isAborted: false, turnId: 't' } as never)
+  const later = String((await $.tool.call(dispatch({ id: 'P3', class: 'lookup', objective: 'Find it', runAs: 'session' }))).result)
+  expect(later).toContain("waiting for the person's turn")
+})

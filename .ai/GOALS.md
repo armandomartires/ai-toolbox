@@ -738,7 +738,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T028_CompassThreeColumnsDatesFold.md
 - [x] S019.T029 — mcp-tool-lock.py: a bounded read and the whole server tree ended (B-077)
   .ai/tasks/S019.T029_ToolLockBoundedServer.md
-- [>] S019.T030 — task-orchestrator: the person's-turn gate holds after slash commands in the same message (B-073)
+- [x] S019.T030 — task-orchestrator: the person's-turn gate holds after slash commands in the same message (B-073)
   .ai/tasks/S019.T030_OrchestratorTurnGateSlashCommands.md
 
 ## Backlog — open items
