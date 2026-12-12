@@ -732,7 +732,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T025_CompassTitleNoSprint.md
 - [x] S019.T026 — task-compass 0.13.6: a .ai/ with a roadmap but no entry point says so, not an empty board
   .ai/tasks/S019.T026_CompassLayerNoEntrypoint.md
-- [?] S019.T027 — task-compass Codex bundle 0.2.0: the layout Codex loads, and a story tool told its project (B-076)
+- [x] S019.T027 — task-compass Codex bundle 0.2.0: the layout Codex loads, and a story tool told its project (B-076)
   .ai/tasks/S019.T027_CompassCodexBundleLayout.md
 - [?] S019.T028 — task-compass 0.14.0: at most 3 columns, a start and completion date per sprint, a done sprint starts folded
   .ai/tasks/S019.T028_CompassThreeColumnsDatesFold.md
