@@ -81,8 +81,8 @@ declare module 'claude-code' {
       openCard: string | null
       /** The first sprint the carousel shows once the person scrolled it; null follows the current sprint. */
       railStart: number | null
-      /** The numbers of the sprints folded to their header, progress and toggle; the rest show their stories. */
-      foldedSprints: number[]
+      /** The person's fold choice by sprint number: true folds a sprint to its header, progress and toggle, false shows its stories; a sprint with no choice is folded when done, else shown. */
+      sprintFolds: Record<number, boolean>
       /** The rows the person dragged this mod's panels' bodies to, by pane, handle and surface (sigma.tsx `heldOf`); a panel not listed sizes itself (ADR-0053). */
       panelRows: Record<string, number>
     }

@@ -178,13 +178,86 @@ export const parseSprints = (markdown: string): Sprint[] => {
   }))
 }
 
-/** GOALS.md with one story's checkbox changed; undefined when no such story. */
+const DATE = '\\d{4}-\\d{2}-\\d{2}'
+const DATES_GRAMMAR = new RegExp(`^(${DATE})\\s*(?:→|->|[–—-])\\s*(${DATE}|\\(open\\))?$`, 'i')
+const ISO_DAY = new RegExp(`^${DATE}$`)
+
+/**
+ * A sprint's `Dates:` text in the grammar the stamping knows (the pane reads
+ * more forms, `to` and a lone date, in rails.ts; a line stamping does not
+ * know is left as written, the safe side):
+ * `2026-11-02 → 2026-11-13` (arrow, `->` or a dash), or a start with an arrow
+ * and nothing after it, or `(open)`, which has not ended. Anything else, a
+ * lone date included, is free text: undefined.
+ */
+export const parseDates = (text: string): { start: string; end?: string } | undefined => {
+  const m = DATES_GRAMMAR.exec(text.trim())
+  if (!m?.[1]) return undefined
+
+  return m[2] && /^\d/.test(m[2]) ? { start: m[1], end: m[2] } : { start: m[1] }
+}
+
+const datesText = (start: string, end: string | undefined) => (end ? `${start} → ${end}` : `${start} →`)
+
+/** Where each sprint's heading, its `Goal:` line and its `Dates:` line sit (0-based; -1 for none), read as parseSprints reads. */
+const sprintLines = (markdown: string) => {
+  const found: { heading: number; goal: number; dates: number }[] = []
+  let story = false
+  let isInComment = false
+  markdown.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trimEnd()
+    if (isInComment) {
+      if (line.includes('-->')) isInComment = false
+      return
+    }
+    if (line.trimStart().startsWith('<!--')) {
+      isInComment = !line.includes('-->')
+      return
+    }
+    if (SPRINT_HEADING.test(line)) {
+      found.push({ heading: i, goal: -1, dates: -1 })
+      story = false
+      return
+    }
+    if (/^#\s/.test(line)) {
+      story = false
+      return
+    }
+    if (line.trim() === '') return
+    if (ITEM.test(line)) {
+      if (found.length === 0) found.push({ heading: -1, goal: -1, dates: -1 })
+      story = true
+      return
+    }
+    if (/^\s/.test(raw) && story) return
+    const here = found.at(-1)
+    const field = FIELD.exec(line.trim())
+    if (!here || !field?.[1]) return
+    const name = field[1].toLowerCase()
+    if (name === 'goal') here.goal = i
+    else if (name.startsWith('date')) here.dates = i
+  })
+
+  return found
+}
+
+/**
+ * GOALS.md with one story's checkbox changed; undefined when no such story.
+ * Given `today` (`YYYY-MM-DD`, the caller's UTC day: core has no clock), it
+ * also keeps the sprint's `Dates:` line: the first story moved off to-do sets
+ * the start, the last story done sets the completion date, and reopening a
+ * story of a sprint that was complete clears it (a planned end date on a
+ * sprint still under way is left as written). A sprint with no `Dates:` line gets
+ * one under its heading; a line that is free text is left as written.
+ */
 export const setStoryStatus = (
   markdown: string,
   id: string,
   status: Status,
+  today?: string,
 ): string | undefined => {
-  const story = parseSprints(markdown)
+  const before = parseSprints(markdown)
+  const story = before
     .flatMap(sprint => sprint.stories)
     .find(one => one.id === id)
   if (!story) return undefined
@@ -195,6 +268,27 @@ export const setStoryStatus = (
   if (!item) return undefined
   const marker = MARKER[status]
   lines[story.line] = `${item[1]} ${marker === null ? '' : `[${marker}] `}${item[3] ?? ''}`
+
+  if (today !== undefined && ISO_DAY.test(today) && story.status !== status) {
+    const n = Number(id.split('.')[0])
+    const sprint = before.find(one => one.n === n)
+    const at = sprintLines(markdown)[n - 1]
+    const known = sprint && sprint.dates !== '' ? parseDates(sprint.dates) : {}
+    if (sprint && at && at.heading >= 0 && known) {
+      let { start, end } = known as { start?: string; end?: string }
+      const stories = sprint.stories.map(one => (one.id === id ? status : one.status))
+      if (!start && ['in_progress', 'review', 'blocked', 'done'].includes(status)) start = today
+      if (stories.every(one => one === 'done')) {
+        end = today
+        start ??= today
+      } else if (sprint.stories.length > 0 && sprint.stories.every(one => one.status === 'done')) end = undefined
+      if (start && (start !== known.start || end !== known.end)) {
+        const text = datesText(start, end)
+        if (at.dates >= 0) lines[at.dates] = (lines[at.dates] ?? '').replace(/^(\s*[^:]*:\s*).*$/, (_, head: string) => head + text)
+        else lines.splice(at.goal === at.heading + 1 ? at.goal + 1 : at.heading + 1, 0, `Dates: ${text}`)
+      }
+    }
+  }
 
   return lines.join(eol)
 }

@@ -22,7 +22,8 @@ const folder = (goals?: string) => {
   return dir
 }
 
-const GOALS = '## Sprint 1 — Ports\n- [>] OpenCode port\n- [ ] Codex port\n- [x] Core\n'
+// A dated sprint: the story tool stamps the dates of one that has none (below).
+const GOALS = '## Sprint 1 — Ports\nDates: 2026-01-01 →\n- [>] OpenCode port\n- [ ] Codex port\n- [x] Core\n'
 
 test('the story tool writes the new status into .ai/GOALS.md', () => {
   const dir = folder(GOALS)
@@ -135,4 +136,14 @@ test('a tracker.conf error carries the file name once, and a byte order mark is 
   const bom = withConf('\uFEFFtracker = files\n', GOALS)
   assert.match(runStory(bom, { story: '1.2', status: 'review' }), /^Compass cannot read this project's tracker\.conf:1: the file starts with a byte-order mark; save it as UTF-8 without one\. Fix the declaration/)
   assert.equal(readFileSync(goalsFile(bom), 'utf8'), GOALS)
+})
+
+test('the story tool stamps the sprint\'s dates with today\'s UTC day (S019.T028)', () => {
+  const today = new Date().toISOString().slice(0, 10)
+  const dir = folder('## Sprint 1 — Ports\n- [ ] A\n- [ ] B\n')
+  runStory(dir, { story: '1.1', status: 'in_progress' })
+  assert.equal(readFileSync(goalsFile(dir), 'utf8'), `## Sprint 1 — Ports\nDates: ${today} →\n- [>] A\n- [ ] B\n`)
+  runStory(dir, { story: '1.1', status: 'done' })
+  runStory(dir, { story: '1.2', status: 'done' })
+  assert.equal(readFileSync(goalsFile(dir), 'utf8'), `## Sprint 1 — Ports\nDates: ${today} → ${today}\n- [x] A\n- [x] B\n`)
 })

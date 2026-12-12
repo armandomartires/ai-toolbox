@@ -354,3 +354,76 @@ test('confProblem carries the error once and ends it with one full stop', () => 
   assert.doesNotMatch(confProblem('tracker.conf: x.'), /\.\./)
   assert.doesNotMatch(confProblem('tracker.conf: x'), /tracker\.conf: tracker\.conf/)
 })
+
+// Sprint dates stamped by setStoryStatus (S019.T028): the caller passes today, core has no clock.
+const DATED = (dates?: string, stories = ['- [ ] A', '- [ ] B']) =>
+  ['# P', '', '## Sprint 1 — One', 'Goal: Base', ...(dates === undefined ? [] : [`Dates: ${dates}`]), ...stories, ''].join('\n')
+const datesOf = (markdown: string | undefined) => parseSprints(markdown ?? '')[0]?.dates
+
+test('the first story moved sets the sprint start to today; later moves and a todo move keep it as it is', () => {
+  const T = '2026-12-12'
+  const started = setStoryStatus(DATED('2026-11-02 →'), '1.1', 'in_progress', T)
+  assert.equal(datesOf(started), '2026-11-02 →')
+  for (const status of ['in_progress', 'review', 'blocked', 'done'] as const) {
+    assert.equal(datesOf(setStoryStatus(DATED(), '1.1', status, T)), '2026-12-12 →', status)
+  }
+  assert.equal(datesOf(setStoryStatus(DATED(), '1.1', 'todo', T)), '')
+  assert.equal(datesOf(setStoryStatus(DATED(), '1.1', 'backlog', T)), '')
+})
+
+test('the last story done sets the completion date, keeping the start; with no start it is today too', () => {
+  const T = '2026-12-13'
+  const half = DATED('2026-12-12 →', ['- [x] A', '- [>] B'])
+  const full = setStoryStatus(half, '1.2', 'done', T)
+  assert.equal(datesOf(full), '2026-12-12 → 2026-12-13')
+  assert.ok(full?.includes('\nDates: 2026-12-12 → 2026-12-13\n'))
+  assert.equal(datesOf(setStoryStatus(DATED(undefined, ['- [>] A']), '1.1', 'done', T)), '2026-12-13 → 2026-12-13')
+  // Not every story done: no completion.
+  assert.equal(datesOf(setStoryStatus(DATED('2026-12-12 →'), '1.1', 'done', T)), '2026-12-12 →')
+})
+
+test('reopening a story of a complete sprint clears its completion date and keeps its start', () => {
+  const complete = DATED('2026-12-12 → 2026-12-13', ['- [x] A', '- [x] B'])
+  const reopened = setStoryStatus(complete, '1.2', 'in_progress', '2026-12-14')
+  assert.equal(datesOf(reopened), '2026-12-12 →')
+  assert.equal(datesOf(setStoryStatus(complete, '1.2', 'todo', '2026-12-14')), '2026-12-12 →')
+})
+
+test('a sprint with no Dates line gets one under its heading, after a Goal line that follows it', () => {
+  const T = '2026-12-12'
+  const withGoal = setStoryStatus(DATED(), '1.1', 'in_progress', T)
+  assert.equal(withGoal?.split('\n').slice(2, 6).join('|'), '## Sprint 1 — One|Goal: Base|Dates: 2026-12-12 →|- [>] A')
+  const bare = ['## Sprint 1', '- [ ] A', ''].join('\n')
+  assert.equal(setStoryStatus(bare, '1.1', 'in_progress', T), ['## Sprint 1', 'Dates: 2026-12-12 →', '- [>] A', ''].join('\n'))
+  assert.equal(setStoryStatus(bare.replace(/\n/g, '\r\n'), '1.1', 'done', T)?.split('\r\n')[1], 'Dates: 2026-12-12 → 2026-12-12')
+})
+
+test('a Dates line that is not in the known grammar is left as written; its story still changes', () => {
+  const T = '2026-12-12'
+  for (const text of ['Q4 2026', 'sometime in December', '2026-12', '2026-12-01']) {
+    const next = setStoryStatus(DATED(text, ['- [>] A', '- [x] B']), '1.1', 'done', T)
+    assert.equal(next, DATED(text, ['- [x] A', '- [x] B']), text)
+  }
+})
+
+test('with no today, or a today that is not a date, nothing is stamped', () => {
+  assert.equal(setStoryStatus(DATED(), '1.1', 'done'), DATED(undefined, ['- [x] A', '- [ ] B']))
+  assert.equal(setStoryStatus(DATED(), '1.1', 'done', 'today'), DATED(undefined, ['- [x] A', '- [ ] B']))
+})
+
+test('a move that changes no status stamps nothing, and answerStory passes today on', () => {
+  const same = DATED('2026-11-02 → 2026-11-13', ['- [x] A', '- [x] B'])
+  assert.equal(setStoryStatus(same, '1.1', 'done', '2026-12-12'), same)
+  const answer = answerStory(DATED(), { story: '1.1', status: 'in_progress' }, '2026-12-12')
+  assert.equal(datesOf(answer.markdown), '2026-12-12 →')
+  assert.equal(datesOf(answerStory(DATED(), { story: '1.1', status: 'in_progress' }).markdown), '')
+})
+
+test('stamping leaves a file with no heading alone, edits a Dates line after the stories in place, and counts a commented ## as no sprint', () => {
+  const T = '2026-12-12'
+  assert.equal(setStoryStatus('- [ ] A\n- [ ] B\n', '1.1', 'in_progress', T), '- [>] A\n- [ ] B\n')
+  const after = setStoryStatus('## S\n- [>] A\nDates: 2026-11-02 →\n', '1.1', 'done', T)
+  assert.equal(after, '## S\n- [x] A\nDates: 2026-11-02 → 2026-12-12\n')
+  const commented = '<!-- ## Old -->\n<!--\n## Older\n-->\n## Real\n- [ ] A\n'
+  assert.equal(setStoryStatus(commented, '1.1', 'in_progress', T), '<!-- ## Old -->\n<!--\n## Older\n-->\n## Real\nDates: 2026-12-12 →\n- [>] A\n')
+})

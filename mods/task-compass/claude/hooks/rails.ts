@@ -4,7 +4,7 @@ import type { Token } from './sigma'
 
 /** The narrowest a sprint's column gets, and the most columns shown. */
 export const COLUMN_MIN = 22
-const COLUMNS_MAX = 4
+const COLUMNS_MAX = 3
 /** The rail and a space, left of a live task, a progress line or an open card. */
 export const RAIL_GUTTER = 2
 const BAR = 5
@@ -111,16 +111,43 @@ export const carousel = (cols: number, sprintCount: number, cur: number, scrolle
   }
 }
 
-/**
- * The day a sprint ends: the date after the arrow or dash of its `Dates:`
- * line, else its last date. An arrow or dash with nothing after it, or
- * `(open)`, says it has not ended: `2026-10-19 →` has no end.
- */
-export const sprintEnd = (sprint: Sprint): string | undefined => {
-  const range = /\d{4}-\d{2}-\d{2}\s*(?:→|->|[–—-])\s*(\d{4}-\d{2}-\d{2}|\(open\)|$)/i.exec(sprint.dates)
-  if (range) return /^\d/.test(range[1] ?? '') ? range[1] : undefined
+const DAY = '\\d{4}-\\d{2}-\\d{2}'
+const RANGE = new RegExp(`(${DAY})(?:\\s*(?:→|->|[–—-])\\s*|\\s+to\\s+)(${DAY}|\\(open\\)|$)`, 'i')
 
-  return sprint.dates.match(/\d{4}-\d{2}-\d{2}/g)?.at(-1)
+/**
+ * A sprint's start and end days from its `Dates:` text, the one reading the
+ * pane's end-of-sprint and dates row share: `start → end` (arrow, dash or
+ * `to`); an arrow or dash with nothing after it, or `(open)`, has no end, so
+ * `2026-10-19 →` starts and has not ended; else the first and last date, so a
+ * lone date is a one-day sprint. (core/board.ts's stamping reads a stricter
+ * grammar and leaves other lines untouched, the safe side.)
+ */
+const sprintDays = (sprint: Sprint): { start?: string; end?: string } => {
+  const range = RANGE.exec(sprint.dates)
+  if (range) return { start: range[1], end: /^\d/.test(range[2] ?? '') ? range[2] : undefined }
+  const dates = sprint.dates.match(new RegExp(DAY, 'g')) ?? []
+
+  return { start: dates[0], end: dates.at(-1) }
+}
+
+/** The day a sprint ends: the date after the arrow or dash of its `Dates:` line, else its last date; undefined while open (`2026-10-19 →`, `(open)`). */
+export const sprintEnd = (sprint: Sprint): string | undefined => sprintDays(sprint).end
+
+/** The day a sprint starts: the first date of its `Dates:` line; undefined without one. */
+export const sprintStart = (sprint: Sprint): string | undefined => sprintDays(sprint).start
+
+/**
+ * A sprint's start and completion as its column shows them: `11-02 → 11-13`
+ * within one year, `26-12-28→27-01-08` across two (no spaces: a 22-cell column
+ * holds 17), `11-02 →` while it has no end; undefined without a start (S019.T028).
+ */
+export const datesRow = (sprint: Sprint): string | undefined => {
+  const { start, end } = sprintDays(sprint)
+  if (!start) return undefined
+  if (end === undefined) return `${start.slice(5)} →`
+  if (end.slice(0, 4) === start.slice(0, 4)) return `${start.slice(5)} → ${end.slice(5)}`
+
+  return `${start.slice(2)}→${end.slice(2)}`
 }
 
 /** A sprint's name on the pane: `S087`, or `S3` for a GOALS.md sprint. */
@@ -211,8 +238,8 @@ export type ColumnContext = {
  * A sprint's column, top to bottom: its dot, its progress, then its stories
  * with Claude's live tasks under the one being worked on, a run of the rail
  * between dots while there is room. A long column folds its leading done
- * stories into one dot. Under the progress line
- * hangs the sprint's fold toggle (`▾ HIDE`, or `▸ SHOW N` with the N rows it
+ * stories into one dot. Under the progress line hangs the sprint's dates
+ * (`datesRow`, when it has a start), then its fold toggle (`▾ HIDE`, or `▸ SHOW N` with the N rows it
  * hides), which a sprint with no stories does not have.
  */
 export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
@@ -294,6 +321,11 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
     dim: !late,
   }
 
+  const dates = datesRow(one)
+  const datesLine: Row[] = dates
+    ? [{ prefix: '│ ', glyph: '', color: 'line', text: dates, dim: true }]
+    : []
+
   const taskRows = (story: Story): Row[] => {
     if (story.id !== focusId || tasks.length === 0) return []
     const finished = tasks.filter(task => task.status === 'completed')
@@ -353,8 +385,8 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
     fold: { n: one.n, isFolded: ctx.isFolded === true, hidden: 0 },
   }
   const hasToggle = one.stories.length > 0
-  // The header, its progress, its toggle and the rail under them.
-  const top = hasToggle ? [header, progress, toggle] : [header, progress]
+  // The header, its progress, its dates, its toggle and the rail under them.
+  const top = hasToggle ? [header, progress, ...datesLine, toggle] : [header, progress, ...datesLine]
   const fixed = height(top) + 1
 
   // Leading done stories fold into one dot when the column runs long.

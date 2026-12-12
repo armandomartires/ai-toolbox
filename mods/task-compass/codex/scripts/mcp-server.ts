@@ -82,7 +82,7 @@ export const runStory = (dir: string, input: StoryInput): string => {
   if ('error' in tracker) return confProblem(tracker.error)
   if (isForge(tracker)) return forgeDecline(tracker)
   const file = join(folder, GOALS_PATH)
-  const answer = answerStory(existsSync(file) ? readFileSync(file, 'utf8') : undefined, input)
+  const answer = answerStory(existsSync(file) ? readFileSync(file, 'utf8') : undefined, input, new Date().toISOString().slice(0, 10))
   if (answer.markdown !== undefined) writeFileSync(file, answer.markdown, 'utf8')
 
   return answer.result

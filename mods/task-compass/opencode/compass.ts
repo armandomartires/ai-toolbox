@@ -41,7 +41,7 @@ export const runStory = (dir: string, input: StoryInput): string => {
   const tracker = readTracker(dir)
   if ('error' in tracker) return confProblem(tracker.error)
   if (isForge(tracker)) return forgeDecline(tracker)
-  const answer = answerStory(readGoals(dir), input)
+  const answer = answerStory(readGoals(dir), input, new Date().toISOString().slice(0, 10))
   if (answer.markdown !== undefined) writeFileSync(goalsFile(dir), answer.markdown, 'utf8')
 
   return answer.result

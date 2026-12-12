@@ -18,8 +18,10 @@ const openCard = atom({ plugin: 'task-compass', key: 'openCard' } as const, null
 const railStart = atom({ plugin: 'task-compass', key: 'railStart' } as const, null)
 const source = atom({ plugin: 'task-compass', key: 'source' } as const, 'goals')
 const forge = atom({ plugin: 'task-compass', key: 'forge' } as const, null)
-// The sprints folded to their header and progress (none by default).
-const foldedSprints = atom({ plugin: 'task-compass', key: 'foldedSprints' } as const, [])
+// The person's choice per sprint number: true folded to its header, progress and toggle, false open. A sprint with no choice
+// follows its default, done folded and any other open, so a choice outlives a change of the sprint's status (S019.T028).
+// A new key: the list the earlier `foldedSprints` kept is not a choice.
+const sprintFolds = atom({ plugin: 'task-compass', key: 'sprintFolds' } as const, {})
 // The rows the person dragged this mod's panels to (ADR-0053), read with `heldOf`, written by `resizeAnswer`.
 const panelRows = atom({ plugin: 'task-compass', key: 'panelRows' } as const, {})
 export const PANE = 'task-compass'
@@ -149,7 +151,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.13.6'
+export const VERSION = '0.14.0'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -247,7 +249,7 @@ export const registerPane = (on: On) => {
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
     const { frame, panel, pressable } = kit(ui, e.surface)
-    const [sprintList, declared, taskList, at, where, opened, scrolled, from, foldedList, heldRowsMap, card] = await Promise.all([
+    const [sprintList, declared, taskList, at, where, opened, scrolled, from, foldChoices, heldRowsMap, card] = await Promise.all([
       read($, sprints),
       read($, focus),
       read($, tasks),
@@ -256,7 +258,7 @@ export const registerPane = (on: On) => {
       read($, openCard),
       read($, railStart),
       read($, source),
-      read($, foldedSprints),
+      read($, sprintFolds),
       read($, panelRows),
       read($, forge),
     ])
@@ -285,12 +287,12 @@ export const registerPane = (on: On) => {
     const view = carousel(body, sprintList.length, cur, scrolled)
     const { first, centred, later, columnWidth, cardWidth, inner } = view
     const shown = sprintList.slice(first, first + view.count)
-    const folds = new Set(foldedList)
-    // A fold toggle (`▾ HIDE` open, `▸ SHOW …` folded) in the control token, with its hotkey on the terminal only.
+        // A fold toggle (`▾ HIDE` open, `▸ SHOW …` folded) in the control token, with its hotkey on the terminal only.
     // Every press here is a `pressable`: a desktop draws a Button's words in its own colour, so there they are a Text beside it (TASK-0241).
     const foldButton = (key: string, hotkey: string | undefined, text: string, flip: () => void) =>
       pressable({ key, label: text, token: controlToken(), hotkey: isTerminal ? hotkey : undefined, onPress: flip }, <Text color={color(controlToken())}>{text}</Text>)
-    const flipSprint = (n: number) => () => void update($, foldedSprints, now => (now.includes(n) ? now.filter(one => one !== n) : [...now, n]))
+    // A press sets the choice to the opposite of what is drawn now.
+    const flipSprint = (n: number, isFolded: boolean) => () => void update($, sprintFolds, now => ({ ...now, [n]: !isFolded }))
     // `k` folds the current sprint's rows, the one the carousel centres.
     const currentN = sprintList[cur]?.n
     const scrollTo = (start: number | null) => () => void update($, railStart, () => start)
@@ -351,11 +353,11 @@ export const registerPane = (on: On) => {
         </Text>
       ) : null
       if (row.fold) {
-        const { n } = row.fold
+        const { n, isFolded } = row.fold
         return (
           <Box flexDirection="row">
             {prefix}
-            {foldButton(`fold-s${n}`, n === currentN ? 'k' : undefined, row.text, flipSprint(n))}
+            {foldButton(`fold-s${n}`, n === currentN ? 'k' : undefined, row.text, flipSprint(n, isFolded))}
           </Box>
         )
       }
@@ -436,7 +438,7 @@ export const registerPane = (on: On) => {
         // A desktop's content box can measure a cell short of the count; a cell to spare keeps a line from wrapping again.
         inner: isTerminal ? inner : Math.max(4, inner - 1),
         nowMs: at,
-        isFolded: folds.has(one.n),
+        isFolded: foldChoices[one.n] ?? one.status === 'done',
       }),
     )
     // A held board makes room for the open card under its columns: the card's rows come off theirs, so they fold their

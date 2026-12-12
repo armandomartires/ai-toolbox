@@ -303,7 +303,7 @@
                   "children": [
                    {
                     "children": [
-                     "▾ HIDE"
+                     "▸ SHOW 2"
                     ],
                     "props": {
                      "color": "#6b737d"
@@ -316,141 +316,7 @@
                   },
                   "props": {
                    "key": "fold-s1",
-                   "label": "▾ HIDE",
-                   "plain": true
-                  },
-                  "type": "Button"
-                 }
-                ],
-                "props": {
-                 "flexDirection": "row"
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "children": [
-                   "│"
-                  ],
-                  "props": {
-                   "color": "#3a4048"
-                  },
-                  "type": "Text"
-                 }
-                ],
-                "props": {
-                 "flexDirection": "column",
-                 "width": 1
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     "●"
-                    ],
-                    "props": {
-                     "color": "#e8ecef"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "props": {
-                   "flexShrink": 0,
-                   "key": "glyph"
-                  },
-                  "type": "Box"
-                 },
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     " Parse the board"
-                    ],
-                    "props": {
-                     "color": "#7e8790",
-                     "wrap": "truncate-end"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
-                  "props": {
-                   "key": "st1.1",
-                   "label": " Parse the board",
-                   "plain": true
-                  },
-                  "type": "Button"
-                 }
-                ],
-                "props": {
-                 "flexDirection": "row"
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "children": [
-                   "│"
-                  ],
-                  "props": {
-                   "color": "#3a4048"
-                  },
-                  "type": "Text"
-                 }
-                ],
-                "props": {
-                 "flexDirection": "column",
-                 "width": 1
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     "●"
-                    ],
-                    "props": {
-                     "color": "#e8ecef"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "props": {
-                   "flexShrink": 0,
-                   "key": "glyph"
-                  },
-                  "type": "Box"
-                 },
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     " Draw the carousel"
-                    ],
-                    "props": {
-                     "color": "#7e8790",
-                     "wrap": "truncate-end"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
-                  "props": {
-                   "key": "st1.2",
-                   "label": " Draw the carousel",
+                   "label": "▸ SHOW 2",
                    "plain": true
                   },
                   "type": "Button"
@@ -1463,7 +1329,7 @@
   },
   "props": {
    "flexDirection": "column",
-   "minHeight": 50
+   "flexGrow": 1
   },
   "type": "Box"
  }

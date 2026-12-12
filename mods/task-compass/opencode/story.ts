@@ -93,8 +93,8 @@ export type StoryInput = { story?: unknown; status?: unknown }
 /** What a call of the story tool does: the answer, and GOALS.md's new text when it changed. */
 export type StoryAnswer = { result: string; markdown?: string }
 
-/** The story tool on GOALS.md's text; undefined text is a folder with no board. */
-export const answerStory = (markdown: string | undefined, input: StoryInput): StoryAnswer => {
+/** The story tool on GOALS.md's text; undefined text is a folder with no board. `today` is the caller's UTC day, `YYYY-MM-DD`, for the sprint's dates. */
+export const answerStory = (markdown: string | undefined, input: StoryInput, today?: string): StoryAnswer => {
   if (markdown === undefined) {
     return { result: `No ${GOALS_PATH} in this folder. Create one: each "## " heading is a sprint, each "- [ ] item" under it a story.` }
   }
@@ -108,7 +108,7 @@ export const answerStory = (markdown: string | undefined, input: StoryInput): St
   const raw = String(input.status)
   const status = (STATUSES as string[]).includes(raw) ? (raw as Status) : statusFromWords(raw)
   if (!status) return { result: `Unknown status "${raw}". Use one of: ${STATUSES.join(', ')}.` }
-  const next = setStoryStatus(markdown, id, status)
+  const next = setStoryStatus(markdown, id, status, today)
   if (next === undefined) return { result: `Could not find story ${id}'s line in ${GOALS_PATH}.` }
   const result = `Story ${id} "${story.title}" is now ${LABEL[status]}.`
 

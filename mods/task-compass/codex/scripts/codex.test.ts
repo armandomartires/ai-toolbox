@@ -18,7 +18,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const dirs: string[] = []
 after(() => dirs.forEach(dir => rmSync(dir, { recursive: true, force: true })))
 
-const GOALS = '## Sprint 1 — Ports\n- [x] OpenCode port\n- [>] Codex port\n- [ ] Marketplace entry\n'
+// A dated sprint: the story tool stamps the dates of one that has none (below).
+const GOALS = '## Sprint 1 — Ports\nDates: 2026-01-01 →\n- [x] OpenCode port\n- [>] Codex port\n- [ ] Marketplace entry\n'
 const folder = (goals?: string) => {
   const dir = mkdtempSync(join(tmpdir(), 'compass-cx-'))
   dirs.push(dir)
@@ -264,4 +265,14 @@ test('started as Codex starts it, from the bundle with the .mcp.json command, th
   const lines = run.stdout.trim().split('\n').map(line => JSON.parse(line))
   assert.match(lines[1].result.content[0].text, /Story 1\.3 "Marketplace entry" is now Done\./, run.stderr)
   assert.match(readFileSync(join(project, '.ai', 'GOALS.md'), 'utf8'), /- \[x\] Marketplace entry/)
+})
+
+test('tools/call story stamps the sprint\'s dates with today\'s UTC day (S019.T028)', () => {
+  const today = new Date().toISOString().slice(0, 10)
+  const dir = folder('## Sprint 1 — Ports\n- [ ] A\n- [ ] B\n')
+  handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'story', arguments: { story: '1.1', status: 'in_progress' } } }, dir)
+  assert.equal(readFileSync(join(dir, '.ai', 'GOALS.md'), 'utf8'), `## Sprint 1 — Ports\nDates: ${today} →\n- [>] A\n- [ ] B\n`)
+  handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'story', arguments: { story: '1.1', status: 'done' } } }, dir)
+  handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'story', arguments: { story: '1.2', status: 'done' } } }, dir)
+  assert.equal(readFileSync(join(dir, '.ai', 'GOALS.md'), 'utf8'), `## Sprint 1 — Ports\nDates: ${today} → ${today}\n- [x] A\n- [x] B\n`)
 })

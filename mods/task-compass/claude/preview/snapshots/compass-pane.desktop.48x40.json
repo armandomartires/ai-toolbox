@@ -447,17 +447,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "              "
+                          ],
+                          "props": {
+                           "color": "#7e8790"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "s1",
+                         "label": "              ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "s1",
-                   "label": "S1 Foundations",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -553,171 +592,62 @@
                   "children": [
                    {
                     "children": [
-                     "▾ HIDE"
+                     "▸ SHOW 2"
                     ],
                     "props": {
                      "color": "#6b737d"
                     },
                     "type": "Text"
-                   }
-                  ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
-                  "props": {
-                   "key": "fold-s1",
-                   "label": "▾ HIDE",
-                   "plain": true
-                  },
-                  "type": "Button"
-                 }
-                ],
-                "props": {
-                 "flexDirection": "row"
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "props": {
-                   "borderColor": "#3a4048",
-                   "borderStyle": "single",
-                   "height": 3,
-                   "left": 1,
-                   "position": "absolute",
-                   "top": -1,
-                   "width": 3
-                  },
-                  "type": "Box"
-                 }
-                ],
-                "props": {
-                 "height": 1,
-                 "key": "rail",
-                 "overflow": "hidden",
-                 "width": 2
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "children": [
+                   },
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "        "
+                          ],
+                          "props": {
+                           "color": "#6b737d"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "fold-s1",
+                         "label": "        ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
                     ],
                     "props": {
-                     "color": "#e8ecef"
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexShrink": 0,
-                   "justifyContent": "center",
-                   "key": "glyph",
-                   "width": 2
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
                   "type": "Box"
-                 },
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     "Parse the board"
-                    ],
-                    "props": {
-                     "color": "#7e8790",
-                     "wrap": "truncate-end"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
-                  "props": {
-                   "key": "st1.1",
-                   "label": "Parse the board",
-                   "plain": true
-                  },
-                  "type": "Button"
-                 }
-                ],
-                "props": {
-                 "flexDirection": "row"
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "props": {
-                   "borderColor": "#3a4048",
-                   "borderStyle": "single",
-                   "height": 3,
-                   "left": 1,
-                   "position": "absolute",
-                   "top": -1,
-                   "width": 3
-                  },
-                  "type": "Box"
-                 }
-                ],
-                "props": {
-                 "height": 1,
-                 "key": "rail",
-                 "overflow": "hidden",
-                 "width": 2
-                },
-                "type": "Box"
-               },
-               {
-                "children": [
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     "●"
-                    ],
-                    "props": {
-                     "color": "#e8ecef"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "props": {
-                   "flexShrink": 0,
-                   "justifyContent": "center",
-                   "key": "glyph",
-                   "width": 2
-                  },
-                  "type": "Box"
-                 },
-                 {
-                  "children": [
-                   {
-                    "children": [
-                     "Draw the carousel"
-                    ],
-                    "props": {
-                     "color": "#7e8790",
-                     "wrap": "truncate-end"
-                    },
-                    "type": "Text"
-                   }
-                  ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
-                  "props": {
-                   "key": "st1.2",
-                   "label": "Draw the carousel",
-                   "plain": true
-                  },
-                  "type": "Button"
                  }
                 ],
                 "props": {
@@ -769,17 +699,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "       "
+                          ],
+                          "props": {
+                           "color": "#e8ecef"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "s2",
+                         "label": "       ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "s2",
-                   "label": "S2 Live",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -881,17 +850,56 @@
                      "color": "#6b737d"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "      "
+                          ],
+                          "props": {
+                           "color": "#6b737d"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "fold-s2",
+                         "label": "      ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "fold-s2",
-                   "label": "▾ HIDE",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -957,17 +965,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "                   "
+                          ],
+                          "props": {
+                           "color": "#e8ecef"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "st2.1",
+                         "label": "                   ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "st2.1",
-                   "label": "▸Follow the task l…",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1040,17 +1087,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "           "
+                          ],
+                          "props": {
+                           "color": "#7e8790"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "t2-done",
+                         "label": "           ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "t2-done",
-                   "label": "1 task done",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1125,17 +1211,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "               "
+                          ],
+                          "props": {
+                           "color": "#e8ecef"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "t2-2",
+                         "label": "               ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "t2-2",
-                   "label": "Render the dots",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1208,17 +1333,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "       "
+                          ],
+                          "props": {
+                           "color": "#b4bbc2"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "t2-3",
+                         "label": "       ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "t2-3",
-                   "label": "Test it",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1282,17 +1446,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "           "
+                          ],
+                          "props": {
+                           "color": "#b4bbc2"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "st2.2",
+                         "label": "           ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "st2.2",
-                   "label": "Hover cards",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1356,17 +1559,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "                   "
+                          ],
+                          "props": {
+                           "color": "#b4bbc2"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "st2.3",
+                         "label": "                   ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "st2.3",
-                   "label": "Blocked on a decis…",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1430,17 +1672,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "                 "
+                          ],
+                          "props": {
+                           "color": "#b4bbc2"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "st2.4",
+                         "label": "                 ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "st2.4",
-                   "label": "Screenshots later",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1504,17 +1785,56 @@
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "       "
+                          ],
+                          "props": {
+                           "color": "#7e8790"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "task-compass"
+                        },
+                        "props": {
+                         "key": "st2.5",
+                         "label": "       ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "task-compass"
-                  },
                   "props": {
-                   "key": "st2.5",
-                   "label": "An idea",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1711,7 +2031,7 @@
               "children": [
                {
                 "children": [
-                 "COMPASS 0.11.0"
+                 "COMPASS 0.14.0"
                 ],
                 "props": {
                  "color": "#7e8790",
@@ -1878,7 +2198,7 @@
   },
   "props": {
    "flexDirection": "column",
-   "minHeight": 40
+   "flexGrow": 1
   },
   "type": "Box"
  }

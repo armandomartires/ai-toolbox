@@ -1,5 +1,10 @@
 # Changelog
 
+## task-compass 0.14.0
+- The board shows at most three sprint columns, not four (`S019.T028`), so each column keeps room for its dates and titles.
+- Each sprint shows a start and a completion date in a dim row under its progress line (`09-12 → 09-13`, `26-12-28→27-01-08` across years, `12-01 →` while open). The `story` tool stamps them into a `GOALS.md` board: the start when the sprint's first story leaves backlog and to do, the completion when its last story is done, cleared when a complete sprint is reopened; a planned end on an open sprint and a `Dates:` line it cannot read are left alone. The `.ai/` plan board is read-only and stamps nothing. OpenCode and Codex stamp through the same core.
+- A done sprint starts folded, `▸ SHOW N`; the toggle and `k` still flip it, and a sprint the person folded or opened keeps that choice. The fold state's key changed, so a pane that had folded sprints under 0.13.x starts with none chosen. Tested in the mod test kit and on node, not seen live; the README's screenshots predate it.
+
 ## task-compass Codex bundle 0.2.0
 - Laid out as Codex 0.154 loads it (`S019.T027`, ad-hoc 076): `.codex-plugin/plugin.json` and `.mcp.json`, not `plugin.json` and `mcp.json` at the root. The server starts with `"cwd": "."` and a relative script, since Codex leaves `${PLUGIN_ROOT}` literal in `.mcp.json` and installs into a versioned cache. Started there, the server is told no project, so the `story` tool takes `cwd`, the session's folder, and without it asks and writes nothing. `check-mods.py` rule 11 gates the layout; `install.sh` refuses to copy a Codex port with no `.codex-plugin/plugin.json`. Probed through `codex app-server` from a local marketplace; no model turn, no workspace import yet.
 

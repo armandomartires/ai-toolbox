@@ -475,7 +475,9 @@ const answerStory = async ($: EngineInterface, input: StoryInput) => {
     const status = (STATUSES as string[]).includes(raw) ? (raw as Status) : statusFromWords(raw)
     if (!status) return { result: `Unknown status "${raw}". Use one of: ${STATUSES.join(', ')}.` }
     const text = await $.fs.read(goalsAt)
-    const next = setStoryStatus(text, id, status)
+    // Today's UTC day, as every harness stamps it: a sprint's dates follow the story (S019.T028).
+    const nowMs = await $.clock.now()
+    const next = setStoryStatus(text, id, status, nowMs > 0 ? new Date(nowMs).toISOString().slice(0, 10) : undefined)
     if (next === undefined) return { result: `Could not find story ${id}'s line in ${GOALS_FILE}.` }
     if (next !== text) await $.fs.write(goalsAt, next)
     await loadGoals($, true)

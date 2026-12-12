@@ -9,6 +9,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
 -->
 
 ## S001 — Foundation
+Dates: 2026-09-12 → 2026-09-13
 - [x] S001.T001 — Port and harmonize the project-migration skill
   .ai/tasks/S001.T001_PortProjectMigrationSkill.md
 - [x] S001.T002 — Extend the skill frontmatter schema (license, metadata)
@@ -25,18 +26,21 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S001.T006_ClientConfigSnapshots.md
 
 ## S002 — Multi-client hardening
+Dates: 2026-09-13 → 2026-09-13
 - [x] S002.T001 — Author the first loop component (`release-check`)
   .ai/tasks/S002.T001_AuthorFirstLoopComponent.md
 - [x] S002.T002 — MCP server smoke-test harness
   .ai/tasks/S002.T002_McpSmokeTestHarness.md
 
 ## S003 — Automation
+Dates: 2026-09-13 → 2026-09-13
 - [x] S003.T002 — De-duplicate the registry generator; assert no template rows
   .ai/tasks/S003.T002_DeduplicateRegistryGenerator.md
 - [x] S003.T001 — Pre-commit hook running validate.sh; optional CI workflow
   .ai/tasks/S003.T001_PrecommitHook.md
 
 ## S004 — Closing the open loops
+Dates: 2026-09-13 → 2026-09-13
 - [x] S004.T001 — Skill linter (frontmatter rules only)
   .ai/tasks/S004.T001_SkillLinter.md
 - [x] S004.T002 — Add a repo LICENSE backing the skills' `license: MIT` claims
@@ -49,6 +53,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S004.T005_HumanActionGaps.md
 
 ## S005 — Session handover contract
+Dates: 2026-09-13 → 2026-09-13
 - [x] S005.T001 — Skill: add the session-handover reference; restore the conventions budget
   .ai/tasks/S005.T001_SkillSessionHandoverReference.md
 - [x] S005.T002 — Skill: task-template handover contract; version 3.1.0
@@ -59,6 +64,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S005.T004_ValidateHandoverSections.md
 
 ## S006 — Ansible agent guardrails
+Dates: 2026-09-14 → 2026-09-22
 - [x] S006.T001 — Correct the ansible MCP blast-radius claim and disable `ansible_navigator`
   .ai/tasks/S006.T001_NarrowAnsibleMcpBlastRadius.md
 - [x] S006.T002 — Spike: lint two real playbooks and choose the guard's home
@@ -87,6 +93,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S006.T010_RatifyS6AdrsCloseSprint.md
 
 ## S007 — Design and production agent loops
+Dates: 2026-09-15 → 2026-09-16
 - [x] S007.T001 — Park sprint S6, open sprint S7, and repair two roadmap omissions
   .ai/tasks/S007.T001_ParkS6OpenS7.md
 - [x] S007.T002 — Spike: inventory the agent-tiers drift and decide what survives
@@ -125,6 +132,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S007.T015_LmStudioIsBionic.md
 
 ## S008 — Third-party agent extensions
+Dates: 2026-09-16 → 2026-09-23
 - [x] S008.T001 — Spike: verify ponytail's and graphify's real integration surfaces
   .ai/tasks/S008.T001_SpikeThirdPartyExtensionSurfaces.md
 - [x] S008.T002 — graphify as a pinned external MCP server
@@ -139,6 +147,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S008.T005_RatifyAdr0021CloseS8.md
 
 ## S009 — Unattended runs
+Dates: 2026-09-23 → 2026-09-23
 - [x] S009.T001 — Spike: can OpenCode host an unattended driver, and can its permissions hold it?
   .ai/tasks/S009.T001_SpikeOpencodeDriverSurface.md
 - [x] S009.T002 — Spike: what can Claude Code enforce per agent, and is a dead delegate silent?
@@ -176,6 +185,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
   .ai/tasks/S009.T016_CloseSprintS9.md
 
 ## S010 — Bindings, the gate server, the pilot
+Dates: 2026-09-23 → 2026-09-26
 - [x] S010.T001 — Spike: does a trailing flag escape an OpenCode allow-glob?
   .ai/tasks/S010.T001_SpikeTrailingFlagResolution.md
 - [x] S010.T002 — Close the trailing-flag holes, split by what they actually are
@@ -231,6 +241,7 @@ Definition of done). Old TASK-NNNN ids resolve through .ai/id-map.tsv.
 
 ## S011 — Claude-centric alignment
 Goal: Claude Code becomes the reference harness, with generated ports; see .ai/archive/sprints/SPRINT-S11-claude-alignment.md
+Dates: 2026-11-10 → 2026-11-14
 - [x] S011.T028 — Open sprint S11 and add Phase 11 to the roadmap
   .ai/tasks/S011.T028_OpenSprintS11.md
 - [x] S011.T008 — Marketplace manifest over the monorepo (P0.1)
@@ -304,6 +315,7 @@ Goal: Claude Code becomes the reference harness, with generated ports; see .ai/a
   .ai/tasks/S011.T035_CompassForgeTracker.md
 
 ## S012 — Post-S4, no sprint open
+Dates: 2026-09-13 → 2026-09-13
 - [x] S012.T001 — Record the LM Studio UI verification; fix the WORKSPACE_ROOT placeholder trap
   .ai/tasks/S012.T001_LmStudioUiVerified.md
 - [x] S012.T002 — Close B-001; fix the registry content defects found while scoping it
@@ -312,12 +324,14 @@ Goal: Claude Code becomes the reference harness, with generated ports; see .ai/a
   .ai/tasks/S012.T003_RetractDefaultBranchClaim.md
 
 ## S013 — Post-S5, no sprint open
+Dates: 2026-09-13 → 2026-09-14
 - [x] S013.T001 — Unify `.ai/decisions/` filenames on the `NNNN-*` scheme
   .ai/tasks/S013.T001_UnifyDecisionFilenames.md
 - [x] S013.T002 — Close B-009: the two skills scaffold different frameworks, by design
   .ai/tasks/S013.T002_TwoGovernanceFrameworks.md
 
 ## S014 — Post-S8, no sprint open
+Dates: 2026-09-23 → 2026-09-23
 - [x] S014.T001 — Sweep stale second-hand claims: the gate's cost and the drifted Ansible toolchain
   .ai/tasks/S014.T001_StaleSecondHandClaimsSweep.md
 - [x] S014.T002 — One worktree per agent session, and the exec bits that make a worktree work
@@ -330,12 +344,14 @@ Goal: Claude Code becomes the reference harness, with generated ports; see .ai/a
   .ai/tasks/S014.T005_WiringSectionRule.md
 
 ## S015 — Post-S9, no sprint open
+Dates: 2026-09-23 → 2026-09-23
 - [x] S015.T001 — One guard pair for both command allowlists, and a correction to TASK-0071
   .ai/tasks/S015.T001_CommandAllowlistEntryGuards.md
 - [x] S015.T002 — A delegate must exist for every client its caller is emitted for
   .ai/tasks/S015.T002_DelegatesToCrossClientGate.md
 
 ## S016 — Post-S10, no sprint open
+Dates: 2026-09-26 → 2026-11-10
 - [x] S016.T001 — B-035: embed the adjudicator's decision standard in its prompt
   .ai/tasks/S016.T001_EmbedTheDecisionStandard.md
 - [x] S016.T002 — Settle `worktree-only`'s Claude Code emission (ADR-0018 clause 7)
@@ -623,6 +639,7 @@ Goal: Claude Code becomes the reference harness, with generated ports; see .ai/a
 
 ## S017 — One planning convention
 Goal: Both planning skills use one convention, project-workflow's numbered layout; see .ai/decisions/ADR-0066-one-planning-convention.md
+Dates: 2026-11-13 → 2026-11-14
 - [x] S017.T001 — Record one planning convention in ADR-0066, superseding ADR-0013
   .ai/tasks/S017.T001_OnePlanningConventionAdr.md
 - [x] S017.T002 — The dashboard is owned here and reads ADR-NNNN file names and the id map
@@ -644,6 +661,7 @@ Goal: Both planning skills use one convention, project-workflow's numbered layou
 
 ## S018 — Closing the S011 loops
 Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
+Dates: 2026-11-14 → 2026-11-15
 - [x] S018.T001 — Open sprint S018 and write its briefs
   .ai/tasks/S018.T001_OpenSprintS018.md
 - [x] S018.T002 — Retire the stale "separate framework" wording about project-migration
@@ -660,6 +678,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S018.T007_PagesGuardSprintBriefShape.md
 
 ## S019 — Post-S18, no sprint open
+Dates: 2026-11-15 →
 - [x] S019.T001 — A forge tracker changes back to files: a read-only export, and a switch that names its ADR
   .ai/tasks/S019.T001_ForgeTrackerBackToFiles.md
   branch: agent/workflow-export-files-d4c478
@@ -715,6 +734,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T026_CompassLayerNoEntrypoint.md
 - [?] S019.T027 — task-compass Codex bundle 0.2.0: the layout Codex loads, and a story tool told its project (B-076)
   .ai/tasks/S019.T027_CompassCodexBundleLayout.md
+- [?] S019.T028 — task-compass 0.14.0: at most 3 columns, a start and completion date per sprint, a done sprint starts folded
+  .ai/tasks/S019.T028_CompassThreeColumnsDatesFold.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

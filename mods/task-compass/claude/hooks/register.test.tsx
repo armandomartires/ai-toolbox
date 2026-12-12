@@ -610,12 +610,13 @@ test('a sprint\'s toggle hangs directly under that sprint\'s progress line, as a
       expect(progress).toBeGreaterThan(-1)
       expect(button).toBeGreaterThan(progress)
       // Nothing with a label or a press sits between the progress line and the toggle: only the rail's own cells,
-      // and on a desktop the toggle's own words, a Text its Button is laid over (TASK-0241).
+      // the sprint's dates row, and on a desktop the toggle's own words, a Text its Button is laid over (TASK-0241).
       const words = surface === 'desktop' ? wordsNodeAt(all, button) : undefined
-      expect(all.slice(progress + 1, button).filter(one => one !== words && (one.type === 'Button' || (one.type === 'Text' && one.text !== '│' && one.text !== '')))).toEqual([])
+      expect(all.slice(progress + 1, button).filter(one => one !== words && (one.type === 'Button' || (one.type === 'Text' && one.text !== '│' && one.text !== '' && !/^\d\d-\d\d →/.test(one.text ?? ''))))).toEqual([])
       expect(all[button]?.type).toBe('Button')
       expect(((await ui.find({ type: 'Button', key: fold(n) }))?.children?.[0] as { props: { color: string } }).props.color).toBe(DARK['line-strong'])
-      expect(await labelOf(ui, fold(n))).toBe('▾ HIDE')
+      // Sprint 1 is done, so it is folded by default (S019.T028).
+      expect(await labelOf(ui, fold(n))).toBe(n === 1 ? '▸ SHOW 2' : '▾ HIDE')
     }
     // The hotkey is the terminal's, and the current sprint's (the second) alone.
     expect((await ui.find({ type: 'Button', key: fold(2) }))?.props.hotkey).toBe(surface === 'terminal' ? 'k' : undefined)
@@ -655,7 +656,7 @@ test('folding a sprint hides only that sprint\'s rows and counts them; the state
   await ui.unmount()
   // With every sprint on view folded the board still draws: each sprint's header, progress and toggle.
   const alone = await $.ui.mount({ ...PANE, surface: 'terminal', props: SHORT })
-  await alone.press({ key: fold(1) })
+  // Sprint 1, done, is folded already.
   await alone.press({ key: fold(2) })
   await alone.press({ key: fold(3) })
   expect(await alone.find({ key: 'st1.1' })).toBeUndefined()
@@ -663,6 +664,82 @@ test('folding a sprint hides only that sprint\'s rows and counts them; the state
   expect(await alone.find({ key: 'st3.1' })).toBeUndefined()
   for (const n of [1, 2, 3]) expect(await labelOf(alone, fold(n))).toMatch(/^▸ SHOW \d+$/)
   await alone.unmount()
+})
+
+test('a done sprint is folded on the first draw and a toggle press opens it; a sprint not done is not folded (S019.T028)', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await clock.advance(4_000)
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: SHORT })
+  // Sprint 1 is done: only its header, progress and toggle; sprints 2 and 3 are open.
+  expect(await ui.find({ key: 'st1.1' })).toBeUndefined()
+  expect(await labelOf(ui, fold(1))).toBe('▸ SHOW 2')
+  expect(await labelOf(ui, fold(2))).toBe('▾ HIDE')
+  expect(await labelOf(ui, fold(3))).toBe('▾ HIDE')
+  expect(await ui.find({ key: 'st2.1' })).toBeDefined()
+  // The press opens it, and the choice outlives the pane.
+  await ui.press({ key: fold(1) })
+  expect(await ui.find({ key: 'st1.1' })).toBeDefined()
+  expect(await labelOf(ui, fold(1))).toBe('▾ HIDE')
+  await ui.unmount()
+  ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: SHORT })
+  expect(await labelOf(ui, fold(1))).toBe('▾ HIDE')
+  // Folding it again returns it to its default; an open sprint folds by the same press.
+  await ui.press({ key: fold(1) })
+  await ui.press({ key: fold(3) })
+  expect(await labelOf(ui, fold(1))).toBe('▸ SHOW 2')
+  expect(await labelOf(ui, fold(3))).toMatch(/^▸ SHOW/)
+  await ui.unmount()
+})
+
+test('a sprint that turns done during the session folds by itself, unless the person flipped it (S019.T028)', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await clock.advance(4_000)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: SHORT })
+  expect(await labelOf(ui, fold(3))).toBe('▾ HIDE')
+  await $.tool.call({ tool: 'mcp__task-compass__story', story: '3.1', status: 'done' })
+  await clock.advance(4_000)
+  expect(await labelOf(ui, fold(3))).toBe('▸ SHOW 1')
+  expect(await ui.find({ key: 'st3.1' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a fold the person chose stays when the sprint\'s done-ness changes: folded then done stays folded, opened then reopened stays open (S019.T028)', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await clock.advance(4_000)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: SHORT })
+  // Folded by hand while open; its last story is done: it stays folded (not flipped open by the new default).
+  await ui.press({ key: fold(3) })
+  expect(await labelOf(ui, fold(3))).toBe('▸ SHOW 1')
+  await $.tool.call({ tool: 'mcp__task-compass__story', story: '3.1', status: 'done' })
+  await clock.advance(4_000)
+  expect(await labelOf(ui, fold(3))).toBe('▸ SHOW 1')
+  // Opened by hand while done; a story is reopened: it stays open (not folded by the new default).
+  await ui.press({ key: fold(1) })
+  expect(await labelOf(ui, fold(1))).toBe('▾ HIDE')
+  await $.tool.call({ tool: 'mcp__task-compass__story', story: '1.1', status: 'todo' })
+  await clock.advance(4_000)
+  expect(await labelOf(ui, fold(1))).toBe('▾ HIDE')
+  expect(await ui.find({ key: 'st1.1' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the story tool stamps the sprint\'s dates with the clock\'s UTC day (S019.T028)', async ($, on) => {
+  mock.clock(on, { now: Date.parse('2026-12-12T23:30:00Z') })
+  const file = engine(on)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__task-compass__story', story: '3.1', status: 'in_progress' })
+  expect(file.text).toContain('## Sprint 3 — Sharing\nDates: 2026-12-12 →\n- [>] Publish')
+  await $.tool.call({ tool: 'mcp__task-compass__story', story: '3.1', status: 'done' })
+  expect(file.text).toContain('Dates: 2026-12-12 → 2026-12-12\n- [x] Publish')
+  // Sprint 2 had a start already: moving its story keeps the line as written.
+  await $.tool.call({ tool: 'mcp__task-compass__story', story: '2.2', status: 'in_progress' })
+  expect(file.text).toContain('Dates: 2026-10-26 → 2026-11-06\n- [>] Draw the rails')
 })
 
 test('`k` folds the current sprint: the terminal\'s hotkey sits on its toggle alone', async ($, on) => {
