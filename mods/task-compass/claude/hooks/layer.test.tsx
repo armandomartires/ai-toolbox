@@ -175,7 +175,7 @@ test('an edited brief shows within a tick, and only changed briefs are read agai
     const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
     const all = await ui.findAll({})
     // A desktop's Button is blanks laid over the name, the name itself a Text before it (TASK-0241).
-    const blank = /^ *$/
+    const blank = /^\u2007*$/
     const wordsOf = (i: number) => (blank.test(all[i]?.text ?? '') ? all.slice(0, i).reverse().find(one => one.type === 'Text' && !blank.test(one.text ?? ''))?.text : all[i]?.text) ?? ''
     const at = all.findIndex((one, i) => one.type === 'Button' && name.test(wordsOf(i)))
     const dot = all.slice(0, Math.max(0, at)).reverse().find(one => one.type === 'Text' && !name.test(one.text ?? ''))?.text

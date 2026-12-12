@@ -5,7 +5,6 @@
 import { mock, test } from 'claude-code/testing'
 import type { EngineInterface, On } from 'claude-code'
 
-import { TOKENS } from '../hooks/sigma'
 import { engine } from './fixtures'
 import { GOALS } from './goals.fixture'
 import { GOALS_LIVE } from './goals.live'
@@ -25,4 +24,4 @@ const scenes: Record<string, Scene> = {
   ...(GOALS_LIVE ? { 'Compass pane · this repo': { requestId: 'task-compass', title: 'Compass', sizes: [[100, 50]], surfaces: ['desktop'], populate: populateOn(GOALS_LIVE), snapshot: false } } : {}),
 }
 
-runScenes(test, 'task-compass', scenes, REQUEST, {}, TOKENS)
+runScenes(test, 'task-compass', scenes, REQUEST, {})

@@ -1,5 +1,11 @@
 # Changelog
 
+## agent-watch 0.15.0, task-compass 0.15.0, switchboard 0.10.0, task-orchestrator 0.9.0
+- The mods paint with the host's theme keys instead of fixed hex, so they follow the person's Claude Code theme: light, dark, the desktop app's light/dark switch, and a custom theme a mod sets (`S019.T031`, `ADR-0071`, closes ad-hoc 072). The shared module `hooks/sigma.tsx` is now `hooks/design.tsx`, with no brand: roles (`primary`, `body`, `label`, `accent`, `caution`, `critical`, `positive`, `line`, `series`) resolve to theme keys, and no mod draws a background fill, since the host has no key for a surface.
+- The `theme dark|light|auto` argument of `/agent-watch`, `/compass` and `/orchestrate`, and switchboard's, is gone; a `theme …` argument is now an unknown argument.
+- Inside an `Svg` only `currentColor` follows the theme (probed live), so toggles, the resize bar and agent-watch's sunburst draw in it with opacity steps. The sunburst is monochrome: running solid, waiting hollow, failed hatched, blocked dotted, done and stopped lighter; the table beside it keeps the state colours. The terminal's braille chart shows state by dot pattern.
+- Tested in the mod test kit and reviewed; seen live by the human in light and dark; a mod-set palette and the sunburst's patterns not yet.
+
 ## task-orchestrator 0.8.2
 - `/orchestrate trace` records each session start, a `/reload-plugins` included, instead of clearing at it (`S019.T030`). The first live trace showed the gate open for a prompt sent with slash commands, and a reload's start landing after a later command, so whether such a start can close the gate after the prompt is the remaining question for ad-hoc 073.
 

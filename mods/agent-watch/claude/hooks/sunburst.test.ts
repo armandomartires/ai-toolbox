@@ -2,8 +2,8 @@ import { expect, test } from 'claude-code/testing'
 
 import { ORCH, agentKey, runKey, sessionTree } from './sessions'
 import type { AgentRow, OrchTask } from './sessions'
-import { TOKENS } from './sigma'
-import { arcs, chartAgents, sessionSteps, chartFailed, chartRunning, dayFill, inkOn, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
+import { SVG_OPACITY } from './design'
+import { arcs, chartAgents, sessionSteps, chartFailed, chartRunning, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
 import type { Arc } from './sunburst'
 
 const near = (a: number, b: number) => expect(Math.abs(a - b) < 1e-9).toBe(true)
@@ -126,28 +126,28 @@ test('a nested session sits on the next ring and its members beyond it', () => {
   expect([d1.start, d1.end]).toEqual([0, 1])
 })
 
-test('stateTone is the SIGMAorbital state table, never green or violet', () => {
-  expect(stateTone('running')).toBe('cyan')
-  expect(stateTone('completed')).toBe('text-1')
-  expect(stateTone('failed', { status: 'critical' })).toBe('red')
-  expect(stateTone('failed')).toBe('red')
-  expect(stateTone('blocked', { status: 'caution' })).toBe('amber')
-  expect(stateTone('partial')).toBe('amber')
-  expect(stateTone('pending')).toBe('text-3')
-  expect(stateTone('waiting')).toBe('text-3')
-  expect(stateTone('killed', { status: 'offline' })).toBe('text-3')
-  expect(stateTone('cancelled')).toBe('text-3')
+test('stateTone is the design module\'s state table in roles, never positive or series', () => {
+  expect(stateTone('running')).toBe('accent')
+  expect(stateTone('completed')).toBe('primary')
+  expect(stateTone('failed', { status: 'critical' })).toBe('critical')
+  expect(stateTone('failed')).toBe('critical')
+  expect(stateTone('blocked', { status: 'caution' })).toBe('caution')
+  expect(stateTone('partial')).toBe('caution')
+  expect(stateTone('pending')).toBe('label')
+  expect(stateTone('waiting')).toBe('label')
+  expect(stateTone('killed', { status: 'offline' })).toBe('label')
+  expect(stateTone('cancelled')).toBe('label')
   const glyphs = [['running', '●'], ['completed', '■'], ['failed', '◆'], ['blocked', '▲'], ['partial', '▲'], ['pending', '□'], ['killed', '○'], ['cancelled', '○']] as const
   for (const [status, glyph] of glyphs) expect(stateGlyph(status)).toBe(glyph)
   for (const status of ['running', 'completed', 'failed', 'blocked', 'partial', 'pending', 'idle', 'killed', 'cancelled', 'whatever']) {
-    expect(['green', 'violet'].includes(stateTone(status))).toBe(false)
+    expect(['positive', 'series'].includes(stateTone(status))).toBe(false)
   }
   // Every arc's tone is its state's, whoever owns it.
   const { list } = sample()
   for (const arc of list) expect(arc.tone).toBe(stateTone(arc.status, arc.badge))
-  expect(by(list, 'task-T1').tone).toBe('text-1')
-  expect(by(list, 'a1').tone).toBe('cyan')
-  expect(by(list, 'task-T3').tone).toBe('text-3')
+  expect(by(list, 'task-T1').tone).toBe('primary')
+  expect(by(list, 'a1').tone).toBe('accent')
+  expect(by(list, 'task-T3').tone).toBe('label')
 })
 
 test('steps, tokens and time roll up the tree', () => {
@@ -198,56 +198,54 @@ test('arcs keep their places when a member changes status', () => {
   expect(after.find(arc => arc.key === 'a2')!.status).toBe('completed')
 })
 
-const mk = (key: string, depth: number, start: number, end: number, more: Partial<Arc> = {}): Arc => ({ key, depth, start, end, tone: 'cyan', status: 'running', label: key, name: key, code: '', glyph: '●', kind: depth === 0 ? 'session' : 'member', progress: { done: 0, total: 1 }, tokens: 0, duration: 0, ...more })
+const mk = (key: string, depth: number, start: number, end: number, more: Partial<Arc> = {}): Arc => ({ key, depth, start, end, tone: 'accent', status: 'running', label: key, name: key, code: '', glyph: '●', kind: depth === 0 ? 'session' : 'member', progress: { done: 0, total: 1 }, tokens: 0, duration: 0, ...more })
 const sectors = (svg: string) => svg.match(/<path [^>]*>(?:<title>.*?<\/title>)?<\/path>/g)!.filter(p => p.includes('<title>'))
-const strips = (svg: string, token: string) => (svg.match(new RegExp(`<path d="[^"]*" fill="none" stroke="${token}" stroke-width="3"/>`, 'g')) ?? [])
+const strips = (svg: string, opacity: number) => (svg.match(new RegExp(`<path d="[^"]*" fill="none" stroke="currentColor" stroke-opacity="${opacity}" stroke-width="3"/>`, 'g')) ?? [])
 
 test('an empty tree and a lone empty session draw just the centre disc', () => {
   expect(arcs([])).toHaveLength(1)
   const { list } = build([])
   expect(list).toHaveLength(1)
   expect(list[0]).toMatchObject({ depth: 0, start: 0, end: 1 })
-  const svg = sunburstSvg(list, 120, 'dark')
+  const svg = sunburstSvg(list, 120)
   expect(sectors(svg)).toHaveLength(1)
-  const cells = decode(sunburstCells(list, 18, 9, 'dark'))
+  const cells = decode(sunburstCells(list, 18, 9))
   expect(cells.some(c => c.code !== 0x20)).toBe(true)
-  expect(new Set(cells.filter(c => c.code !== 0x20).map(c => c.fg))).toEqual(new Set([parseInt(TOKENS.dark['text-3'].slice(1), 16)]))
+  // A Raster colour is a number or the terminal's default: the mod reads no number off the theme, so every cell is the default.
+  expect(new Set(cells.map(c => c.fg))).toEqual(new Set([0x01000000]))
 })
 
-test('the SVG has one titled sector per arc, filled by state, with its title rolled up', () => {
+test('the SVG has one titled sector per arc, drawn by state in currentColor, with its title rolled up', () => {
   const { list } = build(
-    [row('a1', 'running', { tokens: 12345, startedAt: 1000 }), row('a2', 'failed'), row('a3', 'pending'), row('a4', 'completed', { description: 'say <b> & "hi"' })],
+    [row('a1', 'running', { tokens: 12345, startedAt: 1000 }), row('a2', 'failed'), row('a3', 'pending'), row('a4', 'completed', { description: 'say <b> & "hi"' }), row('a5', 'killed')],
     [task('T1', 'blocked')],
   )
-  const svg = sunburstSvg(list, 300, 'dark')
-  const dark = TOKENS.dark
+  const svg = sunburstSvg(list, 300)
   expect(svg.startsWith('<svg ')).toBe(true)
   expect(svg).toContain('viewBox="0 0 300 300"')
   expect(sectors(svg)).toHaveLength(list.length)
   const of = (key: string) => sectors(svg)[list.findIndex(arc => arc.key === key)]!
-  expect(of('a1')).toContain(`fill="${dark.cyan}" fill-opacity="0.85"`)
+  // Running: solid at the faint step, no outline; waiting: hollow, outlined; failed: hatched; blocked: dotted; done and stopped: lighter solids.
+  expect(of('a1')).toContain(`fill="currentColor" fill-opacity="${SVG_OPACITY.faint}"`)
   expect(of('a1')).not.toContain('stroke=')
-  expect(of('a1')).toContain('<title>A04 · EXPLORE · A1 — RUNNING · 0/1 STEPS · 00:00:00 · 12.3k TOK</title>')
-  expect(of('a2')).toContain(`fill="${dark.red}" fill-opacity="0.5"`)
-  expect(of('a3')).toContain('fill-opacity="0"')
-  expect(of('a3')).toContain(`stroke="${dark['text-3']}"`)
-  expect(of('a4')).toContain(`fill="${dark['text-1']}" fill-opacity="0.5"`)
+  expect(of('a1')).toContain('<title>A05 · EXPLORE · A1 — RUNNING · 0/1 STEPS · 00:00:00 · 12.3k TOK</title>')
+  expect(of('a2')).toContain('fill="url(#aw-hatch)"')
+  expect(of('a2')).toContain(`stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}"`)
+  expect(of('a3')).toContain('fill="none"')
+  expect(of('a3')).toContain(`stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}" stroke-width="1.5"`)
+  expect(of('a4')).toContain(`fill="currentColor" fill-opacity="${SVG_OPACITY.faint / 2}"`)
   expect(of('a4')).toContain('SAY &lt;B&gt; &amp; &quot;HI&quot;')
-  expect(of('task-T1')).toContain(`fill="${dark.amber}"`)
-  // Never green, never violet; the light theme draws the light hexes.
-  expect(svg).not.toContain(dark.green)
-  expect(svg).not.toContain(dark.violet)
-  expect(sunburstSvg(list, 300, 'light')).toContain(`fill="${TOKENS.light.red}"`)
+  expect(of('a5')).toContain(`fill="currentColor" fill-opacity="${SVG_OPACITY.faint / 4}"`)
+  expect(of('task-T1')).toContain('fill="url(#aw-dots)"')
 })
 
-test('the centre disc says this session: raised fill, state ring, four lines of text', () => {
+test('the centre disc says this session: a faint fill, an outline, four lines of text', () => {
   const { list } = build([row('a1', 'running'), row('a2', 'completed', { startedAt: 0, endedAt: 3725_000 })], [], [])
-  const svg = sunburstSvg(list, 300, 'dark', {})
-  const dark = TOKENS.dark
+  const svg = sunburstSvg(list, 300, {})
   const centre = sectors(svg)[0]!
   const main = by(list, 'main')
-  expect(centre).toContain(`fill="${dark.raised}"`)
-  expect(centre).toContain(`stroke="${TOKENS.dark[main.tone]}" stroke-width="1.5"`)
+  expect(centre).toContain(`fill="currentColor" fill-opacity="${SVG_OPACITY.faint / 4}"`)
+  expect(centre).toContain(`stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}" stroke-width="1.5"`)
   expect(svg).toContain('>THIS SESSION</text>')
   expect(svg).toContain(`${main.glyph} ${stateWord(main.status, main.badge)}</text>`)
   expect(stateWord(main.status, main.badge)).toBe('RUNNING')
@@ -262,18 +260,17 @@ test('the centre disc says this session: raised fill, state ring, four lines of 
 
 test('each ring sector has a track and a progress arc proportional to done over total', () => {
   const list = [
-    mk('c', 0, 0, 1, { tone: 'text-1', status: 'completed' }),
+    mk('c', 0, 0, 1, { tone: 'primary', status: 'completed' }),
     mk('half', 1, 0, 0.5, { progress: { done: 1, total: 2 } }),
     mk('none', 1, 0.5, 0.75, { progress: { done: 0, total: 4 } }),
-    mk('all', 1, 0.75, 1, { tone: 'text-1', status: 'completed', progress: { done: 3, total: 3 } }),
+    mk('all', 1, 0.75, 1, { tone: 'primary', status: 'completed', progress: { done: 3, total: 3 } }),
   ]
-  const svg = sunburstSvg(list, 300, 'dark')
-  // A track under every non-centre sector, in `line`.
-  expect(strips(svg, TOKENS.dark.line)).toHaveLength(3)
-  const cyan = strips(svg, TOKENS.dark.cyan)
-  const white = strips(svg, TOKENS.dark['text-1'])
-  expect(cyan).toHaveLength(1)
-  expect(white).toHaveLength(1)
+  const svg = sunburstSvg(list, 300)
+  // A track under every non-centre sector at the faint step, and a progress arc at full strength where something is done.
+  expect(strips(svg, SVG_OPACITY.faint)).toHaveLength(3)
+  const progress = strips(svg, SVG_OPACITY.primary)
+  expect(progress).toHaveLength(2)
+  const [half, whole] = progress
   // Chord angle: the progress arc of the half-done sector covers half its track.
   const sweep = (d: string) => {
     const [, x1, y1, r, x2, y2] = d.match(/M([\d.-]+) ([\d.-]+)A([\d.]+) [\d.]+ 0 [01] 1 ([\d.-]+) ([\d.-]+)/)!.map(Number) as [number, number, number, number, number, number]
@@ -281,44 +278,46 @@ test('each ring sector has a track and a progress arc proportional to done over 
     const b = Math.atan2(y2 - 150, x2 - 150)
     return (((b - a) / (Math.PI * 2)) % 1 + 1) % 1 || 1
   }
-  const track = strips(svg, TOKENS.dark.line)
-  const half = sweep(cyan[0]!)
+  const track = strips(svg, SVG_OPACITY.faint)
+  const halfSweep = sweep(half!)
   const full = sweep(track[0]!)
   // The track of 'half' spans 0.5 of a turn less its pad; the progress arc is half of that.
-  near(Math.round(half * 1000) / 1000, Math.round((full / 2) * 1000) / 1000)
+  near(Math.round(halfSweep * 1000) / 1000, Math.round((full / 2) * 1000) / 1000)
   // A third arc complete: its progress arc is as long as its track.
-  near(Math.round(sweep(white[0]!) * 1000), Math.round(sweep(track[2]!) * 1000))
+  near(Math.round(sweep(whole!) * 1000), Math.round(sweep(track[2]!) * 1000))
 })
 
-test('the selected arc gets a 2px white outline, and only it', () => {
+test('the selected arc gets a thick full-strength currentColor outline, and only it', () => {
   const { list } = build([row('a1', 'running'), row('a2', 'running')])
-  const white = TOKENS.dark.white
-  const outline = `stroke="${white}" stroke-width="2"`
-  expect(sunburstSvg(list, 300, 'dark').includes(outline)).toBe(false)
-  const picked = sunburstSvg(list, 300, 'dark', { selected: 'a2' })
-  const hit = sectors(picked).filter(p => p.includes(outline))
+  const outline = `stroke="currentColor" stroke-opacity="${SVG_OPACITY.primary}" stroke-width="3"`
+  const outlined = (svg: string) => sectors(svg).filter(p => p.includes(outline))
+  expect(outlined(sunburstSvg(list, 300))).toHaveLength(0)
+  const picked = sunburstSvg(list, 300, { selected: 'a2' })
+  const hit = outlined(picked)
   expect(hit).toHaveLength(1)
   expect(hit[0]).toContain('<title>A02 · EXPLORE · A2 —')
-  const centre = sectors(sunburstSvg(list, 300, 'dark', { selected: 'main' }))[0]!
+  // The outline is wider than any other stroke a sector has (a waiting one's 1.5).
+  expect(picked).not.toContain('white')
+  const centre = sectors(sunburstSvg(list, 300, { selected: 'main' }))[0]!
   expect(centre).toContain(outline)
   const viaArcs = arcs(sessionTree({ rows: [row('a1', 'running')], runs: [], tones: {}, tasks: [], ledger: [] }), { selected: 'a1' })
   expect(by(viaArcs, 'a1').selected).toBe(true)
-  expect(sectors(sunburstSvg(viaArcs, 300, 'dark')).filter(p => p.includes(outline))).toHaveLength(1)
+  expect(outlined(sunburstSvg(viaArcs, 300))).toHaveLength(1)
 })
 
 test('only a running sector pulses; a failed or blocked marker outside its sector is a static glyph', () => {
   const pulses = (svg: string) => svg.match(/<animate attributeName="opacity" values="1;0.35;1" dur="1.5s" repeatCount="indefinite"\/>/g) ?? []
   // Nothing runs: no animation at all.
   const calm = build([row('a1', 'completed'), row('a2', 'pending'), row('a3', 'killed')]).list
-  expect(sunburstSvg(calm, 300, 'dark')).not.toContain('<animate')
+  expect(sunburstSvg(calm, 300)).not.toContain('<animate')
   const still = build([row('a2', 'failed')], [task('T1', 'blocked')]).list
-  const quiet = sunburstSvg(still, 300, 'dark')
+  const quiet = sunburstSvg(still, 300)
   expect(quiet).not.toContain('<animate')
   expect(quiet).toContain('◆</text>')
   expect(quiet).toContain('▲</text>')
   // Each running sector's ● marker pulses, the failed and blocked ones do not.
   const bad = build([row('a1', 'running'), row('a2', 'failed')], [task('T1', 'blocked')]).list
-  const svg = sunburstSvg(bad, 300, 'dark')
+  const svg = sunburstSvg(bad, 300)
   expect(pulses(svg)).toHaveLength(1)
   expect(svg).toContain('●<animate')
   expect(svg).not.toContain('◆<animate')
@@ -329,14 +328,14 @@ test('only a running sector pulses; a failed or blocked marker outside its secto
 test('the centre text never goes under 7px (the count 9px), and a small core drops THIS SESSION', () => {
   const { list } = build([row('a1', 'running'), row('a2', 'completed')])
   const sizes = (svg: string) => [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => Number(m[1]))
-  const small = sunburstSvg(list, 180, 'dark')
+  const small = sunburstSvg(list, 180)
   expect(Math.min(...sizes(small))).toBeGreaterThanOrEqual(7)
   // The count keeps 9px at least.
   expect(small).toMatch(/font-size="9"[^>]*>\d+\/\d+<tspan/)
   expect(small).not.toContain('>THIS SESSION</text>')
   expect(small).toContain('> STEPS</tspan>')
   // Room enough: the title stays.
-  const big = sunburstSvg(list, 400, 'dark')
+  const big = sunburstSvg(list, 400)
   expect(big).toContain('>THIS SESSION</text>')
   expect(Math.min(...sizes(big))).toBeGreaterThanOrEqual(7)
 })
@@ -355,7 +354,7 @@ test('stateWord is one vocabulary: the centre, titles and labels use it', () => 
   const { list } = build([row('a1', 'completed'), row('a2', 'pending')])
   expect(by(list, 'a1').label).toBe('Explore · a1 — DONE')
   expect(by(list, 'a2').label).toBe('Explore · a2 — QUEUED')
-  const svg = sunburstSvg(list, 300, 'dark')
+  const svg = sunburstSvg(list, 300)
   expect(svg).toContain('— DONE ·')
   expect(svg).toContain('— QUEUED ·')
   expect(svg).not.toContain('— COMPLETED')
@@ -374,37 +373,30 @@ test('the FAILED count includes failed members behind a +N more arc', () => {
 })
 
 test('in-sector label text is escaped', () => {
-  const svg = sunburstSvg([mk('c', 0, 0, 1), mk('x', 1, 0, 1, { name: 'A<B>&"C"', progress: { done: 1, total: 2 } })], 400, 'dark')
+  const svg = sunburstSvg([mk('c', 0, 0, 1), mk('x', 1, 0, 1, { name: 'A<B>&"C"', progress: { done: 1, total: 2 } })], 400)
   expect(svg).toContain('>A&lt;B&gt;&amp;&quot;C&quot;</text>')
   expect(svg).not.toContain('>A<B>')
 })
 
-test('label ink is whichever of bg and text-1 reads better on the composited fill, per theme', () => {
-  const colors = (theme: 'dark' | 'light') => TOKENS[theme]
-  for (const theme of ['dark', 'light'] as const) {
-    for (const tone of ['cyan', 'red', 'amber', 'text-1'] as const) {
-      for (const opacity of [0.85, 0.5]) {
-        const ink = inkOn(theme, tone, opacity)
-        expect([colors(theme).bg, colors(theme)['text-1']]).toContain(ink)
-      }
-    }
-  }
-  // A failed (red) sector ended at 0.5 over a dark page takes the light ink, running at 0.85 the page colour.
-  expect(inkOn('dark', 'red', 0.5)).toBe(TOKENS.dark['text-1'])
-  expect(inkOn('dark', 'red', 0.85)).toBe(TOKENS.dark.bg)
-  expect(inkOn('dark', 'cyan', 0.85)).toBe(TOKENS.dark.bg)
-  // The light theme flips a running cyan.
-  expect(inkOn('light', 'cyan', 0.85)).toBe(TOKENS.light['text-1'])
+test('labels are currentColor at an opacity step, and no fill is darker than a label can be read on', () => {
+  const svg = sunburstSvg(stateChart(), 900)
+  const words = [...svg.matchAll(/<text [^>]*>/g)].map(m => m[0])
+  expect(words.length).toBeGreaterThan(5)
+  for (const one of words) expect(one, one).toContain('fill="currentColor"')
+  // A label is full strength where the sector's fill is at most the faint step (a third), so it reads on a light page and a dark one alike.
+  const fills = [...svg.matchAll(/<path [^>]*fill="currentColor" fill-opacity="([\d.]+)"/g)].map(m => Number(m[1]))
+  expect(fills.length).toBeGreaterThan(0)
+  expect(Math.max(...fills)).toBeLessThanOrEqual(SVG_OPACITY.faint)
 })
 
 test('a sector with room carries its name and steps, clipped to fit', () => {
   const big = [mk('c', 0, 0, 1), mk('one', 1, 0, 1, { name: 'REVIEWER', progress: { done: 2, total: 5 } }), mk('deep', 2, 0, 0.5, { name: 'A-VERY-LONG-NAME-INDEED', progress: { done: 1, total: 1 } })]
-  const svg = sunburstSvg(big, 400, 'dark')
+  const svg = sunburstSvg(big, 400)
   expect(svg).toContain('>2/5</text>')
   expect(svg).toMatch(/>A-V[^<]*…<\/text>/)
   expect(svg).not.toContain('A-VERY-LONG-NAME-INDEED</text>')
   // A thin sliver has no room for a label.
-  const sliver = sunburstSvg([mk('c', 0, 0, 1), mk('s', 1, 0, 0.01, { name: 'SLIVER' })], 400, 'dark')
+  const sliver = sunburstSvg([mk('c', 0, 0, 1), mk('s', 1, 0, 0.01, { name: 'SLIVER' })], 400)
   expect(sliver).not.toContain('>SLIVER</text>')
 })
 
@@ -413,7 +405,7 @@ test('a very long tree stays under the SVG limit and merges the rest', () => {
   const { list } = build(rows)
   expect(list.length).toBeLessThan(300)
   expect(list.some(arc => /^\+\d+ more$/.test(arc.label))).toBe(true)
-  expect(sunburstSvg(list, 240, 'dark').length).toBeLessThan(131072)
+  expect(sunburstSvg(list, 240).length).toBeLessThan(131072)
 })
 
 type Cell = { code: number; fg: number; bg: number }
@@ -425,7 +417,7 @@ const decode = (base64: string): Cell[] => {
 
 test('the braille cells are columns x rows triplets of a space or a braille pattern', () => {
   const { list } = sample()
-  const encoded = sunburstCells(list, 18, 9, 'dark')
+  const encoded = sunburstCells(list, 18, 9)
   expect(atob(encoded).length).toBe(18 * 9 * 12)
   const cells = decode(encoded)
   expect(cells.every(c => c.code === 0x20 || (c.code >= 0x2800 && c.code <= 0x28ff))).toBe(true)
@@ -435,58 +427,60 @@ test('the braille cells are columns x rows triplets of a space or a braille patt
   expect(cells[0]).toEqual({ code: 0x20, fg: 0x01000000, bg: 0x01000000 })
 })
 
-test('a cell takes the state tone of the arc covering most of its dots', () => {
+test('braille is drawn in the terminal\'s default colour whatever the state: the mod reads no number off the theme', () => {
   const { list } = build([row('a1', 'running'), row('a2', 'running'), row('a3', 'failed')], [task('T1', 'blocked'), task('T2', 'running')])
-  const cells = decode(sunburstCells(list, 18, 9, 'dark'))
-  const colors = new Set(cells.filter(c => c.code !== 0x20).map(c => c.fg))
-  const hex = (token: 'cyan' | 'violet' | 'red' | 'amber' | 'text-1') => parseInt(TOKENS.dark[token].slice(1), 16)
-  for (const token of ['cyan', 'red', 'amber'] as const) expect(colors.has(hex(token))).toBe(true)
-  expect(colors.has(hex('violet'))).toBe(false)
-  expect(colors.has(parseInt(TOKENS.dark.green.slice(1), 16))).toBe(false)
+  const cells = decode(sunburstCells(list, 18, 9))
+  expect(cells.filter(c => c.code !== 0x20).length).toBeGreaterThan(0)
+  expect(new Set(cells.map(c => c.fg))).toEqual(new Set([0x01000000]))
+  expect(new Set(cells.map(c => c.bg))).toEqual(new Set([0x01000000]))
 })
 
 test('braille draws the progress as a dot row outside a sector, only over the done fraction', () => {
   const dots = (cells: Cell[]) => dotsOf(cells)
-  const with_ = (done: number) => decode(sunburstCells([mk('c', 0, 0, 1, { tone: 'text-1', status: 'completed' }), mk('a', 1, 0, 1, { progress: { done, total: 4 } })], 30, 15, 'dark'))
+  const with_ = (done: number) => decode(sunburstCells([mk('c', 0, 0, 1, { tone: 'primary', status: 'completed' }), mk('a', 1, 0, 1, { progress: { done, total: 4 } })], 30, 15))
   expect(dots(with_(0))).toBeLessThan(dots(with_(2)))
   expect(dots(with_(2))).toBeLessThan(dots(with_(4)))
 })
 
 test('braille draws the selected arc at full density', () => {
-  const ended = (selected?: string) => decode(sunburstCells(build([row('a1', 'completed'), row('a2', 'completed')]).list, 18, 9, 'dark', { selected }))
+  const ended = (selected?: string) => decode(sunburstCells(build([row('a1', 'completed'), row('a2', 'completed')]).list, 18, 9, { selected }))
   expect(dotsOf(ended('a1'))).toBeGreaterThan(dotsOf(ended()))
 })
 
 test('a waiting arc is only its outline in braille', () => {
   const dots = (cell: number) => cell.toString(2).split('1').length - 1
-  const filled = decode(sunburstCells(build([row('a1', 'running')]).list, 18, 9, 'dark'))
-  const waiting = decode(sunburstCells(build([row('a1', 'pending')]).list, 18, 9, 'dark'))
+  const filled = decode(sunburstCells(build([row('a1', 'running')]).list, 18, 9))
+  const waiting = decode(sunburstCells(build([row('a1', 'pending')]).list, 18, 9))
   const count = (cells: Cell[]) => cells.reduce((sum, c) => sum + (c.code === 0x20 ? 0 : dots(c.code - 0x2800)), 0)
   expect(count(waiting)).toBeLessThan(count(filled))
 })
 
-const hex = (token: 'cyan' | 'violet' | 'red' | 'amber') => parseInt(TOKENS.dark[token].slice(1), 16)
 const dotsOf = (cells: Cell[]) => cells.reduce((sum, c) => sum + (c.code === 0x20 ? 0 : (c.code - 0x2800).toString(2).split('1').length - 1), 0)
 
-test('braille shows state: red for a critical badge, amber for caution, sparser dots once ended', () => {
-  const failed = decode(sunburstCells(build([row('a1', 'failed')]).list, 18, 9, 'dark'))
-  expect(new Set(failed.filter(c => c.code !== 0x20).map(c => c.fg)).has(hex('red'))).toBe(true)
-  const blocked = decode(sunburstCells(build([row('a1', 'running')], [task('T1', 'blocked')]).list, 18, 9, 'dark'))
-  expect(blocked.some(c => c.code !== 0x20 && c.fg === hex('amber'))).toBe(true)
-  const running = decode(sunburstCells(build([row('a1', 'running')]).list, 18, 9, 'dark'))
-  const ended = decode(sunburstCells(build([row('a1', 'completed')]).list, 18, 9, 'dark'))
-  expect(dotsOf(ended)).toBeLessThan(dotsOf(running))
-  expect(running.every(c => c.code === 0x20 || c.fg === hex('cyan'))).toBe(true)
+test('braille shows state by dot pattern: running every dot, done a checker, failed diagonals, blocked a lattice, stopped one dot a cell, waiting its outline', () => {
+  const dots = (status: string) => dotsOf(decode(sunburstCells([mk('c', 0, 0, 1, { status: 'completed' }), mk('a', 1, 0, 1, { status, progress: { done: 0, total: 1 } })], 30, 15)))
+  const [run, done, fail, block, stop, wait] = ['running', 'completed', 'failed', 'blocked', 'killed', 'pending'].map(dots) as [number, number, number, number, number, number]
+  expect(run).toBeGreaterThan(done)
+  expect(done).toBeGreaterThan(fail)
+  expect(fail).toBeGreaterThan(block)
+  expect(block).toBeGreaterThan(stop)
+  expect(stop).toBeGreaterThan(0)
+  expect(wait).toBeGreaterThan(0)
+  expect(wait).toBeLessThan(run)
+  // The state is the pattern: the same arc as a different state is a different set of cells, not the same one in another colour.
+  const cells = (status: string) => decode(sunburstCells([mk('c', 0, 0, 1, { status: 'completed' }), mk('a', 1, 0, 1, { status })], 30, 15)).map(c => c.code).join()
+  expect(new Set(['running', 'completed', 'failed', 'blocked', 'killed', 'pending'].map(cells)).size).toBe(6)
 })
 
 test('the centre disc is never dimmed', () => {
   const { list } = build([row('a1', 'completed')])
   expect(list[0]!.status).toBe('idle')
   expect(stateWord('idle')).toBe('IDLE')
-  const svg = sunburstSvg(list, 240, 'dark')
-  expect(sectors(svg)[0]!).not.toContain('fill-opacity')
-  const cells = decode(sunburstCells(build([]).list, 18, 9, 'dark'))
-  const lone = decode(sunburstCells(build([row('a1', 'running')]).list, 18, 9, 'dark'))
+  const svg = sunburstSvg(list, 240)
+  // The centre keeps its one faint fill whatever the state.
+  expect(sectors(svg)[0]!).toContain(`fill-opacity="${SVG_OPACITY.faint / 4}"`)
+  const cells = decode(sunburstCells(build([]).list, 18, 9))
+  const lone = decode(sunburstCells(build([row('a1', 'running')]).list, 18, 9))
   expect(dotsOf(cells)).toBeGreaterThan(0)
   expect(lone.length).toBe(cells.length)
 })
@@ -521,7 +515,7 @@ test('capping keeps running members, counts hidden ones, and the shares still su
 })
 
 test('path data: a large arc flag over half a turn, a full turn as two halves, ring radii by depth', () => {
-  const svg = sunburstSvg([mk('c', 0, 0, 1), mk('big', 1, 0, 0.75), mk('small', 1, 0.75, 0.9), mk('full', 2, 0, 1)], 200, 'dark')
+  const svg = sunburstSvg([mk('c', 0, 0, 1), mk('big', 1, 0, 0.75), mk('small', 1, 0.75, 0.9), mk('full', 2, 0, 1)], 200)
   const d = (key: string) => svg.match(new RegExp(`<path d="([^"]*)"[^>]*><title>[^<]*${key.toUpperCase()}[^<]*</title>`, 'i'))![1]!
   expect(d('big')).toMatch(/A[\d.]+ [\d.]+ 0 1 1 /)
   expect(d('small')).toMatch(/A[\d.]+ [\d.]+ 0 0 1 /)
@@ -541,14 +535,14 @@ test('labels lose control characters and keep surrogate pairs whole', () => {
 
 test('an SVG too long even without titles falls back to a summary', () => {
   const many = Array.from({ length: 6000 }, (_, i) => mk(`k${i}`, 1, i / 6000, (i + 1) / 6000, { label: 'x' }))
-  const svg = sunburstSvg([mk('main', 0, 0, 1, { status: 'completed', label: 'THIS SESSION' }), ...many], 240, 'dark')
+  const svg = sunburstSvg([mk('main', 0, 0, 1, { status: 'completed', label: 'THIS SESSION' }), ...many], 240)
   expect(svg.length).toBeLessThan(131072)
   expect(svg).toContain('<circle ')
   expect(svg).toMatch(/>6000<\/text>/)
 })
 
 test('a lone session disc matches the SVG\'s 0.6 of the chart in braille', () => {
-  const cells = decode(sunburstCells(build([]).list, 20, 10, 'dark'))
+  const cells = decode(sunburstCells(build([]).list, 20, 10))
   const filled = cells.map((c, i) => [c.code !== 0x20, i] as const).filter(([on]) => on).map(([, i]) => i)
   const columns = filled.map(i => i % 20)
   const span = Math.max(...columns) - Math.min(...columns) + 1
@@ -591,7 +585,7 @@ test('a code is stable across a status change and an agent ending; a later agent
 
 test('the in-sector label is the code, not the name; the title carries both', () => {
   const { list } = build([row('a1', 'running', { description: 'a long descriptive name' })])
-  const svg = sunburstSvg(list, 1000, 'dark')
+  const svg = sunburstSvg(list, 1000)
   expect(svg).toContain('>A01</text>')
   expect(svg).not.toContain('>EXPLORE · A LONG')
   expect(svg).toContain('<title>A01 · EXPLORE · A LONG DESCRIPTIVE NAME — RUNNING')
@@ -602,19 +596,19 @@ const fontsOf = (svg: string) => Array.from(svg.matchAll(/font-size="([\d.]+)"/g
 test('fonts, strokes, tracks and glyphs scale with the size, and no font is under 7px', () => {
   const list = (selected: boolean) => [mk('c', 0, 0, 1), mk('one', 1, 0, 1, { name: 'REVIEWER', progress: { done: 2, total: 5 }, selected })]
   const sized = (size: number) => {
-    const svg = sunburstSvg(list(true), size, 'dark')
-    const label = Number(new RegExp('font-size="([\\d.]+)" fill="#[0-9a-f]+">REVIEWER</text>').exec(svg)![1])
-    const stroke = Number(/<path d="[^"]*" fill="#7fe7ff" fill-opacity="0.85" stroke="#ffffff" stroke-width="([\d.]+)"/.exec(svg)?.[1] ?? /stroke="#[0-9a-f]+" stroke-width="([\d.]+)" fill-rule/.exec(svg.split('fill-opacity="0.85"')[1]!)![1])
-    const track = Number(new RegExp(`stroke="${TOKENS.dark.line}" stroke-width="([\\d.]+)"`).exec(svg)![1])
+    const svg = sunburstSvg(list(true), size)
+    const label = Number(new RegExp('font-size="([\\d.]+)" fill="currentColor" fill-opacity="1">REVIEWER</text>').exec(svg)![1])
+    const stroke = Number(/stroke-opacity="1" stroke-width="([\d.]+)" fill-rule/.exec(svg)![1])
+    const track = Number(new RegExp(`stroke-opacity="${SVG_OPACITY.faint}" stroke-width="([\\d.]+)"/>`).exec(svg)![1])
     return { svg, label, stroke, track }
   }
   const a = sized(300)
   const b = sized(600)
   const c = sized(900)
   expect([a.label, b.label, c.label]).toEqual([7.5, 15, 22.5])
-  expect([a.stroke, b.stroke, c.stroke]).toEqual([2, 4, 6])
+  expect([a.stroke, b.stroke, c.stroke]).toEqual([3, 6, 9])
   expect([a.track, b.track, c.track]).toEqual([3, 6, 9])
-  for (const size of [150, 300, 600, 900]) expect(Math.min(...fontsOf(sunburstSvg(list(false), size, 'dark')))).toBeGreaterThanOrEqual(7)
+  for (const size of [150, 300, 600, 900]) expect(Math.min(...fontsOf(sunburstSvg(list(false), size)))).toBeGreaterThanOrEqual(7)
   // Small, the font keeps its 7px floor in real pixels.
   expect(sized(150).label).toBe(7)
 })
@@ -623,7 +617,7 @@ test('the SVG title does not repeat a ledger task\'s id', () => {
   const { list } = build([], [task('T1', 'running')])
   const t1 = by(list, 'task-T1')
   expect(t1.name.startsWith('T1 ·')).toBe(true)
-  const title = /<title>(T1[^<]*)<\/title>/.exec(sunburstSvg(list, 300, 'dark'))![1]!
+  const title = /<title>(T1[^<]*)<\/title>/.exec(sunburstSvg(list, 300))![1]!
   expect(title.startsWith('T1 · BUILDER')).toBe(true)
   expect(title).not.toContain('T1 · T1')
 })
@@ -632,9 +626,9 @@ test('the +N more arc takes the failed state when a hidden member failed, else r
   const more = (statuses: (i: number) => string) => build(Array.from({ length: 300 }, (_, i) => row(`m${i + 1}`, statuses(i)))).list.find(arc => arc.hidden !== undefined)!
   const failed = more(i => (i >= 295 ? 'failed' : 'completed'))
   expect(failed.status).toBe('failed')
-  expect(failed.tone).toBe('red')
+  expect(failed.tone).toBe('critical')
   expect(failed.glyph).toBe(stateGlyph('failed'))
-  expect(sunburstSvg([mk('c', 0, 0, 1), { ...failed, depth: 1 }], 300, 'dark')).toContain('MORE — FAILED')
+  expect(sunburstSvg([mk('c', 0, 0, 1), { ...failed, depth: 1 }], 300)).toContain('MORE — FAILED')
   const mixed = more(i => (i === 297 ? 'failed' : i === 298 ? 'running' : 'completed'))
   expect(mixed.status).toBe('failed')
   // Running members are kept first, so a hidden one runs only when there are more of them than the cap keeps.
@@ -659,7 +653,7 @@ test('a control character in a task id never reaches the SVG or the arc code', (
   const { list } = build([], [task('T\u00011', 'running')])
   expect(list.every(arc => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(arc.code))).toBe(true)
   expect(by(list, 'task-T\u00011').code).toBe('T1')
-  expect(sunburstSvg(list, 300, 'dark')).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/)
+  expect(sunburstSvg(list, 300)).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/)
 })
 
 test('on a small chart the selection and a waiting outline keep a visible stroke', () => {
@@ -668,79 +662,97 @@ test('on a small chart the selection and a waiting outline keep a visible stroke
     { key: 'run:r', kind: 'run', name: 'WF r', depth: 1, isActive: true, status: 'running', startedAt: 1, running: [], completed: [] },
   ] as unknown as Parameters<typeof arcs>[0]
   const list = arcs(tree, { selected: 'run:r' })
-  const small = sunburstSvg(list, 160, 'dark', { selected: 'run:r' })
-  const widths = [...small.matchAll(/stroke="#ffffff" stroke-width="([\d.]+)"/g)].map(m => Number(m[1]))
+  const small = sunburstSvg(list, 160, { selected: 'run:r' })
+  const widths = [...small.matchAll(/stroke-opacity="1" stroke-width="([\d.]+)" fill-rule/g)].map(m => Number(m[1]))
   expect(widths.length).toBeGreaterThan(0)
-  for (const w of widths) expect(w >= 1.5).toBe(true)
+  for (const w of widths) expect(w >= 2.5).toBe(true)
+  // A waiting sector's outline keeps its floor of 1px, and is thinner than the selection.
+  const waiting = sunburstSvg([mk('c', 0, 0, 1), mk('w', 1, 0, 1, { status: 'queued' })], 160)
+  const edge = [...waiting.matchAll(/fill="none" stroke="currentColor" stroke-opacity="0.7" stroke-width="([\d.]+)" fill-rule/g)].map(m => Number(m[1]))
+  expect(edge).toHaveLength(1)
+  expect(edge[0]!).toBeGreaterThanOrEqual(1)
+  expect(edge[0]!).toBeLessThan(Math.min(...widths))
 })
 
-// Daylight, as SIGMAorbital draws a chart (TASK-0241). WCAG's contrast, computed here apart from the module's own.
-const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const lum = (hex: string) => {
-  const v = parseInt(hex.slice(1), 16)
-  return 0.2126 * lin(((v >> 16) & 255) / 255) + 0.7152 * lin(((v >> 8) & 255) / 255) + 0.0722 * lin((v & 255) / 255)
-}
-const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
-/** Every `<text>` of an SVG: where it is, its fill, its words. */
-const texts = (svg: string) => Array.from(svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*? fill="(#[0-9a-f]{6})"[^>]*>([^<]*)/g), m => ({ x: Number(m[1]), y: Number(m[2]), fill: m[3]!, body: m[4]! }))
-const daylightChart = () => [
-  mk('c', 0, 0, 1, { tone: 'text-1', status: 'completed' }),
-  mk('run', 1, 0, 0.25, { code: 'S01', progress: { done: 2, total: 5 } }),
-  mk('deep', 2, 0, 0.25, { code: 'A01', parent: 'run' }),
-  mk('deeper', 3, 0, 0.25, { code: 'A02', parent: 'deep' }),
-  mk('fail', 1, 0.5, 0.75, { tone: 'red', status: 'failed', code: 'B03', glyph: '◆' }),
-  mk('wait', 1, 0.75, 1, { tone: 'text-3', status: 'queued', code: 'T3', glyph: '□' }),
+/** A chart with a sector in every state, on three rings. */
+const stateChart = () => [
+  mk('c', 0, 0, 1, { tone: 'primary', status: 'completed' }),
+  mk('run', 1, 0, 0.2, { code: 'S01', progress: { done: 2, total: 5 } }),
+  mk('deep', 2, 0, 0.2, { code: 'A01', parent: 'run' }),
+  mk('deeper', 3, 0, 0.2, { code: 'A02', parent: 'deep' }),
+  mk('fail', 1, 0.2, 0.4, { tone: 'critical', status: 'failed', code: 'B03', glyph: '◆' }),
+  mk('block', 1, 0.4, 0.6, { tone: 'caution', status: 'blocked', code: 'B04', glyph: '▲' }),
+  mk('done', 1, 0.6, 0.7, { tone: 'primary', status: 'completed', code: 'T1', glyph: '■' }),
+  mk('stop', 1, 0.7, 0.8, { tone: 'label', status: 'killed', code: 'T2', glyph: '○' }),
+  mk('wait', 1, 0.8, 1, { tone: 'label', status: 'queued', code: 'T3', glyph: '□' }),
 ]
 
-test('Daylight: slices are opaque, on 1.5px gaps in surface, a deeper ring the colour above it at 62% then 36%', () => {
-  const light = TOKENS.light
-  const list = daylightChart()
-  const svg = sunburstSvg(list, 300, 'light')
-  const of = (key: string) => sectors(svg)[list.findIndex(arc => arc.key === key)]!
-  // The depth steps: the state's colour mixed into surface at 1, 0.62 and 0.36.
-  expect(dayFill('cyan', 1)).toBe(light.cyan)
-  const red = (hex: string) => parseInt(hex.slice(1, 3), 16)
-  expect(Math.abs(red(dayFill('cyan', 2)) - (0 * 0.62 + red(light.surface) * 0.38))).toBeLessThanOrEqual(1)
-  expect(Math.abs(red(dayFill('cyan', 3)) - (0 * 0.36 + red(light.surface) * 0.64))).toBeLessThanOrEqual(1)
-  expect(of('run')).toContain(`fill="${light.cyan}"`)
-  expect(of('deep')).toContain(`fill="${dayFill('cyan', 2)}"`)
-  expect(of('deeper')).toContain(`fill="${dayFill('cyan', 3)}"`)
-  // Status colours for status only: a failed slice red, a waiting one outlined in its tone on surface.
-  expect(of('fail')).toContain(`fill="${light.red}"`)
-  expect(of('wait')).toContain(`fill="${light.surface}" stroke="${light['text-3']}"`)
-  // The gap: each filled slice's stroke, 1.5px of surface; no fill is see-through.
-  for (const key of ['run', 'deep', 'deeper', 'fail']) expect(of(key), key).toContain(`stroke="${light.surface}" stroke-width="1.5"`)
-  expect(svg).not.toContain('fill-opacity')
-  // Night ops draws as it did: no surface gap, the state at an opacity.
-  const dark = sunburstSvg(list, 300, 'dark')
-  expect(dark).not.toContain(`stroke="${TOKENS.dark.surface}"`)
-  expect(dark).toContain('fill-opacity="0.85"')
+test('the Svg is monochrome: no hex, no colour name, no theme key, only currentColor at opacity steps, `none` and local pattern fragments', () => {
+  for (const size of [120, 300, 600]) {
+    const svg = sunburstSvg(stateChart(), size, { selected: 'fail' })
+    expect(svg).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    const painted = [...svg.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)].map(m => m[1]!)
+    expect(painted.length).toBeGreaterThan(20)
+    for (const value of painted) expect(['currentColor', 'none', 'url(#aw-hatch)', 'url(#aw-dots)'], value).toContain(value)
+    // Every opacity is a step of the design module (or a third and a quarter of the faint one, the lighter fills), or the pulse's own.
+    const steps = new Set<number>([...Object.values(SVG_OPACITY), SVG_OPACITY.faint / 2, SVG_OPACITY.faint / 4])
+    for (const m of svg.matchAll(/(?:fill|stroke)-opacity="([\d.]+)"/g)) expect(steps.has(Number(m[1])), m[0]).toBe(true)
+    for (const word of ['white', 'black', 'rgb', 'hsl', 'var(', 'data:', '<image', 'foreignObject', '@import', '<style']) expect(svg, word).not.toContain(word)
+  }
 })
 
-test('Daylight: a label on a fill is on-ink at 4.5:1 or more; else it sits off the fill, on a surface plate, in text-1 and text-3', () => {
-  const light = TOKENS.light
-  const svg = sunburstSvg(daylightChart(), 900, 'light')
-  const label = (body: string) => texts(svg).find(one => one.body === body)!
-  // On a full fill: on-ink (bg), at 4.5:1 or more on it.
-  for (const [code, fill] of [['S01', light.cyan], ['B03', light.red]] as const) {
-    expect(label(code).fill, code).toBe(light['on-ink'])
-    expect(ratio(label(code).fill, fill)).toBeGreaterThanOrEqual(4.5)
+test('each state is distinguishable without a hue: a solid, a hollow, a hatch, a dotted fill, and two lighter solids', () => {
+  const svg = sunburstSvg(stateChart(), 600)
+  const list = stateChart()
+  const of = (key: string) => sectors(svg)[list.findIndex(arc => arc.key === key)]!
+  const look = (key: string) => (/ fill="([^"]*)"(?: fill-opacity="([\d.]+)")?( stroke="currentColor" stroke-opacity="[\d.]+")?/.exec(of(key)) ?? []).slice(1).join('|')
+  const looks = ['run', 'fail', 'block', 'done', 'stop', 'wait'].map(look)
+  expect(new Set(looks).size).toBe(6)
+  expect(look('run')).toBe(`currentColor|${SVG_OPACITY.faint}|`)
+  expect(look('fail')).toContain('url(#aw-hatch)')
+  expect(look('block')).toContain('url(#aw-dots)')
+  expect(look('wait')).toMatch(/^none\|\|/)
+  // Done is lighter than running, stopped lighter than done.
+  expect(Number(look('done').split('|')[1])).toBeLessThan(SVG_OPACITY.faint)
+  expect(Number(look('stop').split('|')[1])).toBeLessThan(Number(look('done').split('|')[1]))
+  // The depth changes nothing: the same state is the same look on every ring.
+  expect(look('deep')).toBe(look('run'))
+  expect(look('deeper')).toBe(look('run'))
+})
+
+test('the two patterns are defined once, only when a failed or blocked sector needs them, and referenced by a local fragment alone', () => {
+  const svg = sunburstSvg(stateChart(), 300)
+  expect(svg.match(/<pattern /g)).toHaveLength(2)
+  expect(svg).toContain('<pattern id="aw-hatch" ')
+  expect(svg).toContain('<pattern id="aw-dots" ')
+  // The hatch is diagonal lines and the dots are circles, both in currentColor.
+  expect(svg).toMatch(/<pattern id="aw-hatch"[^>]*patternTransform="rotate\(45\)"><line [^>]*stroke="currentColor"/)
+  expect(svg).toMatch(/<pattern id="aw-dots"[^>]*><circle [^>]*fill="currentColor"/)
+  // Every url() is a local #fragment of a pattern the document defines.
+  const refs = [...svg.matchAll(/url\(([^)]*)\)/g)].map(m => m[1]!)
+  expect(refs.length).toBeGreaterThan(0)
+  for (const ref of refs) {
+    expect(ref).toMatch(/^#[\w-]+$/)
+    expect(svg).toContain(`id="${ref.slice(1)}"`)
   }
-  // On a 62% or 36% fill on-ink falls under 4.5:1, so the label is off it: a surface plate, the code text-1, its steps text-3.
-  for (const code of ['A01', 'A02']) {
-    expect(ratio(light['on-ink'], dayFill('cyan', code === 'A01' ? 2 : 3))).toBeLessThan(4.5)
-    expect(label(code).fill, code).toBe(light['text-1'])
-    const plate = new RegExp(`<rect [^>]*fill="${light.surface}"/><text x="${label(code).x}" y="[\\d.]+"[^>]*>${code}</text>`)
-    expect(svg, code).toMatch(plate)
-  }
-  // A waiting slice is no fill: its label is text-1 on surface.
-  expect(label('T3').fill).toBe(light['text-1'])
-  // Every word in the chart is a Daylight text token, on-ink or a status colour, and holds 4.5:1 on surface or on its fill.
-  const allowed = new Set([light['text-1'], light['text-2'], light['text-3'], light['on-ink'], light.cyan, light.amber, light.red])
-  for (const one of texts(svg)) {
-    expect(allowed.has(one.fill), `${one.body} ${one.fill}`).toBe(true)
-    if (one.fill !== light['on-ink']) expect(ratio(one.fill, light.surface), one.body).toBeGreaterThanOrEqual(4.5)
-  }
+  // No other reference form: no href, no external url, no data URL.
+  expect(svg).not.toMatch(/href=|xlink|data:|url\((?!#)/)
+  // Neither is defined when nothing is failed or blocked.
+  const calm = sunburstSvg([mk('c', 0, 0, 1), mk('r', 1, 0, 0.5), mk('w', 1, 0.5, 1, { status: 'queued' })], 300)
+  expect(calm).not.toContain('<pattern')
+  expect(calm).not.toContain('<defs')
+})
+
+test('every attribute of the Svg is valued and quoted, none holds < or >, and the markup stays one element', () => {
+  const svg = sunburstSvg(stateChart(), 300, { selected: 'run' })
+  // Strip the quoted values; what is left of each tag must hold only names followed by `=`.
+  const bare = svg.replace(/"[^"]*"/g, '""')
+  for (const tag of bare.match(/<[a-zA-Z][^>]*>/g)!) expect(tag, tag).not.toMatch(/\s[\w:-]+(?=\s|\/?>)(?<!=)/)
+  for (const value of svg.matchAll(/="([^"]*)"/g)) expect(value[1], value[0]).not.toMatch(/[<>]/)
+  expect(svg).not.toContain('<?')
+  expect(svg).not.toContain('<!')
+  expect(svg.startsWith('<svg ')).toBe(true)
+  expect(svg.endsWith('</svg>')).toBe(true)
 })
 
 test("the centre counts this session's own steps beside its background tasks, as the band does", () => {

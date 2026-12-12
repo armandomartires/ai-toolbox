@@ -1,9 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
-import type { AgentInfo, AgentSpawnInput, ConfigRow, On, Register } from 'claude-code'
+import type { AgentInfo, AgentSpawnInput, On, Register } from 'claude-code'
 
-import { TOKENS } from './sigma'
+// The theme key each role paints with (ADR-0071 clause 1), written out so a wrong ROLE entry fails here.
+const KEY = { primary: 'text', body: 'inactive', label: 'subtle', accent: 'suggestion', caution: 'warning', critical: 'error', positive: 'success', line: 'promptBorder', series: 'merged' } as const
 
-const DARK = TOKENS.dark
 
 const PANE = {
   plugin: 'agent-watch',
@@ -74,12 +74,12 @@ test('the pane shows a spawned agent under this session, running, then ended', a
     expect(await text(/^12s$/)).toBeDefined()
     // This session counts its agents while it keeps no task list: 0 of 1.
     expect(await text(/^0\/1$/)).toBeDefined()
-    // Rows are coloured by their state, never by session: this session and the agent are running, cyan; the name is text-1.
-    expect((await ui.find({ type: 'Text', text: /^⬢ $/ }))?.props.color).toBe(DARK.cyan)
-    expect((await ui.find({ type: 'Text', text: /^ *● $/ }))?.props.color).toBe(DARK.cyan)
+    // Rows are coloured by their state, never by session: this session and the agent are running, accent; the name is primary.
+    expect((await ui.find({ type: 'Text', text: /^⬢ $/ }))?.props.color).toBe(KEY.accent)
+    expect((await ui.find({ type: 'Text', text: /^ *● $/ }))?.props.color).toBe(KEY.accent)
     expect((await ui.find({ type: 'Button', text: /Find hooks/ }))?.text).not.toContain('●')
-    expect((await ui.find({ type: 'Text', text: /Find hooks/ }))?.props.color).toBe(DARK['text-1'])
-    expect((await ui.findAll({ type: 'Text' })).filter(t => t.props.dimColor || (t.props.bold && !t.props.weight)).length).toBe(0)
+    expect((await ui.find({ type: 'Text', text: /Find hooks/ }))?.props.color).toBe(KEY.primary)
+    expect((await ui.findAll({ type: 'Text' })).filter(t => (t.props.dimColor && t.props.color !== KEY.label) || (t.props.bold && !t.props.weight)).length).toBe(0)
     expect((await ui.findAll({ type: 'Box' }))[0]?.props.minHeight).toBe(60)
     await ui.unmount()
   }
@@ -104,12 +104,12 @@ test('the pane shows a spawned agent under this session, running, then ended', a
   // Elapsed stops at the end, 12s after the spawn, not 17s.
   expect(await text(/^12s$/)).toBeDefined()
   expect(await text(/^17s$/)).toBeUndefined()
-  // Ended: the member's glyph is the solid square in text-1 and its name dims to text-2; this session, with nothing running, is idle.
-  // (The legend's glyphs are red and amber, without the trailing space a row's glyph carries.)
-  expect((await ui.findAll({ type: 'Text' })).filter(one => (one.props.color === DARK.red || one.props.color === DARK.amber) && /[◆▲] $/.test(one.text ?? '')).length).toBe(0)
+  // Ended: the member's glyph is the solid square in primary and its name dims to body; this session, with nothing running, is idle.
+  // (The legend's glyphs are critical and caution, without the trailing space a row's glyph carries.)
+  expect((await ui.findAll({ type: 'Text' })).filter(one => (one.props.color === KEY.critical || one.props.color === KEY.caution) && /[◆▲] $/.test(one.text ?? '')).length).toBe(0)
   const done = await ui.find({ type: 'Text', text: /^ *■ $/ })
-  expect([done?.text?.trim(), done?.props.color]).toEqual(['■', DARK['text-1']])
-  expect((await ui.find({ type: 'Text', text: /Find hooks/ }))?.props.color).toBe(DARK['text-2'])
+  expect([done?.text?.trim(), done?.props.color]).toEqual(['■', KEY.primary])
+  expect((await ui.find({ type: 'Text', text: /Find hooks/ }))?.props.color).toBe(KEY.body)
   expect(await text(/^ IDLE$/)).toBeDefined()
   await ui.unmount()
 })
@@ -129,12 +129,12 @@ test('a Workflow run is a sub-session coloured by its state, never a session ton
   let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ text: /^WF review-changes$/ })).toBeDefined()
   expect(await ui.find({ text: /^0\/2$/ })).toBeDefined()
-  // Colour is the state, never the session's tone: this session has no running member of its own, so it is idle (text-3); the run and its members run, cyan.
+  // Colour is the state, never the session's tone: this session has no running member of its own, so it is idle (label); the run and its members run, accent.
   const heads = await ui.findAll({ type: 'Text', text: /^ *⬢ $/ })
-  expect(heads.map(head => head.props.color)).toEqual([DARK['text-3'], DARK.cyan])
+  expect(heads.map(head => head.props.color)).toEqual([KEY.label, KEY.accent])
   const icons = await ui.findAll({ type: 'Text', text: /^ *[●■□◆▲○] $/ })
-  expect(icons.map(icon => icon.props.color)).toEqual([DARK.cyan, DARK.cyan])
-  expect((await ui.findAll({ type: 'Text' })).some(one => one.props.color === DARK.violet)).toBe(false)
+  expect(icons.map(icon => icon.props.color)).toEqual([KEY.accent, KEY.accent])
+  expect((await ui.findAll({ type: 'Text' })).some(one => one.props.color === KEY.series)).toBe(false)
   await ui.unmount()
 
   // No list names a Workflow agent: its turn.complete ends it, and a failure is toasted.
@@ -142,8 +142,8 @@ test('a Workflow run is a sub-session coloured by its state, never a session ton
   await $.turn.complete({ agentId: 'id-review:perf', reason: 'error', answer: '', durationMs: 1, isAborted: false, turnId: 't2' })
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ text: /^2\/2$/ })).toBeDefined()
-  // The failed agent's state cell, in red.
-  expect((await ui.findAll({ type: 'Text', text: /^ ?FAILED$/ })).map(one => one.props.color)).toContain(DARK.red)
+  // The failed agent's state cell, in critical.
+  expect((await ui.findAll({ type: 'Text', text: /^ ?FAILED$/ })).map(one => one.props.color)).toContain(KEY.critical)
   expect(said.toasts).toEqual(['GENERAL-PURPOSE · review:perf · FAILED 00:00:01'])
   await ui.unmount()
 })
@@ -173,11 +173,11 @@ test('a subagent that keeps its own task list becomes a session with a steps bar
   expect(await ui.find({ text: /^ RUNNING$/ })).toBeDefined()
   const heads = await ui.findAll({ type: 'Text', text: /^ *⬢ $/ })
   expect(heads.map(head => [head.text.trim().length, head.props.color])).toEqual([
-    [1, DARK['text-3']],
-    [1, DARK.cyan],
+    [1, KEY.label],
+    [1, KEY.accent],
   ])
   // The child sits under it, running, in the state's colour; this session keeps none of them as members.
-  expect((await ui.find({ type: 'Text', text: /^ *● $/ }))?.props.color).toBe(DARK.cyan)
+  expect((await ui.find({ type: 'Text', text: /^ *● $/ }))?.props.color).toBe(KEY.accent)
   expect(await ui.find({ text: /No subagent yet/ })).toBeUndefined()
   // The band's task list is the main loop's alone.
   await ui.unmount()
@@ -223,14 +223,14 @@ test('the orchestrator run is a sub-session: its ledger tasks, their words, colo
     expect(await text(/claude-sonnet-5-5\/medium/)).toBeDefined()
     expect(await text(/^ BLOCKED$/)).toBeDefined()
     expect(await text(/WAITS ON T1/)).toBeDefined()
-    // Each task carries its state's glyph and colour: the worker runs (cyan), the blocked one is amber, the queued one waits hollow in text-3; the worker is not also drawn under this session.
+    // Each task carries its state's glyph and colour: the worker runs (accent), the blocked one is caution, the queued one waits hollow in label; the worker is not also drawn under this session.
     const heads = await ui.findAll({ type: 'Text', text: /^ *⬢ $/ })
-    expect(heads.map(head => head.props.color)).toEqual([DARK['text-3'], DARK.cyan])
+    expect(heads.map(head => head.props.color)).toEqual([KEY.label, KEY.accent])
     const icons = await ui.findAll({ type: 'Text', text: /^ +[●■□◆▲○] $/ })
     expect(icons.map(icon => [icon.text.trim(), icon.props.color])).toEqual([
-      ['●', DARK.cyan],
-      ['□', DARK['text-3']],
-      ['▲', DARK.amber],
+      ['●', KEY.accent],
+      ['□', KEY.label],
+      ['▲', KEY.caution],
     ])
     expect((await ui.findAll({ type: 'Text', text: /T1 builder/ })).length).toBe(0)
     await ui.unmount()
@@ -333,13 +333,13 @@ test('the band shows the task list as a bar and the running agents, and nothing 
     const text = async (pattern: RegExp) => (await ui.find({ text: pattern }))?.text
     const on = await ui.find({ type: 'Text', text: /^▰+$/ })
     // The plan's 1/3 and the running agent's 0/1: the pane centre's count (S011.T029).
-    expect([on?.text, on?.props.color]).toEqual(['▰▰▰▰▰', DARK.cyan])
-    expect((await ui.find({ type: 'Text', text: /^▱+$/ }))?.props.color).toBe(DARK.line)
+    expect([on?.text, on?.props.color]).toEqual(['▰▰▰▰▰', KEY.accent])
+    expect((await ui.find({ type: 'Text', text: /^▱+$/ }))?.props.color).toBe(KEY.line)
     expect((await ui.find({ type: 'Text', text: /^1\/4$/ }))?.props.tabular).toBe(true)
     expect(await text(/ STEPS/)).toBeDefined()
     expect(await text(/Draw the band/)).toBeDefined()
     expect(await text(/1 RUNNING/)).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: /^[■□] $/ }))?.props.color).toBe(DARK.cyan)
+    expect((await ui.find({ type: 'Text', text: /^[■□] $/ }))?.props.color).toBe(KEY.accent)
     await ui.unmount()
   }
 
@@ -351,11 +351,11 @@ test('the band shows the task list as a bar and the running agents, and nothing 
   expect(await ui.find({ text: /1 RUNNING/ })).toBeDefined()
   await ui.unmount()
 
-  // Once nothing runs the meter turns text-1 and says so.
+  // Once nothing runs the meter turns primary and says so.
   listed.value = [{ id: 'id-Find hooks', type: 'Explore', description: 'Find hooks', status: 'completed' }]
   await $.classic.SubagentStop(STOP)
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^▰+$/ }))?.props.color).toBe(DARK['text-1'])
+  expect((await ui.find({ type: 'Text', text: /^▰+$/ }))?.props.color).toBe(KEY.primary)
   expect(await ui.find({ text: /ALL DONE/ })).toBeDefined()
   await ui.unmount()
 
@@ -436,12 +436,12 @@ test('with an open run the band follows the ledger: marks, n/m TASKS, the runnin
     expect(await text(/^5s$/)).toBeDefined()
     expect(await text(/^2 QUEUED · WAIT ON T3$/)).toBeDefined()
     expect(await ui.find({ text: /ALL DONE|STEPS|\d+ running/ })).toBeUndefined()
-    // One mark per task in the Sessions panel's own glyphs and colours; the running one is the legend's cyan ●.
+    // One mark per task in the Sessions panel's own glyphs and colours; the running one is the legend's accent ●.
     const marks = await ui.findAll({ type: 'Text', text: /^[●■□◆▲○]$/ })
     expect(marks.map(mark => [mark.text, mark.props.color])).toEqual([
-      ['■', DARK['text-1']], ['■', DARK['text-1']], ['■', DARK['text-1']], ['■', DARK['text-1']],
-      ['●', DARK.cyan],
-      ['□', DARK['text-3']], ['□', DARK['text-3']],
+      ['■', KEY.primary], ['■', KEY.primary], ['■', KEY.primary], ['■', KEY.primary],
+      ['●', KEY.accent],
+      ['□', KEY.label], ['□', KEY.label],
     ])
     // The running mark opens its agent's transcript; the task text opens the pane.
     const opens = said.opens.length
@@ -467,9 +467,9 @@ test('with failed, blocked and cancelled tasks the band counts every ended one a
   expect(await ui.find({ text: /T6 · builder/ })).toBeDefined()
   const marks = await ui.findAll({ type: 'Text', text: /^[●■□◆▲○]$/ })
   expect(marks.map(mark => [mark.text, mark.props.color])).toEqual([
-    ['■', DARK['text-1']], ['◆', DARK.red], ['▲', DARK.amber], ['○', DARK['text-3']], ['■', DARK['text-1']],
-    ['●', DARK.cyan],
-    ['□', DARK['text-3']],
+    ['■', KEY.primary], ['◆', KEY.critical], ['▲', KEY.caution], ['○', KEY.label], ['■', KEY.primary],
+    ['●', KEY.accent],
+    ['□', KEY.label],
   ])
   await ui.unmount()
 })
@@ -515,7 +515,7 @@ test('a run that is not open leaves the band to the task list, counted as the pa
   ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ text: /ALL DONE/ })).toBeUndefined()
   expect(await ui.find({ text: /1 RUNNING/ })).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /^[■□] $/ }))?.props.color).toBe(DARK.cyan)
+  expect((await ui.find({ type: 'Text', text: /^[■□] $/ }))?.props.color).toBe(KEY.accent)
   await ui.unmount()
 })
 
@@ -585,7 +585,7 @@ test('orchestration on with nothing to show draws ORCH <POLICY> · IDLE, and off
   })
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   let ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /ORCH BALANCED · IDLE/ }))?.props.color).toBe(DARK['text-3'])
+  expect((await ui.find({ type: 'Text', text: /ORCH BALANCED · IDLE/ }))?.props.color).toBe(KEY.label)
   expect(await ui.find({ text: /^engine$/ })).toBeUndefined()
   const opens = said.opens.length
   await ui.press({ key: 'band-orch' })
@@ -810,11 +810,10 @@ const OUTPUT = (text: string) => ({
   props: { command: 'agent-watch', args: '', text, isErrored: false },
 }) as const
 
-test('/agent-watch opens the pane and draws its counts as a panel, in the host theme', async ($, on) => {
+test('/agent-watch opens the pane and draws its counts as a panel, in theme keys', async ($, on) => {
   mock.clock(on)
   const listed = { value: [] as AgentInfo[] }
   engine(on, listed)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'light' } as ConfigRow] }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -826,8 +825,8 @@ test('/agent-watch opens the pane and draws its counts as a panel, in the host t
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...OUTPUT(text ?? ""), surface })
-    expect((await ui.find({ type: 'Text', text: /^AGENTS$/ }))?.props.color).toBe(TOKENS.light['text-1'])
-    expect((await ui.find({ type: 'Text', text: /^1$/ }))?.props.color).toBe(TOKENS.light.cyan)
+    expect((await ui.find({ type: 'Text', text: /^AGENTS$/ }))?.props.color).toBe(KEY.primary)
+    expect((await ui.find({ type: 'Text', text: /^1$/ }))?.props.color).toBe(KEY.accent)
     expect(await ui.find({ text: /NONE FAILED/ })).toBeDefined()
     await ui.unmount()
   }
@@ -921,8 +920,8 @@ test('a background command is a running row with no agent, and its notification 
     expect(await text(/\$ python3 \.unattended\/driver\.py run/)).toBeDefined()
     expect(await text(/^B01 ·$/)).toBeDefined()
     expect(await text(/^1m35s$/)).toBeDefined()
-    // Running is cyan, and the AGENTS block still counts no agent.
-    expect((await ui.find({ type: 'Text', text: /^ *● $/ }))?.props.color).toBe(DARK.cyan)
+    // Running is accent, and the AGENTS block still counts no agent.
+    expect((await ui.find({ type: 'Text', text: /^ *● $/ }))?.props.color).toBe(KEY.accent)
     expect(await text(/No subagent yet/)).toBeUndefined()
     await ui.unmount()
   }
@@ -935,7 +934,7 @@ test('a background command is a running row with no agent, and its notification 
   expect(await text(/EXIT 2/)).toBeDefined()
   // Its time stopped at the notification.
   expect(await text(/^1m35s$/)).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /^ *◆ $/ }))?.props.color).toBe(DARK.red)
+  expect((await ui.find({ type: 'Text', text: /^ *◆ $/ }))?.props.color).toBe(KEY.critical)
   await ui.unmount()
 })
 
@@ -1064,7 +1063,7 @@ test('TaskStop stops a background task; a monitor is a row too', async ($, on) =
   await $.tool.call({ tool: 'TaskStop', task_id: 'b2' } as never)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ text: /^1 RUNNING$/ }))?.text).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /^ *○ $/ }))?.props.color).toBe(DARK['text-3'])
+  expect((await ui.find({ type: 'Text', text: /^ *○ $/ }))?.props.color).toBe(KEY.label)
   await ui.unmount()
 })
 
@@ -1114,7 +1113,7 @@ test("a subagent's background command sits under it and ends with it when it die
   expect((await ui.find({ text: /^0 RUNNING$/ }))?.text).toBeDefined()
   expect((await ui.find({ text: /shell · Tail the log/ }))?.text).toBeDefined()
   // Stopped with its owner (○), not done: it never finished.
-  expect((await ui.find({ type: 'Text', text: /^ *○ $/ }))?.props.color).toBe(DARK['text-3'])
+  expect((await ui.find({ type: 'Text', text: /^ *○ $/ }))?.props.color).toBe(KEY.label)
   expect((await ui.find({ type: 'Text', text: /^ *■ $/ }))?.text).toBeDefined()
   await ui.unmount()
 })
@@ -1258,21 +1257,20 @@ test("session.start deletes other sessions' rows not written for a week, and not
   expect([...store.keys()].sort()).toEqual(['agent-watch:other', 'agent-watch:rows:sess-new'])
 })
 
-test('/agent-watch theme light pins Daylight for the next render; a bad value answers with usage', async ($, on) => {
+test('/agent-watch theme light changes nothing about colour: the argument is the pane command like any other, and its answer is the same', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   const listed = { value: [] as AgentInfo[] }
   engine(on, listed)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'dark' } as ConfigRow] }))
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: false })
 
-  const bad = (await $.command.run({ command: 'agent-watch', args: 'theme blue' } as never)) as { text: string }
-  expect(bad.text).toBe('Unknown theme "blue". Usage: /agent-watch theme dark|light|auto')
-
-  const pinned = (await $.command.run({ command: 'agent-watch', args: 'theme light' } as never)) as { text: string }
-  expect(pinned.text).toBe('Colours: Daylight (pinned; "theme auto" follows the theme setting again)')
-  const { text } = (await $.command.run({ command: 'agent-watch', args: '' } as never)) as { text: string }
-  const ui = await $.ui.mount({ ...OUTPUT(text), surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^AGENTS$/ }))?.props.color).toBe(TOKENS.light['text-1'])
+  const plain = (await $.command.run({ command: 'agent-watch', args: '' } as never)) as { text: string }
+  for (const args of ['theme light', 'theme dark', 'theme auto', 'theme blue']) {
+    const answered = (await $.command.run({ command: 'agent-watch', args } as never)) as { text: string }
+    expect(answered.text, args).toBe(plain.text)
+  }
+  // The registration offers `cost` alone, and what it draws is theme keys whatever was asked.
+  const ui = await $.ui.mount({ ...OUTPUT(plain.text), surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^AGENTS$/ }))?.props.color).toBe(KEY.primary)
   await ui.unmount()
 })

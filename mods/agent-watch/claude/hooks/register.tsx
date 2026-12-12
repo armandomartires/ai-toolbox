@@ -34,7 +34,7 @@ import {
   watchText,
 } from './model'
 import { keep, restore } from './keep'
-import { THEME_USAGE, remember, setTheme, syncTheme, themeArg, watchTheme } from './sigma'
+import { remember } from './design'
 import { PANE, TITLE } from './names'
 import { COMPASS_PANE, contributeSessions, renderOutput, renderPane, sizeSessions } from './view'
 import type { AgentRow } from '../types'
@@ -116,11 +116,7 @@ const refresh = async ($: EngineInterface) => {
 }
 
 export const register: Register = on => {
-  // SIGMAorbital's colours follow the host's theme setting (ADR-0043).
-  watchTheme(on)
-
   on('session.start', async ($, e, next) => {
-    await syncTheme($)
     // After a forced reload the atoms are empty: this session's rows come back from the store.
     await restore($).catch(() => undefined)
     // The pane first: a session the desktop app hosts through the SDK reports
@@ -128,7 +124,7 @@ export const register: Register = on => {
     // it the pane waits undrawn. `/agents` is a name Claude Code ships, so the
     // command is `/agent-watch`.
     void $.ui.open({ id: PANE, title: TITLE })
-    await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: `[cost | ${THEME_USAGE}]` })
+    await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: '[cost]' })
     await refresh($).catch(() => undefined)
 
     let tick = 0
@@ -160,11 +156,6 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'agent-watch' }, async ($, e) => {
-    // `theme dark|light|auto` pins the colours by hand, before anything else.
-    const theme = themeArg(e.args)
-    if (theme !== undefined) {
-      return { text: 'error' in theme ? `${theme.error}. Usage: /agent-watch ${THEME_USAGE}` : await setTheme($, theme.choice) }
-    }
     // `cost`: the two lines a task brief keeps at close, ready to paste (S019.T023).
     if (e.args.trim().toLowerCase() === 'cost') {
       const [rows, own, tasksOfOrch, at] = await Promise.all([read($, agents), read($, main), read($, ledger), $.clock.now()])

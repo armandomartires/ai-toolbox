@@ -1,7 +1,7 @@
 import { atom, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { kit, recall, remember, setTheme, syncTheme, themeArg, THEME_USAGE, watchTheme } from './sigma'
+import { kit, recall, remember } from './design'
 
 // The engine lists a module's $.state reads and writes from the atoms declared
 // in that same file, so each module declares the atoms it uses.
@@ -15,23 +15,16 @@ export const greeting = (args: string, count: number) =>
 type Hello = { name: string; count: number }
 
 export const register: Register = on => {
-  // Every mod draws in SIGMAorbital (sigma.tsx, ADR-0043): its colours follow
-  // the host's theme setting, read at the start and on every change.
-  watchTheme(on)
-
+  // Every mod draws with design.tsx (ADR-0043): roles that resolve to the
+  // host's theme keys, so it follows the person's theme with nothing to read
+  // (ADR-0071).
   on('session.start', async ($, e, next) => {
-    await syncTheme($)
-    await $.command.register({ name: 'hello', description: 'Say hello from my-mod', argumentHint: `[name] | ${THEME_USAGE}` })
+    await $.command.register({ name: 'hello', description: 'Say hello from my-mod', argumentHint: '[name]' })
 
     return next(e)
   })
 
   on('command.run', { command: 'hello' }, async ($, e) => {
-    // `theme dark|light|auto` pins the colours by hand, before any other argument.
-    const theme = themeArg(e.args)
-    if (theme !== undefined) {
-      return { text: 'error' in theme ? `${theme.error}. Usage: /hello ${THEME_USAGE}` : await setTheme($, theme.choice) }
-    }
     const count = await update($, greeted, n => n + 1)
 
     return { text: remember<Hello>(greeting(e.args, count), { name: e.args.trim(), count }) }

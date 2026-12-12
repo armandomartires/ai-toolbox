@@ -18,7 +18,7 @@ import { briefName, layoutOf, planSprints, readRoadmap, roadmapNote, ROADMAP_FIL
 import type { BriefFile } from './plan'
 import { CONF_UNREADABLE, confProblem, forgeDecline, forgeState, forgeText, isForge, trackerOf } from './tracker'
 import type { Forge, Tracker } from './tracker'
-import { THEME_USAGE, remember, setTheme, syncTheme, themeArg, watchTheme } from './sigma'
+import { remember } from './design'
 import { PANE, goalsRow, planNote, registerPane } from './view'
 import type { CompassOutput, GoalsOutput } from './view'
 
@@ -557,15 +557,10 @@ export const writeCause = (error: unknown) =>
     .replace(/[.\s]+$/, '') || 'the write was refused'
 
 export const register: Register = on => {
-  // SIGMAorbital's colours follow the host's theme setting (ADR-0043).
-  watchTheme(on)
-
   on('session.start', async ($, e, next) => {
-    await syncTheme($)
     await $.command.register({
       name: 'compass',
       description: 'Open the Compass pane: sprints, stories and the live task list',
-      argumentHint: `[${THEME_USAGE}]`,
     })
     await $.command.register({
       name: 'goals',
@@ -594,11 +589,6 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'compass' }, async ($, e) => {
-    // `theme dark|light|auto` pins the colours by hand, before anything else.
-    const theme = themeArg(e.args)
-    if (theme !== undefined) {
-      return { text: 'error' in theme ? `${theme.error}. Usage: /compass ${THEME_USAGE}` : await setTheme($, theme.choice) }
-    }
     const { isPlaced } = await $.ui.open({ id: PANE, title: TITLE })
     const list = await read($, sprints)
     const out: CompassOutput = { isPlaced, sprints: list.length, stories: list.reduce((sum, one) => sum + one.stories.length, 0) }

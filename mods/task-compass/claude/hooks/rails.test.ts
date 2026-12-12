@@ -48,7 +48,7 @@ test('a sprint shows its progress and whether it ran past its end', () => {
   // The progress line under the sprint's dot, red and marked once late.
   const late = columnRows(setup!, context({ nowMs: at('2026-10-28') }))[1]
   expect(late?.text).toBe('▰▰▰▰▱ 4/5 LATE')
-  expect(late?.textColor).toBe('red')
+  expect(late?.textRole).toBe('critical')
   expect(columnRows(next!, context({ nowMs: at('2026-10-28') }))[1]?.text).toBe('▰▰▰▱▱ 1/2')
   // The sprint's card says how long is left.
   const card = columnRows(next!, context({ nowMs: at('2026-11-04') }))[0]?.card
@@ -96,7 +96,7 @@ test('a sprint\'s fold toggle hangs under its progress line, counts the rows it 
   const open = columnRows(setup!, context())
   // Header, progress, then the toggle on the rail, the rail's run, and the stories.
   expect(open.slice(0, 4).map(row => row.text)).toEqual(['S1 Setup', '▰▰▰▰▱ 4/5', '10-19 → 10-26', '▾ HIDE'])
-  expect(open[3]).toMatchObject({ prefix: '│ ', color: 'line-strong', fold: { n: 1, isFolded: false } })
+  expect(open[3]).toMatchObject({ prefix: '│ ', role: 'line', fold: { n: 1, isFolded: false } })
   expect(open.map(row => row.text)).toContain('One')
   // Folded: only those three rows, and the count of the story rows hidden.
   const folded = columnRows(setup!, context({ isFolded: true }))

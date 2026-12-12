@@ -26,8 +26,8 @@ Mods need Claude Code 2.1.308 or later. Once published to the organization plugi
 
 ## Commands
 
-- `/hello [name]` says hello, drawn as a SIGMAorbital panel.
+- `/hello [name]` says hello, drawn as a panel.
 
 ## Design
 
-`claude/hooks/sigma.tsx` is the SIGMAorbital design module (`ADR-0043`). This template owns it; every mod keeps a byte-identical copy. `/hello` shows how a mod uses it: `syncTheme` and `watchTheme`, then `remember` and a `CommandOutput` hook that draws with `kit`. `/hello theme dark|light|auto` (`themeArg`, `setTheme`) pins the colours by hand in `$.store`; a mod's own command takes the same argument.
+`claude/hooks/design.tsx` is the design module (`ADR-0043`, `ADR-0071`). This template owns it; every mod keeps a byte-identical copy. A mod paints with the host's theme keys through roles (`paint('label')`, `keyOf('line')`), never hex, so it follows the person's theme, its light/dark switch and any custom theme, and reads no theme. `/hello` shows how a mod uses it: `remember` and a `CommandOutput` hook that draws with `kit`. Inside an `Svg` a key cannot reach, so draw in `currentColor`.

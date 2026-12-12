@@ -3,7 +3,7 @@ import type { EngineInterface, On, RenderInput } from 'claude-code'
 
 import { fit, iconOf, isEnded, ledgerBadge, memberTone, progressOf } from './model'
 import { drawnBackground, isOrchWorker, workersOf } from './sessions'
-import { color, elapsed, kit } from './sigma'
+import { elapsed, kit, paint } from './design'
 import { sessionSteps, stateGlyph, stateTone } from './sunburst'
 import { PANE, TITLE } from './names'
 
@@ -40,7 +40,7 @@ const waitOf = (all: readonly { id: string; status: string; deps: string[] }[], 
 
 /**
  * The meter and the running agents' glyphs: a meter of the task list's
- * progress, cyan while it tracks and text-1 once done, the step in progress,
+ * progress, accent while it tracks and primary once done, the step in progress,
  * and the glyph of each running agent, pulsing, in the tone of the session
  * that owns it. The one drawing both the band above the prompt and the
  * contribution to Compass's pane call (ADR-0048); undefined while there is no
@@ -86,7 +86,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   // would press one.
   const icons = running.map(row => (
     <Button key={`band-agent-${row.id}`} plain onPress={() => void $.ui.view({ agentId: row.id })}>
-      <Text color={color(memberTone(sessions, row.id))}>{`${iconOf('agent', row.status, tick)} `}</Text>
+      <Text {...paint(memberTone(sessions, row.id))}>{`${iconOf('agent', row.status, tick)} `}</Text>
     </Button>
   ))
   const openPane = () => void $.ui.open({ id: PANE, title: TITLE })
@@ -109,7 +109,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
     const from = Math.min(Math.max(0, firstOpen - Math.floor(cap / 3)), Math.max(0, orchTasks.length - cap))
     const shown = orchTasks.slice(from, from + cap)
     const marks = shown.map(task => {
-      const text = <Text color={color(stateTone(taskState(task.status), ledgerBadge(task.status)))}>{stateGlyph(taskState(task.status), ledgerBadge(task.status))}</Text>
+      const text = <Text {...paint(stateTone(taskState(task.status), ledgerBadge(task.status)))}>{stateGlyph(taskState(task.status), ledgerBadge(task.status))}</Text>
       // A running mark opens its agent's transcript.
       return task.status === 'running' && task.agentId !== undefined ? (
         <Button key={`band-agent-${task.agentId}`} plain onPress={() => void $.ui.view({ agentId: task.agentId })}>
@@ -133,7 +133,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
     const others = running.filter(row => !isOrchWorker(row, workers))
     const otherIcons = others.map(row => (
       <Button key={`band-agent-${row.id}`} plain onPress={() => void $.ui.view({ agentId: row.id })}>
-        <Text color={color(memberTone(sessions, row.id))}>{`${iconOf('agent', row.status, tick)} `}</Text>
+        <Text {...paint(memberTone(sessions, row.id))}>{`${iconOf('agent', row.status, tick)} `}</Text>
       </Button>
     ))
     const otherWidth = others.length === 0 ? 0 : others.length * 2 + `${others.length} running`.length
@@ -166,15 +166,15 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
         {value(tally, 'tasks')}
         {name !== '' && (
           <Button key="band-step" plain onPress={openPane}>
-            <Text color={color('text-2')} wrap="truncate-end">{name}</Text>
+            <Text {...paint('body')} wrap="truncate-end">{name}</Text>
           </Button>
         )}
         {time !== '' && (
-          <Text color={color('text-3')} size="caption" tabular>{time}</Text>
+          <Text {...paint('label')} size="caption" tabular>{time}</Text>
         )}
         {tail !== '' && (
           <Button key={name === '' ? 'band-step' : 'band-queue'} plain onPress={openPane}>
-            <Text color={color('text-3')} size="caption" wrap="truncate-end">{tail}</Text>
+            <Text {...paint('label')} size="caption" wrap="truncate-end">{tail}</Text>
           </Button>
         )}
         {others.length > 0 && (
@@ -198,13 +198,13 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
     <Box flexDirection="row">
       {total > 0 && (
         <Box flexShrink={0} flexDirection="row" columnGap={1} marginRight={1}>
-          {meter(done, total, width, isDone ? 'text-1' : 'cyan')}
+          {meter(done, total, width, isDone ? 'primary' : 'accent')}
           {value(count, 'steps')}
         </Box>
       )}
       {step !== '' && (
         <Button key="band-step" plain onPress={openPane}>
-          <Text color={color(isDone ? 'text-3' : 'text-2')} wrap="truncate-end">{step}</Text>
+          <Text {...paint(isDone ? 'label' : 'body')} wrap="truncate-end">{step}</Text>
         </Button>
       )}
       {running.length > 0 && (

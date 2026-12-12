@@ -1,10 +1,10 @@
 // The session tree (ADR-0044, ADR-0045): pure logic, no `$`. agent-watch alone
 // owns it (ADR-0047): another mod that shows sessions reads agent-watch's
 // pane, so no copy of this module exists elsewhere. It imports nothing but
-// ./sigma, so the shapes it reads are declared here, structurally: the mod's
+// ./design, so the shapes it reads are declared here, structurally: the mod's
 // own row types satisfy them, and fields it does not read are left out.
-import { IDENTITY, elapsed, fit } from './sigma'
-import type { Status, Token } from './sigma'
+import { IDENTITY, elapsed, fit } from './design'
+import type { Role, Status } from './design'
 
 /** A tool call in flight. */
 export type Activity = { tool: string; detail: string; since: number }
@@ -78,9 +78,9 @@ export const isActive = (status: string) =>
 
 
 /**
- * The two icons (ADR-0044): every session draws SIGMAorbital's `IDENTITY[1]`
+ * The two icons (ADR-0044): every session draws the design module's `IDENTITY[1]`
  * pair, every subagent its `IDENTITY[0]`. Which session a row belongs to is
- * its colour, a tone of `SESSION_TONES`; its state is the pulse and a badge.
+ * its role, a tone of `SESSION_TONES`; its state is the pulse and a badge.
  */
 export type IconKind = 'session' | 'agent'
 
@@ -95,18 +95,19 @@ export const iconOf = (kind: IconKind, status: string, frame: number) => {
 }
 
 /**
- * A session's colour, from SIGMAorbital's tokens only: never amber or red,
- * which say caution and critical. This session is always the first.
+ * A session's role, never `caution` or `critical`, which say a state: accent,
+ * series, positive, primary, body (ADR-0071 clause 4). This session is always
+ * the first.
  */
-export const SESSION_TONES: readonly Token[] = ['cyan', 'violet', 'green', 'text-1', 'text-2']
+export const SESSION_TONES: readonly Role[] = ['accent', 'series', 'positive', 'primary', 'body']
 
 export const MAIN = 'main'
 export const ORCH = 'orch'
 export const runKey = (id: string) => `run:${id}`
 export const agentKey = (id: string) => `agent:${id}`
 
-/** A session's token: this session's is the first tone; one not yet toned takes it too. */
-export const toneToken = (tones: Record<string, number>, key: string) =>
+/** A session's role: this session's is the first tone; one not yet toned takes it too. */
+export const toneRole = (tones: Record<string, number>, key: string) =>
   SESSION_TONES[(key === MAIN ? 0 : tones[key] ?? 0) % SESSION_TONES.length] ?? SESSION_TONES[0]!
 
 
@@ -419,12 +420,12 @@ export const sessionTree = (input: SessionInput): SessionNode[] => {
   return out
 }
 
-/** The token a running row's icon takes in the band: its owning session's tone. */
+/** The role a running row's icon takes in the band: its owning session's tone. */
 export const memberTone = (input: SessionInput, agentId: string) => {
   for (const node of sessionTree(input)) {
-    if ([...node.running, ...node.completed].some(member => member.agentId === agentId)) return toneToken(input.tones, node.key)
+    if ([...node.running, ...node.completed].some(member => member.agentId === agentId)) return toneRole(input.tones, node.key)
   }
-  return toneToken(input.tones, MAIN)
+  return toneRole(input.tones, MAIN)
 }
 
 /**

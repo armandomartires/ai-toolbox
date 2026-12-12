@@ -1,8 +1,8 @@
 {
   "name": "task-orchestrator",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "category": "orchestration",
-  "description": "Makes the session a lead coordinator: worker profiles with an explicit model and effort per task class, dispatched as real isolated subagents under enforced concurrency, nesting, retry and writer-overlap limits, writers always (so the write fence sees their calls) and other workers where auto mode cannot judge a plugin's spawn handed to the coordinator's own Agent call, with requested versus observed settings reported in SIGMAorbital panels.",
+  "description": "Makes the session a lead coordinator: worker profiles with an explicit model and effort per task class, dispatched as real isolated subagents under enforced concurrency, nesting, retry and writer-overlap limits, writers always (so the write fence sees their calls) and other workers where auto mode cannot judge a plugin's spawn handed to the coordinator's own Agent call, with requested versus observed settings reported in panels that follow the person's Claude Code theme.",
   "license": "MIT",
   "types": "./types/index.d.ts"
 }

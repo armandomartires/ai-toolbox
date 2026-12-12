@@ -1,36 +1,36 @@
-// SIGMAorbital for mods: the design system's tokens, status vocabulary and
-// drawing primitives, as the engine's Box/Text trees can carry them (ADR-0043).
+// The design module for mods: roles, status vocabulary and drawing primitives,
+// as the engine's Box/Text trees can carry them (ADR-0043, ADR-0071).
 //
-// ONE OWNER: mods/_template/claude/hooks/sigma.tsx. Every other mods/*/claude/hooks/sigma.tsx
+// ONE OWNER: mods/_template/claude/hooks/design.tsx. Every other mods/*/claude/hooks/design.tsx
 // is a byte-identical copy, because the sandbox cannot share a module between
 // mods; tests/validate.sh (scripts/check-mods.py, rule 7) fails on a copy that
 // differs. Change it here, then copy it to every mod.
 //
-// The theme follows the host's `theme` setting; `theme dark|light|auto` on a
-// mod's command pins it by hand in `$.store` (setTheme, ADR-0043).
-//
-// Source: the SIGMAorbital Design System artifact, project/tokens.json v2
-// (themes Night ops and Daylight), its README and components/bundle.css.
-//
 // The rules every mod's surfaces follow:
-// - Monochrome by default. Brightness is the hierarchy: text-3 (labels,
-//   units, times) → text-2 (body) → text-1 (titles, values) → white (the
-//   one peak on a screen). Never `dimColor`; name the token.
-// - Colour is for state only: cyan nominal or running, amber caution, red
-//   critical. Always beside its glyph or word. Green only for a signed
-//   positive delta. Violet is a data series, never a state.
-// - Line, not fill: rules and frames in `line`, controls in `line-strong`
-//   (a control's words in `controlToken()`: text-3 in Daylight, TASK-0241).
-//   A fill (`raised`) marks only the active or selected element.
+// - Theme keys only, never hex. A mod names a role (`ROLE`), which resolves to
+//   one of the host's theme keys; the surface resolves the key itself, so a mod
+//   follows the person's theme, its light/dark switch and a custom theme, and
+//   reads nothing (ADR-0071). Not `claude` or `autoAccept`: they keep the
+//   host's own colour whatever the theme. `merged` is a data series, never a state.
+// - Colour is state. Monochrome by default; accent (running, nominal), caution
+//   and critical mark a state, always beside its glyph or word; `positive` only
+//   a signed positive delta or a finished thing. The glyph is identity.
+// - Hierarchy by role: label (`subtle`, dimmed: labels, units, times) → body
+//   (`inactive`) → primary (`text`: titles, values). The one peak on a screen,
+//   a selected or active element, is `text` with weight, never a fill.
+// - Line, not fill: rules and frames in `line`. A mod paints no background,
+//   because the host has no theme key for a surface.
 // - Square: a desktop rounds every Box border, so frames and rules are drawn
 //   as edges clipped from a bordered Box (`rule`, `frame`, a bracketed panel).
 // - Titles, labels, buttons and tags uppercase; body text sentence case.
-//   Numbers `tabular`, with a unit in text-3. Identifiers uppercase with
-//   hyphens. `weight`, never the deprecated `bold`.
+//   Numbers `tabular`, with a unit in the label role. Identifiers uppercase
+//   with hyphens. `weight`, never the deprecated `bold`.
+// - Inside an `Svg` a key cannot reach: its `currentColor` is the surface's text
+//   colour, so an Svg draws in `currentColor` and steps its hierarchy with
+//   `opacity` (`SVG_OPACITY`), and shows on/off by a filled or a hollow shape.
 //
-// What the host cannot carry, so this file does not try: the four type
-// families (Orbitron, Rajdhani, Share Tech Mono, JetBrains Mono), radius,
-// shadows and the background grid. A bracketed panel draws its corner brackets
+// Layout the host cannot carry, so this file does not try: typefaces, radius,
+// shadows and a background grid. A bracketed panel draws its corner brackets
 // as the border's own edges clipped to a 2-cell and a 1-row arm (`┌ ┐ └ ┘` on a
 // terminal), so each arm lies on the line it sits on. Motion is a glyph pulse
 // only, and only while something runs.
@@ -41,170 +41,60 @@
 // hook answers with `resizeAnswer` into one `panelRows` value, read back with
 // `heldOf`. A part more than one mod can use is built here, or beside this file
 // in the template, never inside one mod.
-import type { ConfigValue, ElementTable, EngineInterface, On, RenderChildren, RenderSurface } from 'claude-code'
+import type { ElementTable, RenderChildren, RenderSurface } from 'claude-code'
 
 import { BAR_PX, barSvg, heldRows, hintText } from './handle'
 
-export const SIGMA = 'SIGMAorbital tokens v2'
+/** The host's theme keys a mod may paint with. */
+export type ThemeKey = 'text' | 'inactive' | 'subtle' | 'suggestion' | 'warning' | 'error' | 'success' | 'promptBorder' | 'merged'
 
-export type ThemeId = 'dark' | 'light'
+/** What a mod says it is drawing; `ROLE` says which key paints it. */
+export type Role = 'primary' | 'body' | 'label' | 'accent' | 'caution' | 'critical' | 'positive' | 'line' | 'series'
 
-/** The base tokens, Night ops (dark, the brand) then Daylight, as tokens.json gives them. */
-const BASE = {
-  void: ['#07080a', '#dfe2dc'],
-  bg: ['#0e1013', '#eceee9'],
-  surface: ['#15181c', '#f6f7f4'],
-  raised: ['#1c2026', '#ffffff'],
-  grid: ['#1f242a', '#d5d8d2'],
-  line: ['#3a4048', '#b4b8b1'],
-  'line-strong': ['#6b737d', '#7a808a'],
-  'text-3': ['#7e8790', '#5c626b'],
-  'text-2': ['#b4bbc2', '#3d434b'],
-  'text-1': ['#e8ecef', '#101215'],
-  white: ['#ffffff', '#000000'],
-  disabled: ['#4a4f57', '#9da29b'],
-  cyan: ['#7fe7ff', '#00708a'],
-  green: ['#7cffb2', '#007a5a'],
-  amber: ['#ffc857', '#8a5a00'],
-  red: ['#ff5a5f', '#b8360a'],
-  violet: ['#b8a9ff', '#6a52c9'],
-} as const
-
-/** The alias tokens; seq-0 … seq-4 hold the same values as the tokens named. */
-const ALIAS = {
-  ink: 'text-1',
-  'ink-muted': 'text-3',
-  'on-ink': 'bg',
-  focus: 'white',
-  'status-nominal': 'cyan',
-  'status-info': 'text-2',
-  'status-caution': 'amber',
-  'status-critical': 'red',
-  'series-1': 'text-1',
-  'series-2': 'cyan',
-  'series-3': 'violet',
-  'series-rest': 'line-strong',
-  'seq-0': 'grid',
-  'seq-1': 'line',
-  'seq-2': 'line-strong',
-  'seq-3': 'text-2',
-  'seq-4': 'white',
-} as const satisfies Record<string, keyof typeof BASE>
-
-export type Token = keyof typeof BASE | keyof typeof ALIAS
-
-const build = (i: 0 | 1) => {
-  const out = {} as Record<Token, string>
-  for (const [name, values] of Object.entries(BASE)) out[name as Token] = values[i]
-  for (const [name, base] of Object.entries(ALIAS)) out[name as Token] = BASE[base][i]
-  return out
+/** Role to theme key (ADR-0071 clause 1); `isDim` steps the key one grey lower, where `subtle` and `inactive` draw alike. */
+export const ROLE: Record<Role, { key: ThemeKey; isDim?: true }> = {
+  primary: { key: 'text' },
+  body: { key: 'inactive' },
+  label: { key: 'subtle', isDim: true },
+  accent: { key: 'suggestion' },
+  caution: { key: 'warning' },
+  critical: { key: 'error' },
+  positive: { key: 'success' },
+  line: { key: 'promptBorder' },
+  series: { key: 'merged' },
 }
 
-/** Every token's hex, per theme. */
-export const TOKENS: Record<ThemeId, Record<Token, string>> = { dark: build(0), light: build(1) }
+/** A Text's colour props for a role: `<Text {...paint('label')}>`. */
+export const paint = (role: Role): { color: ThemeKey; dimColor?: true } =>
+  ROLE[role].isDim === true ? { color: ROLE[role].key, dimColor: true } : { color: ROLE[role].key }
 
-let current: ThemeId = 'dark'
-// A pin set by hand (`theme dark|light`) wins over the host's setting, which
-// the desktop's light/dark switch does not reach (B-072). `host` is the
-// setting as last seen, so `theme auto` can fall back to it.
-let pinned: ThemeId | undefined
-let host: ThemeId = 'dark'
+/** A role's theme key, for what takes a colour and no `dimColor`: a Box's `borderColor`, a Client's props. */
+export const keyOf = (role: Role): ThemeKey => ROLE[role].key
 
-/** The SIGMAorbital theme for the host's `theme` setting: any light family is Daylight, the rest Night ops. */
-export const themeOf = (value: ConfigValue | undefined): ThemeId =>
-  typeof value === 'string' && value.includes('light') ? 'light' : 'dark'
+/** A panel's resize handle colours (`HandleProps`) as theme keys, since a `Client` has no module to resolve a role. */
+export const HANDLE_KEYS = { line: 'inactive', hot: 'suggestion', text: 'subtle', edge: 'promptBorder', bracket: 'text' } as const satisfies Record<string, ThemeKey>
 
-export const theme = () => current
+/** The weight of the one peak on a screen, or a selected or active element: with `paint('primary')`, in place of a fill. */
+export const PEAK = { weight: 'bold' } as const
 
-/** A token's hex in the current theme. */
-export const color = (token: Token) => TOKENS[current][token]
+/** The role of a control's words (a fold toggle's `▾ HIDE`): the host keeps `inactive` readable in both modes. */
+export const CONTROL: Role = 'body'
 
-const STORE_THEME = 'theme'
-const pinOf = (value: unknown): ThemeId | undefined => (value === 'dark' || value === 'light' ? value : undefined)
-
-/** Reads the host's theme setting and this mod's pin; a failed read keeps Night ops, the brand theme. */
-// A function declaration, not an arrow: the engine follows `$` past an
-// import only into one, which a bundle of the module keeps as written.
-export async function syncTheme($: EngineInterface) {
-  try {
-    host = themeOf((await $.config.list()).find(row => row.key === 'theme')?.value)
-  } catch {
-    host = 'dark'
-  }
-  try {
-    pinned = pinOf(await $.store.get(STORE_THEME))
-  } catch {
-    pinned = undefined
-  }
-  current = pinned ?? host
-  // A reload restarts this module's variables; what was drawn before it redraws in the pin.
-  $.ui.invalidate('ui.render')
-  return current
-}
-
-/** Follows a change of the theme setting, observed and never denied, and redraws; a pin stays. */
-export function watchTheme(on: On) {
-  on('config.set', { key: 'theme' }, async ($, e, next) => {
-    const done = await next(e)
-    if (done.deny === undefined) {
-      host = themeOf(done.value)
-      if (pinned === undefined) current = host
-      $.ui.invalidate('ui.render')
-    }
-    return done
-  })
-}
-
-export const THEME_USAGE = 'theme dark|light|auto'
-
-/** A command's `theme ...` argument: undefined when it is not one, else the choice or the error. */
-export const themeArg = (args: string): { choice: 'dark' | 'light' | 'auto' } | { error: string } | undefined => {
-  const words = args.trim().toLowerCase().split(/\s+/)
-  if (words[0] !== 'theme') return undefined
-  const choice = words[1]
-  if (words.length === 2 && (choice === 'dark' || choice === 'light' || choice === 'auto')) return { choice }
-  return { error: words.length === 1 ? 'Theme needs a value' : `Unknown theme "${words.slice(1).join(' ')}"` }
-}
-
-/** Pins the colours (`dark`, `light`) or follows the theme setting again (`auto`), redraws, and answers in a line. */
-// A function declaration for the same reason as syncTheme.
-export async function setTheme($: EngineInterface, choice: 'dark' | 'light' | 'auto') {
-  let isSaved = true
-  if (choice === 'auto') {
-    pinned = undefined
-    await $.store.delete(STORE_THEME).catch(() => (isSaved = false))
-  } else {
-    pinned = choice
-    await $.store.set(STORE_THEME, choice).catch(() => (isSaved = false))
-  }
-  current = pinned ?? host
-  $.ui.invalidate('ui.render')
-  const name = current === 'light' ? 'Daylight' : 'Night ops'
-  const unsaved = isSaved ? '' : '; not saved, so a restart forgets it'
-  return pinned
-    ? `Colours: ${name} (pinned; "theme auto" follows the theme setting again${unsaved})`
-    : `Colours: ${name} (following the theme setting${unsaved})`
-}
-
-/**
- * The token of a control's words (a fold toggle's `▾ HIDE`): `line-strong` in Night ops, as drawn since the
- * mods took SIGMAorbital; `text-3` in Daylight, whose `line-strong` is a line (3.7:1 on `surface`), never text,
- * and every text token holds 4.5:1 (tokens v3, TASK-0241).
- */
-export const controlToken = (): Token => (current === 'light' ? 'text-3' : 'line-strong')
+/** The opacity steps of an `Svg` drawn in `currentColor`: the roles' hierarchy, since a key cannot reach inside one. */
+export const SVG_OPACITY = { primary: 1, body: 0.7, label: 0.5, faint: 0.3 } as const
 
 /** A blank the width of a digit (U+2007): a desktop's pressable lays these over the words it presses (`kit().pressable`). */
 const FIGURE_SPACE = ' '
 
-/** The four states of the design, and offline: a glyph, a colour, a default word. */
+/** The four states of the design, and offline: a glyph, a role, a default word. */
 export type Status = 'nominal' | 'info' | 'caution' | 'critical' | 'offline'
 
-export const STATUS: Record<Status, { glyph: string; token: Token; word: string }> = {
-  nominal: { glyph: '●', token: 'status-nominal', word: 'NOMINAL' },
-  info: { glyph: '○', token: 'status-info', word: 'INFO' },
-  caution: { glyph: '▲', token: 'status-caution', word: 'CAUTION' },
-  critical: { glyph: '◆', token: 'status-critical', word: 'CRITICAL' },
-  offline: { glyph: '○', token: 'text-3', word: 'OFFLINE' },
+export const STATUS: Record<Status, { glyph: string; role: Role; word: string }> = {
+  nominal: { glyph: '●', role: 'accent', word: 'NOMINAL' },
+  info: { glyph: '○', role: 'body', word: 'INFO' },
+  caution: { glyph: '▲', role: 'caution', word: 'CAUTION' },
+  critical: { glyph: '◆', role: 'critical', word: 'CRITICAL' },
+  offline: { glyph: '○', role: 'label', word: 'OFFLINE' },
 }
 
 /**
@@ -222,24 +112,24 @@ export const IDENTITY: readonly (readonly [string, string])[] = [
   ['✚', '✛'],
 ]
 
-/** A subagent's state: the colour of its glyph, and the word for it. */
-export const agentState = (status: string): { token: Token; word: string } => {
+/** A subagent's state: the role of its glyph, and the word for it. */
+export const agentState = (status: string): { role: Role; word: string } => {
   switch (status) {
     case 'running':
-      return { token: 'cyan', word: 'RUNNING' }
+      return { role: 'accent', word: 'RUNNING' }
     case 'pending':
     case 'waiting':
-      return { token: 'text-2', word: 'WAITING' }
+      return { role: 'body', word: 'WAITING' }
     case 'idle':
-      return { token: 'text-2', word: 'IDLE' }
+      return { role: 'body', word: 'IDLE' }
     case 'completed':
-      return { token: 'text-1', word: 'DONE' }
+      return { role: 'primary', word: 'DONE' }
     case 'failed':
-      return { token: 'red', word: 'FAILED' }
+      return { role: 'critical', word: 'FAILED' }
     case 'killed':
-      return { token: 'text-3', word: 'STOPPED' }
+      return { role: 'label', word: 'STOPPED' }
     default:
-      return { token: 'text-3', word: status.toUpperCase() }
+      return { role: 'label', word: status.toUpperCase() }
   }
 }
 
@@ -336,44 +226,53 @@ export const resizeAnswer = async (
   return asked === null ? {} : { props: { rows: asked, isAuto: false } }
 }
 
-/** One stat block: `value` pre-formatted, `delta` with its sign, `status` the colour of a value out of limits. */
-export type StatBlock = { label: string; value: string; unit?: string; delta?: string; caption?: string; size?: 'md' | 'lg' | 'xl'; status?: Token }
+/** One stat block: `value` pre-formatted, `delta` with its sign, `status` the role of a value out of limits. */
+export type StatBlock = { label: string; value: string; unit?: string; delta?: string; caption?: string; size?: 'md' | 'lg' | 'xl'; status?: Role }
+
+/** The toggle's track in CSS pixels: 28 by 14, a 1px frame. */
+export const TOGGLE_PX = { width: 28, height: 14 } as const
+
+/**
+ * The toggle's track as `Svg` markup, drawn in `currentColor` (the surface's text colour, the only one an Svg
+ * reaches): a square 1px frame and an 8px knob, 2px inside the frame on each side. The knob is at the right and
+ * filled when on, at the left and hollow when off, so the state does not rest on a colour; the whole track steps
+ * with `opacity`: primary when on, body when off, label when `isDisabled`.
+ */
+export const toggleSvg = (isOn: boolean, isDisabled = false) => {
+  const level = isDisabled ? SVG_OPACITY.label : isOn ? SVG_OPACITY.primary : SVG_OPACITY.body
+  const knob = isOn
+    ? `<rect x="17" y="3" width="8" height="8" fill="currentColor" fill-opacity="${level}"/>`
+    : `<rect x="3.5" y="3.5" width="7" height="7" fill="none" stroke="currentColor" stroke-opacity="${level}" stroke-width="1"/>`
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${TOGGLE_PX.width}" height="${TOGGLE_PX.height}" viewBox="0 0 ${TOGGLE_PX.width} ${TOGGLE_PX.height}">` +
+    `<rect x="0.5" y="0.5" width="${TOGGLE_PX.width - 1}" height="${TOGGLE_PX.height - 1}" fill="none" stroke="currentColor" stroke-opacity="${level}" stroke-width="1"/>` +
+    `${knob}</svg>`
+  )
+}
 
 /**
  * The primitives for one drawing: `ui` is what `$.ui.resolve(e)` returned and
  * `surface` the input's, since a terminal and a desktop draw edges apart.
  */
-/** SIGMAorbital's Toggle track in CSS pixels (`.so-toggle__track`): 28 by 14, a 1px frame. */
-export const TOGGLE_PX = { width: 28, height: 14 } as const
-
-/**
- * The Toggle's track as `Svg` markup: a square frame on `fill` (the `void` token), its 1px line in `line`, and an
- * 8px knob in `line`, 2px inside the frame on each side, at the left when off and the right when on (`.so-toggle__knob`).
- */
-export const toggleSvg = (isOn: boolean, line: string, fill: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${TOGGLE_PX.width}" height="${TOGGLE_PX.height}" viewBox="0 0 ${TOGGLE_PX.width} ${TOGGLE_PX.height}">` +
-  `<rect x="0.5" y="0.5" width="${TOGGLE_PX.width - 1}" height="${TOGGLE_PX.height - 1}" fill="${fill}" stroke="${line}" stroke-width="1"/>` +
-  `<rect x="${isOn ? 17 : 3}" y="3" width="8" height="8" fill="${line}"/></svg>`
-
 export const kit = (ui: Ui, surface: RenderSurface) => {
   const { Box, Button, Text } = ui
   const isTerminal = surface === 'terminal'
 
   /** A straight horizontal line, `width` cells, in `line` unless told. */
-  const rule = (width: number, token: Token = 'line') =>
+  const rule = (width: number, role: Role = 'line') =>
     isTerminal ? (
-      <Text color={color(token)}>{'─'.repeat(Math.max(1, width))}</Text>
+      <Text {...paint(role)}>{'─'.repeat(Math.max(1, width))}</Text>
     ) : (
       <Box width={width} height={1} overflow="hidden">
-        <Box position="absolute" top={0} left={-1} width={width + 2} height={3} borderStyle="single" borderColor={color(token)} />
+        <Box position="absolute" top={0} left={-1} width={width + 2} height={3} borderStyle="single" borderColor={keyOf(role)} />
       </Box>
     )
 
   /** A square frame `width` × `height` cells, laid under what follows it (a desktop rounds a plain border). */
-  const frame = (width: number, height: number, token: Token = 'line') => {
+  const frame = (width: number, height: number, role: Role = 'line') => {
     const side = (clip: Record<'top' | 'left' | 'width' | 'height', number>, inner: Record<'top' | 'left' | 'width' | 'height', number>) => (
       <Box position="absolute" {...clip} overflow="hidden">
-        <Box position="absolute" {...inner} borderStyle="single" borderColor={color(token)} />
+        <Box position="absolute" {...inner} borderStyle="single" borderColor={keyOf(role)} />
       </Box>
     )
     return [
@@ -384,21 +283,21 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
     ]
   }
 
-  /** An uppercase field label, column head or group name, in text-3. */
+  /** An uppercase field label, column head or group name, in the label role. */
   const label = (text: string) => (
-    <Text color={color('text-3')} size="caption" wrap="truncate-end">
+    <Text {...paint('label')} size="caption" wrap="truncate-end">
       {text.toUpperCase()}
     </Text>
   )
 
-  /** A value in text-1, tabular, with its unit in text-3. */
-  const value = (text: string, unit?: string, token: Token = 'text-1') => (
+  /** A value in the primary role, tabular, with its unit in the label role. */
+  const value = (text: string, unit?: string, role: Role = 'primary') => (
     <Box flexDirection="row" flexShrink={0}>
-      <Text color={color(token)} tabular>
+      <Text {...paint(role)} tabular>
         {text}
       </Text>
       {unit !== undefined && (
-        <Text color={color('text-3')} size="caption">
+        <Text {...paint('label')} size="caption">
           {` ${unit.toUpperCase()}`}
         </Text>
       )}
@@ -406,31 +305,31 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
   )
 
   /**
-   * The design's stat block (Readout): a label in text-3 over a large
-   * tabular value in text-1 with its unit in text-3 after it, an optional
-   * delta under it (green from a `+`, amber from a `-`) and a caption. A
-   * value is coloured only when it is out of limits: pass its `status` token.
+   * The design's stat block (Readout): a label over a large tabular value in
+   * the primary role with its unit in the label role after it, an optional
+   * delta under it (positive from a `+`, caution from a `-`) and a caption. A
+   * value is coloured only when it is out of limits: pass its `status` role.
    */
   const stat = (opts: StatBlock) => (
     <Box flexDirection="column" flexShrink={1}>
       {label(opts.label)}
       <Box flexDirection="row" flexShrink={0}>
-        <Text color={color(opts.status ?? 'text-1')} size={opts.size === 'md' ? 'heading' : 'title'} weight={opts.size === 'xl' ? 'bold' : undefined} tabular>
+        <Text {...paint(opts.status ?? 'primary')} size={opts.size === 'md' ? 'heading' : 'title'} weight={opts.size === 'xl' ? 'bold' : undefined} tabular>
           {opts.value}
         </Text>
         {opts.unit !== undefined && (
-          <Text color={color('text-3')} size="caption">
+          <Text {...paint('label')} size="caption">
             {` ${opts.unit.toUpperCase()}`}
           </Text>
         )}
       </Box>
       {opts.delta !== undefined && (
-        <Text color={color(opts.delta.startsWith('+') ? 'green' : opts.delta.startsWith('-') ? 'amber' : 'text-3')} size="caption" tabular>
+        <Text {...paint(opts.delta.startsWith('+') ? 'positive' : opts.delta.startsWith('-') ? 'caution' : 'label')} size="caption" tabular>
           {opts.delta}
         </Text>
       )}
       {opts.caption !== undefined && (
-        <Text color={color('text-3')} size="caption" wrap="truncate-end">
+        <Text {...paint('label')} size="caption" wrap="truncate-end">
           {opts.caption.toUpperCase()}
         </Text>
       )}
@@ -446,12 +345,12 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
     const divider = isTerminal ? (
       <Box flexDirection="column" width={1} flexShrink={0}>
         {Array.from({ length: rows }, () => (
-          <Text color={color('line')}>│</Text>
+          <Text {...paint('line')}>│</Text>
         ))}
       </Box>
     ) : (
       <Box width={1} flexShrink={0} overflow="hidden">
-        <Box position="absolute" top={-1} bottom={-1} left={0} width={3} borderStyle="single" borderColor={color('line')} />
+        <Box position="absolute" top={-1} bottom={-1} left={0} width={3} borderStyle="single" borderColor={keyOf('line')} />
       </Box>
     )
     return (
@@ -466,23 +365,23 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
     )
   }
 
-  /** A state: its glyph and word, in its colour. */
+  /** A state: its glyph and word, in its role. */
   const badge = (status: Status, word = STATUS[status].word) => (
     <Box flexDirection="row" flexShrink={0}>
-      <Text color={color(STATUS[status].token)}>{STATUS[status].glyph}</Text>
-      <Text color={color(STATUS[status].token)} size="caption">
+      <Text {...paint(STATUS[status].role)}>{STATUS[status].glyph}</Text>
+      <Text {...paint(STATUS[status].role)} size="caption">
         {` ${word.toUpperCase()}`}
       </Text>
     </Box>
   )
 
-  /** `done/total` as segments: on in text-1 (or the token given), off in `line`. */
-  const meter = (done: number, total: number, width: number, token: Token = 'text-1') => {
+  /** `done/total` as segments: on in the primary role (or the role given), off in `line`. */
+  const meter = (done: number, total: number, width: number, role: Role = 'primary') => {
     const { on, off } = segments(done, total, width)
     return (
       <Box flexDirection="row" flexShrink={0}>
-        {on !== '' && <Text color={color(token)}>{on}</Text>}
-        {off !== '' && <Text color={color('line')}>{off}</Text>}
+        {on !== '' && <Text {...paint(role)}>{on}</Text>}
+        {off !== '' && <Text {...paint('line')}>{off}</Text>}
       </Box>
     )
   }
@@ -492,9 +391,9 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
    * anchored to the panel's `top`/`bottom` and `left`/`right`, so it needs no
    * height: a Box with both `top` and `bottom` spans them.
    */
-  const edge = (clip: Record<string, number>, inner: Record<string, number>, token: Token) => (
+  const edge = (clip: Record<string, number>, inner: Record<string, number>, role: Role) => (
     <Box position="absolute" {...clip} overflow="hidden">
-      <Box position="absolute" {...inner} borderStyle="single" borderColor={color(token)} />
+      <Box position="absolute" {...inner} borderStyle="single" borderColor={keyOf(role)} />
     </Box>
   )
 
@@ -504,13 +403,13 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
    * (top or bottom), `len` cells long from `side`, and a vertical line on
    * `side`, over `rows` (the whole height, or the corner's one row at `v`).
    */
-  const hLine = (v: 'top' | 'bottom', side: 'left' | 'right', width: number, len: number, token: Token) =>
-    edge({ [v]: 0, [side]: 0, width: len, height: 1 }, { [v]: 0, [side]: -1, width: width + 2, height: 3 }, token)
-  const vLine = (side: 'left' | 'right', v: 'top' | 'bottom' | null, token: Token) =>
+  const hLine = (v: 'top' | 'bottom', side: 'left' | 'right', width: number, len: number, role: Role) =>
+    edge({ [v]: 0, [side]: 0, width: len, height: 1 }, { [v]: 0, [side]: -1, width: width + 2, height: 3 }, role)
+  const vLine = (side: 'left' | 'right', v: 'top' | 'bottom' | null, role: Role) =>
     edge(
       { ...(v === null ? { top: 0, bottom: 0 } : { [v]: 0, height: 1 }), [side]: 0, width: 1 },
       { top: -1, bottom: -1, [side]: 0, width: 3 },
-      token,
+      role,
     )
 
   /** The four straight edges of a bracketed panel `width` wide, in `line`, whatever its height. */
@@ -521,21 +420,22 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
     vLine('right', null, 'line'),
   ]
 
-  /** The four corner brackets in text-1: the border's own edges clipped to a 2-cell horizontal and a 1-row vertical arm at each corner. */
+  /** The four corner brackets in the primary role: the border's own edges clipped to a 2-cell horizontal and a 1-row vertical arm at each corner. */
   const brackets = (width: number) =>
     (['top', 'bottom'] as const).flatMap(v =>
-      (['left', 'right'] as const).flatMap(side => [hLine(v, side, width, 2, 'text-1'), vLine(side, v, 'text-1')]),
+      (['left', 'right'] as const).flatMap(side => [hLine(v, side, width, 2, 'primary'), vLine(side, v, 'primary')]),
     )
 
   /** A panel's inner width: its border and padding take two cells each side. */
   const innerWidth = (width: number) => Math.max(1, width - 4)
 
   /**
-   * A panel: an uppercase title in text-1 with an optional code in text-3 at
-   * the right, a rule in `line` under it, then the body. `bracketed` is the
-   * design's frame, one per region: the `surface` fill, a square 1px border
-   * in `line` and text-1 corner brackets, drawn without the panel's height.
-   * Without it a panel draws no border; `card` frames it square, which needs its height.
+   * A panel: an uppercase title in the primary role with an optional code in
+   * the label role at the right, a rule in `line` under it, then the body.
+   * `bracketed` is the design's frame, one per region: a square 1px border in
+   * `line` and primary-role corner brackets, drawn without the panel's height,
+   * and no fill. Without it a panel draws no border; `card` frames it square,
+   * which needs its height.
    */
   /**
    * A panel, sized by a drag on its bottom edge when `opts.resize` is given and
@@ -543,10 +443,10 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
    * rows, what does not fit cut; the handle laid over the frame's last row (a
    * bracketed panel) or drawn in the row under it (a plain one). On a desktop
    * the handle's region shows nothing: a 3px bar on the edge and, on hover, a
-   * framed hint on a solid fill above it. Elsewhere, the panel alone.
+   * framed hint above it. Elsewhere, the panel alone.
    */
   const panel = (
-    opts: { title: string; code?: string; width: number; bracketed?: boolean; card?: { height: number; fill?: Token }; resize?: Resize },
+    opts: { title: string; code?: string; width: number; bracketed?: boolean; card?: { height: number }; resize?: Resize },
     body: RenderChildren,
   ) => {
     const { Client, Svg } = ui as unknown as Record<'Client' | 'Svg', ((props: Record<string, unknown>) => never) | undefined>
@@ -559,6 +459,7 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
         {body}
       </Box>
     )
+    // The handle's colours are theme keys, resolved by the surface like any Text's.
     const handle = (
       <Client
         key={r.key}
@@ -571,11 +472,7 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
           isAuto: held === undefined,
           surface,
           isFramed,
-          line: color('line-strong'),
-          hot: color('cyan'),
-          text: color('text-3'),
-          edge: color('line'),
-          bracket: color('text-1'),
+          ...HANDLE_KEYS,
         }}
       />
     )
@@ -584,14 +481,14 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
       <Box key={`${r.key}-slot`} width={opts.width} height={1} {...(isFramed ? { position: 'absolute' as const, bottom: 0, left: 0 } : {})}>
         {!isTerminal && typeof Svg === 'function' && (
           <Box key={`${r.key}-bar`} position="absolute" bottom={0} left={0} width="100%" flexDirection="row" justifyContent="center">
-            <Svg source={barSvg(color('line-strong'))} width={BAR_PX.width} height={BAR_PX.height} alt="Resize handle" />
+            <Svg source={barSvg()} width={BAR_PX.width} height={BAR_PX.height} alt="Resize handle" />
           </Box>
         )}
         {/* No key: keyed, the reveal's hover would be its own, which the engine refuses; the keyed slot is what it answers to. */}
         {!isTerminal && (
           <Box position="absolute" bottom={1} left={0} width="100%" flexDirection="row" justifyContent="center" display="none" hover={{ display: 'flex' }}>
-            <Box borderStyle="single" borderColor={color('line')} backgroundColor={color('raised')} paddingX={1}>
-              <Text color={color('text-1')} backgroundColor={color('raised')} size="caption">{hintText(held === undefined)}</Text>
+            <Box borderStyle="single" borderColor={keyOf('line')} paddingX={1}>
+              <Text {...paint('primary')} size="caption">{hintText(held === undefined)}</Text>
             </Box>
           </Box>
         )}
@@ -607,17 +504,17 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
   }
 
   const drawPanel = (
-    opts: { title: string; code?: string; width: number; bracketed?: boolean; card?: { height: number; fill?: Token } },
+    opts: { title: string; code?: string; width: number; bracketed?: boolean; card?: { height: number } },
     body: RenderChildren,
   ) => {
     const head = (
       <Box flexDirection="row" justifyContent="space-between" width={opts.card || opts.bracketed ? innerWidth(opts.width) : opts.width}>
-        <Text color={color('text-1')} weight="bold" wrap="truncate-end">
+        <Text {...paint('primary')} weight="bold" wrap="truncate-end">
           {opts.title.toUpperCase()}
         </Text>
         {opts.code !== undefined && (
           <Box flexShrink={0} marginLeft={1}>
-            <Text color={color('text-3')} size="caption" tabular>
+            <Text {...paint('label')} size="caption" tabular>
               {opts.code.toUpperCase()}
             </Text>
           </Box>
@@ -628,7 +525,7 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
       // The terminal draws `single` with square corners and the glyphs sit on them (an absolute child is placed inside the border); a desktop rounds it, so there the edges are clipped.
       const corner = (glyph: string, pos: Record<string, number>) => (
         <Box position="absolute" {...pos}>
-          <Text color={color('text-1')}>{glyph}</Text>
+          <Text {...paint('primary')}>{glyph}</Text>
         </Box>
       )
       return (
@@ -636,8 +533,8 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
           width={opts.width}
           flexDirection="column"
           {...(isTerminal
-            ? { borderStyle: 'single' as const, borderColor: color('line'), paddingX: 1 }
-            : { backgroundColor: color('surface'), paddingX: 2, paddingY: 1 })}
+            ? { borderStyle: 'single' as const, borderColor: keyOf('line'), paddingX: 1 }
+            : { paddingX: 2, paddingY: 1 })}
         >
           {isTerminal
             ? [
@@ -664,13 +561,11 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
     }
     // The terminal draws `single` with square corners; a desktop rounds it,
     // so there the card is padded and framed by four straight edges.
-    const fill = !isTerminal && opts.card.fill ? color(opts.card.fill) : undefined
     return (
       <Box
         width={opts.width}
         flexDirection="column"
-        backgroundColor={fill}
-        {...(isTerminal ? { borderStyle: 'single' as const, borderColor: color('line'), paddingX: 1 } : { paddingX: 2, paddingY: 1 })}
+        {...(isTerminal ? { borderStyle: 'single' as const, borderColor: keyOf('line'), paddingX: 1 } : { paddingX: 2, paddingY: 1 })}
       >
         {!isTerminal && frame(opts.width, opts.card.height)}
         {head}
@@ -682,10 +577,10 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
   /**
    * The design's Toggle, a square on/off switch: its track with the knob at
    * the end it stands at, the label uppercase, then the state word (ON or
-   * OFF) in text-3. On: track and knob in text-1. Off: in line-strong. With
-   * no `onPress` it is disabled: all of it in text-3, and not pressable.
-   * The label is a row's name, not a title (TASK-0257): text-2 at the body
-   * weight while on, text-3 while off, as Compass's and Agents' rows are.
+   * OFF) in the label role. On: the primary role, the knob filled. Off: the
+   * body role, the knob hollow. With no `onPress` it is disabled: all of it in
+   * the label role, and not pressable. The label is a row's name, not a title:
+   * the body role while on, the label role while off.
    *
    * A `plain` Button holding Text, since only a Button takes a press and it
    * holds only strings and Text; the track is drawn in glyphs, so it stays
@@ -695,41 +590,40 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
   const toggle = (opts: { key: string; label: string; isOn: boolean; onPress?: () => void; onText?: string; offText?: string }) => {
     const isDisabled = opts.onPress === undefined
     const word = (opts.isOn ? (opts.onText ?? 'on') : (opts.offText ?? 'off')).toUpperCase()
-    const trackToken: Token = isDisabled ? 'text-3' : opts.isOn ? 'text-1' : 'line-strong'
-    const track = color(trackToken)
-    const nameToken: Token = !isDisabled && opts.isOn ? 'text-2' : 'text-3'
+    const trackRole: Role = isDisabled ? 'label' : opts.isOn ? 'primary' : 'body'
+    const nameRole: Role = !isDisabled && opts.isOn ? 'body' : 'label'
     const { Svg } = ui as unknown as Record<'Svg', ((props: Record<string, unknown>) => never) | undefined>
     if (!isTerminal && typeof Svg === 'function') {
       // A desktop draws a Button's label as its own text, over whatever the Button holds, so the glyph track never
-      // showed (seen live 2026-11-08). There the track is the design's own square switch, an Svg, the words are
-      // Texts in their tokens, and `pressable` lays a blank Button over the row.
+      // showed (seen live 2026-11-08). There the track is a square switch, an Svg in `currentColor`, the words are
+      // Texts in their roles, and `pressable` lays a blank Button over the row.
       const said = `${opts.label.toUpperCase()} ${word}`
       const row = (
         <Box flexDirection="row" alignItems="center">
-          <Svg source={toggleSvg(opts.isOn, track, color('void'))} width={TOGGLE_PX.width} height={TOGGLE_PX.height} alt={said} />
-          <Text color={color(nameToken)} wrap="truncate-end">
+          <Svg source={toggleSvg(opts.isOn, isDisabled)} width={TOGGLE_PX.width} height={TOGGLE_PX.height} alt={said} />
+          <Text {...paint(nameRole)} wrap="truncate-end">
             {` ${opts.label.toUpperCase()}`}
           </Text>
-          <Text color={color('text-3')} size="caption">
+          <Text {...paint('label')} size="caption">
             {`  ${word}`}
           </Text>
         </Box>
       )
       // The blank covers the track (about three figure spaces wide) and the words, never more than is drawn.
-      return isDisabled ? row : pressable({ key: opts.key, label: `   ${opts.label} ${word}`, token: trackToken, onPress: opts.onPress as () => void }, row)
+      return isDisabled ? row : pressable({ key: opts.key, label: `   ${opts.label} ${word}`, role: trackRole, onPress: opts.onPress as () => void }, row)
     }
     const knob = (
-      <Text color={track} mono>
+      <Text {...paint(trackRole)} mono>
         {opts.isOn ? '[ ■]' : '[■ ]'}
       </Text>
     )
     const name = (
-      <Text color={color(nameToken)} wrap="truncate-end">
+      <Text {...paint(nameRole)} wrap="truncate-end">
         {` ${opts.label.toUpperCase()}`}
       </Text>
     )
     const state = (
-      <Text color={color('text-3')} size="caption">
+      <Text {...paint('label')} size="caption">
         {`  ${word}`}
       </Text>
     )
@@ -743,7 +637,7 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
       )
     }
     return (
-      <Button key={opts.key} label={`${opts.label.toUpperCase()} ${word}`} plain onPress={opts.onPress}>
+      <Button key={opts.key} label={`${opts.label.toUpperCase()} ${word}`} plain onPress={opts.onPress as () => void}>
         {knob}
         {name}
         {state}
@@ -752,26 +646,25 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
   }
 
   /**
-   * Words the person presses, `shown` (Texts in their tokens), with `label` the words exactly as `shown` draws them
-   * (after any `fit`, never the uncut text) and `token` the first Text's colour. The terminal draws a plain Button
+   * Words the person presses, `shown` (Texts in their roles), with `label` the words exactly as `shown` draws them
+   * (after any `fit`, never the uncut text) and `role` the first Text's role. The terminal draws a plain Button
    * holding them, in their colours, as before.
    *
    * A desktop draws a Button as its own native control and its label in the desktop's colour, whatever the Texts
-   * in it say (authoring guide; the engine types: "a desktop a native button", no colour prop): near-white on a
-   * dark desktop, unreadable on Daylight's `surface` (TASK-0241). There the words are drawn outside any Button, in
-   * their tokens, and the Button is laid over them, absolute and clipped to their row: its label blank (figure
-   * spaces, one per character of `label`), and no `label` prop, which a desktop draws as the button's own text
-   * over the words (a doubled, offset label, seen live 2026-11-07); `key` addresses it. Unverified until seen live: that a press lands on the Button
-   * through the overlay (a `Client` in an absolute Box takes the pointer, ADR-0053), and that a blank plain Button
-   * paints nothing over the words at rest.
+   * in it say (authoring guide; the engine types: "a desktop a native button", no colour prop). There the words
+   * are drawn outside any Button, in their roles, and the Button is laid over them, absolute and clipped to their
+   * row: its label blank (figure spaces, one per character of `label`), and no `label` prop, which a desktop draws
+   * as the button's own text over the words (a doubled, offset label, seen live 2026-11-07); `key` addresses it.
+   * Unverified until seen live: that a press lands on the Button through the overlay (a `Client` in an absolute
+   * Box takes the pointer, ADR-0053), and that a blank plain Button paints nothing over the words at rest.
    *
    * A desktop cuts a native Button's label that is wider than the Button and paints its own `…` at the cut, over
-   * the words (seen live 2026-11-07, TASK-0252): a blank longer than the words (`label` the uncut text), or one as
+   * the words (seen live 2026-11-07): a blank longer than the words (`label` the uncut text), or one as
    * long whose figure spaces and the button's padding outrun the words' proportional glyphs (`HIDE`). So the blank
    * is never longer than `label`, and the Button sits in a Box that does not shrink (`flexShrink` 0): it keeps the
    * width of its blank, so there is nothing to cut, and the overlay's clip hides what passes the words.
    */
-  const pressable = (opts: { key: string; label: string; token: Token; hotkey?: string; onPress: () => void }, shown: RenderChildren) =>
+  const pressable = (opts: { key: string; label: string; role: Role; hotkey?: string; onPress: () => void }, shown: RenderChildren) =>
     isTerminal ? (
       <Button key={opts.key} plain hotkey={opts.hotkey} onPress={opts.onPress}>
         {shown}
@@ -782,7 +675,7 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
         <Box position="absolute" top={0} left={0} width="100%" height={1} overflow="hidden">
           <Box flexShrink={0}>
             <Button key={opts.key} plain hotkey={opts.hotkey} onPress={opts.onPress}>
-              <Text color={color(opts.token)}>{FIGURE_SPACE.repeat(Math.max(1, Array.from(opts.label).length))}</Text>
+              <Text {...paint(opts.role)}>{FIGURE_SPACE.repeat(Math.max(1, Array.from(opts.label).length))}</Text>
             </Button>
           </Box>
         </Box>

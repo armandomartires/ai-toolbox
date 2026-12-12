@@ -32,7 +32,7 @@ import {
   summarizeCall,
   taskChange,
   tokensOf,
-  toneToken,
+  toneRole,
   trimTree,
   turnCounted,
   turnEnded,
@@ -108,9 +108,9 @@ test('each new session takes the least used tone, this session holding cyan; non
   expect(nextTone({})).toBe(1)
   expect(nextTone({ a: 1 })).toBe(2)
   expect(nextTone({ a: 1, b: 2, c: 3, d: 4 })).toBe(0)
-  expect(toneToken({}, 'main')).toBe('cyan')
-  expect(toneToken({ x: 1 }, 'x')).toBe('violet')
-  expect(['amber', 'red', 'status-caution', 'status-critical'].some(token => [0, 1, 2, 3, 4].map(i => toneToken({ x: i }, 'x')).includes(token as never))).toBe(false)
+  expect(toneRole({}, 'main')).toBe('accent')
+  expect(toneRole({ x: 1 }, 'x')).toBe('series')
+  expect(['caution', 'critical'].some(token => [0, 1, 2, 3, 4].map(i => toneRole({ x: i }, 'x')).includes(token as never))).toBe(false)
 })
 
 test('a run, the orchestrator and a delegating agent become sessions in start order; a worker never does', () => {
@@ -172,8 +172,8 @@ test('the tree: this session, its sub-sessions under their owners, each with its
   ])
   // A worker's row moved under the orchestrator: it is not also under this session.
   expect(tree.flatMap(node => [...node.running, ...node.completed]).filter(m => m.agentId === 'w1').length).toBe(1)
-  expect(memberTone({ rows, runs, tones, tasks: [], ledger }, 'w1')).toBe(toneToken(tones, ORCH))
-  expect(memberTone({ rows, runs, tones, tasks: [], ledger }, 'b')).toBe('cyan')
+  expect(memberTone({ rows, runs, tones, tasks: [], ledger }, 'w1')).toBe(toneRole(tones, ORCH))
+  expect(memberTone({ rows, runs, tones, tasks: [], ledger }, 'b')).toBe('accent')
 
   // This session's own task list is its progress; an empty ledger draws no orchestrator.
   const plain = sessionTree({ rows: [row('a', 'running')], runs: [], tones: {}, tasks: [{ id: '1', text: 'x', status: 'completed' }, { id: '2', text: 'y', status: 'pending' }], ledger: [] })

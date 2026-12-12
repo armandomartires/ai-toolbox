@@ -4,7 +4,6 @@
 import { test } from 'claude-code/testing'
 import type { Register } from 'claude-code'
 
-import { TOKENS } from '../hooks/sigma'
 import { orchestrator, populate } from './fixtures'
 import { REQUEST } from './request'
 import { runScenes, type Scene } from './scene-kit'
@@ -29,4 +28,4 @@ const scenes: Record<string, Scene> = {
   "Compass's pane (board stand-in)": { requestId: 'task-compass', plugin: 'task-compass', title: 'Compass', sizes: [[80, 60]], surfaces: ['desktop'], populate },
 }
 
-runScenes(test, 'agent-watch', scenes, REQUEST, { plugins: [{ name: 'task-orchestrator', register: orchestrator }, { name: 'task-compass', register: board }] }, TOKENS)
+runScenes(test, 'agent-watch', scenes, REQUEST, { plugins: [{ name: 'task-orchestrator', register: orchestrator }, { name: 'task-compass', register: board }] })

@@ -1,6 +1,6 @@
 # ADR-0046 — Compass colours by state, shows ownership by containment, allocates equally within each parent
 
-**Status**: accepted
+**Status**: accepted; clause 1 read through ADR-0071's roles
 **Date**: 2026-10-28
 **Task**: `TASK-0199`
 

@@ -4,8 +4,8 @@ import type { EngineInterface, RenderInput, UiMessageArgument, UiMessageResult }
 import type { Kind } from '../types'
 import { KINDS, SELF, groupKey, groupRows, isOff, isProtected, pendingNote, shownName, takesEffect, versionLine, versionProblems, versionRows } from './model'
 import type { ListOutput, VersionRow } from './model'
-import { STATUS, color, controlToken, heldOf, kit, recall, resizeAnswer } from './sigma'
-import type { Token } from './sigma'
+import { CONTROL, STATUS, heldOf, kit, paint, recall, resizeAnswer } from './design'
+import type { Role } from './design'
 import { saveOff } from './store'
 
 // The same $.state values the hooks write: the engine lists a module's reads
@@ -27,7 +27,7 @@ const panelRows = atom({ plugin: 'switchboard', key: 'panelRows' } as const, {})
 export const PANE = 'switchboard'
 export const TITLE = 'Switchboard'
 /** This mod's version, shown in the pane's last line; keep it the same as `claude/.claude-plugin/plugin.json`'s. */
-export const VERSION = '0.9.0'
+export const VERSION = '0.10.0'
 /** The resize handle's `Client` key on the Switchboard panel's bottom edge (ADR-0053). */
 export const SWITCHBOARD_HANDLE = 'switchboard-handle'
 /** Each of this pane's handles with the fewest rows a drag holds its panel's body at: a section header and a row. */
@@ -38,10 +38,10 @@ const HEADINGS: Record<Kind, string> = { mod: 'Mods', skill: 'Skills', connector
 const WHEN: Record<Kind, string> = { mod: 'next session', skill: 'next turn', connector: 'at once' }
 /** The Versions section's key in `closedGroups`: it folds like a topic, and starts open. */
 const VERSIONS_KEY = 'versions'
-/** The marks the pane uses, as the footer's legend names them: each glyph in its token, its word in text-3. */
-const LEGEND: readonly { id: string; glyph: string; token: Token; word: string }[] = [
-  { id: 'off', glyph: STATUS.offline.glyph, token: STATUS.offline.token, word: 'off' },
-  { id: 'caution', glyph: STATUS.caution.glyph, token: STATUS.caution.token, word: 'caution' },
+/** The marks the pane uses, as the footer's legend names them: each glyph in its role, its word in the label role. */
+const LEGEND: readonly { id: string; glyph: string; role: Role; word: string }[] = [
+  { id: 'off', glyph: STATUS.offline.glyph, role: STATUS.offline.role, word: 'off' },
+  { id: 'caution', glyph: STATUS.caution.glyph, role: STATUS.caution.role, word: 'caution' },
 ]
 
 /**
@@ -78,16 +78,16 @@ const countsOf = (all: number, offCount: number) => `${all}${offCount > 0 ? ` ·
 const flipped = (list: readonly string[], key: string) => (list.includes(key) ? list.filter(k => k !== key) : [...list, key])
 
 /**
- * The pane, SIGMAorbital's region as Compass and Agents draw theirs (ADR-0043, TASK-0257): one bracketed panel,
+ * The pane, drawn as Compass and Agents draw theirs (TASK-0257), in the host's theme keys (ADR-0071): one bracketed panel,
  * a KPI row (MODS, SKILLS, CONNECTORS, OFF), then one section per kind, Mods open and the others behind their
  * header, and a row per item with a switch that flips it. Mods and Skills sit in groups by topic (a mod's
  * `category`, a skill's plugin), each behind its own header; connectors are one flat list. Versions folds like a
  * topic. The legend and the version line close it.
  *
- * Brightness is the hierarchy: the panel's title, then a section's title in text-1, a topic's in text-3, a row's
- * name in text-2 (text-3 when off); colour only for state, beside its glyph. Every header is a `pressable`, its
- * fold glyph in `controlToken()` as Compass's fold toggles are: a desktop draws a Button's words in its own colour.
- * Each row is SIGMAorbital's Toggle (`kit().toggle`), the square switch of `TASK-0256`.
+ * Brightness is the hierarchy: the panel's title, then a section's title in the primary role, a topic's in label, a row's
+ * name in body (label when off); colour only for state, beside its glyph. Every header is a `pressable`, its
+ * fold glyph in `CONTROL` as Compass's fold toggles are: a desktop draws a Button's words in its own colour.
+ * Each row is the design's Toggle (`kit().toggle`), the square switch of `TASK-0256`.
  */
 export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => {
   const ui = $.ui.resolve(e)
@@ -96,7 +96,7 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
   const width = Math.max(20, e.props.bodyColumns)
   // The bracketed frame holds what is four cells narrower than the pane.
   const body = innerWidth(width)
-  const control = controlToken()
+  const control = CONTROL
   const [held, known, gone, shown, named, grouped, closed, sized, running, repo, versions] = await Promise.all([
     read($, off),
     read($, seen),
@@ -115,9 +115,9 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
   // What the toggle rows and topic headers may still take of the tree (ROW_BUDGET); once one does not fit, none after it is drawn.
   let budget = ROW_BUDGET
 
-  // A header: the fold glyph in the control token and the title, pressed through `pressable` (words as Texts, a
-  // blank Button over them on a desktop, TASK-0241), then the counts in text-3 tabular. A section's title is text-1
-  // semibold; a topic's an uppercase text-3 label with a rule in `line` across what is left of the width.
+  // A header: the fold glyph in the control role and the title, pressed through `pressable` (words as Texts, a
+  // blank Button over them on a desktop, TASK-0241), then the counts in label tabular. A section's title is primary
+  // semibold; a topic's an uppercase label with a rule in `line` across what is left of the width.
   const header = (key: string, isOpen: boolean, title: string, counts: string, flip: () => void, isTopic: boolean) => {
     const glyph = isOpen ? '▾' : '▸'
     const words = ` ${title.toUpperCase()}`
@@ -125,16 +125,16 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
     // Keyed `<key>-head`, the row a test reads the header's words from: a Text keeps no key.
     return (
       <Box key={`${key}-head`} flexDirection="row">
-        {pressable({ key, label: `${glyph}${words}`, token: control, onPress: flip }, [
-          <Text color={color(control)}>{glyph}</Text>,
+        {pressable({ key, label: `${glyph}${words}`, role: control, onPress: flip }, [
+          <Text {...paint(control)}>{glyph}</Text>,
           isTopic ? (
-            <Text color={color('text-3')} size="caption" wrap="truncate-end">{words}</Text>
+            <Text {...paint('label')} size="caption" wrap="truncate-end">{words}</Text>
           ) : (
-            <Text color={color('text-1')} weight="semibold" wrap="truncate-end">{words}</Text>
+            <Text {...paint('primary')} weight="semibold" wrap="truncate-end">{words}</Text>
           ),
         ])}
         <Box flexShrink={0} marginLeft={1}>
-          <Text color={color('text-3')} size="caption" tabular>{counts}</Text>
+          <Text {...paint('label')} size="caption" tabular>{counts}</Text>
         </Box>
         {isTopic && (
           <Box flexShrink={1} marginLeft={1}>
@@ -152,7 +152,7 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
     bodyRows += note === undefined ? 1 : 2
     const press = () => void saveOff($, kind, name, isOn).catch(() => undefined)
 
-    // The design's Toggle (SIGMAorbital): the square switch, the name and its
+    // The design's Toggle: the square switch, the name and its
     // state word. switchboard's own row is a disabled one that reads ALWAYS ON.
     return (
       <Box flexDirection="column">
@@ -161,8 +161,8 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
         </Box>
         {note !== undefined && (
           <Box flexDirection="row">
-            <Text color={color('status-caution')} size="caption">{`  ${STATUS.caution.glyph}`}</Text>
-            <Text color={color('status-caution')} size="caption">{` ${note}`}</Text>
+            <Text {...paint('caution')} size="caption">{`  ${STATUS.caution.glyph}`}</Text>
+            <Text {...paint('caution')} size="caption">{` ${note}`}</Text>
           </Box>
         )}
       </Box>
@@ -187,7 +187,7 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
     bodyRows += 1
     return [
       ...drawn,
-      <Text color={color('text-3')} size="caption" wrap="wrap">
+      <Text {...paint('label')} size="caption" wrap="wrap">
         {`+ ${left} more not drawn: the pane holds so many rows at once. Close a section or group above to see them, or run /switchboard on|off ${kind} <name>.`}
       </Text>,
     ]
@@ -233,7 +233,7 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
           bodyRows += 1
           const left = groups.slice(i).filter(rest => rest.topic !== '').length
           parts.push(
-            <Text color={color('text-3')} size="caption" wrap="wrap">
+            <Text {...paint('label')} size="caption" wrap="wrap">
               {`+ ${left} more topics not drawn: the pane holds so many at once. Close a section or topic above to see them, or run /switchboard on|off ${kind} <name>.`}
             </Text>,
           )
@@ -247,8 +247,8 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
     return (
       <Box flexDirection="column" marginTop={1}>
         {header(`section-${kind}`, isOpen, HEADINGS[kind], countsOf(names.length, offOf(kind)), flip, false)}
-        {isOpen && <Text color={color('text-3')} size="caption" wrap="wrap">{`Takes effect ${takesEffect[kind]}.`}</Text>}
-        {isOpen && names.length === 0 && <Text color={color('text-3')}>None seen yet in this session.</Text>}
+        {isOpen && <Text {...paint('label')} size="caption" wrap="wrap">{`Takes effect ${takesEffect[kind]}.`}</Text>}
+        {isOpen && names.length === 0 && <Text {...paint('label')}>None seen yet in this session.</Text>}
         {parts as never}
       </Box>
     )
@@ -259,7 +259,7 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
   const problems = versionProblems(rows)
   // The name column: the longest name, at most half the frame, so the versions line up as a table's values do.
   const nameColumn = Math.max(4, Math.min(Math.floor(body / 2), ...rows.map(one => one.name.length + 1)))
-  // A version row as Agents' Selected panel draws a field: an uppercase text-3 label, then the value in text-1 tabular.
+  // A version row as Agents' Selected panel draws a field: an uppercase label, then the value in primary tabular.
   const versionRow = (one: VersionRow) => {
     const line = versionLine(one)
     bodyRows += 1 + (line.note === undefined ? 0 : 1)
@@ -276,10 +276,10 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
       <Box flexDirection="column">
         <Box flexDirection="row" columnGap={1}>
           <Box key={`version-${one.name}-mark`} width={1} flexShrink={0}>
-            {isOdd && <Text color={color('status-caution')}>{STATUS.caution.glyph}</Text>}
+            {isOdd && <Text {...paint('caution')}>{STATUS.caution.glyph}</Text>}
           </Box>
           <Box width={nameColumn} flexShrink={1}>
-            <Text color={color('text-2')} wrap="truncate-end">{one.name.toUpperCase()}</Text>
+            <Text {...paint('body')} wrap="truncate-end">{one.name.toUpperCase()}</Text>
           </Box>
           {fields.map(([word, shownValue]) => (
             <Box flexDirection="row" columnGap={1} flexShrink={0}>
@@ -289,7 +289,7 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
           ))}
         </Box>
         {line.note !== undefined && (
-          <Text color={color(isOdd ? 'status-caution' : 'text-3')} size="caption" wrap="wrap">{`  ${isOdd ? STATUS.caution.glyph : STATUS.offline.glyph} ${line.note}`}</Text>
+          <Text {...paint(isOdd ? 'caution' : 'label')} size="caption" wrap="wrap">{`  ${isOdd ? STATUS.caution.glyph : STATUS.offline.glyph} ${line.note}`}</Text>
         )}
       </Box>
     )
@@ -315,10 +315,10 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
     return (
       <Box flexDirection="column" marginTop={1}>
         {header('section-versions', isOpen, 'Versions', `${rows.length}${problems > 0 ? ` · ${STATUS.caution.glyph} ${problems}` : ''}`, flip, false)}
-        {isOpen && <Text color={color('text-3')} size="caption" wrap="wrap">Loaded version beside the manifest's, for each mod of this checkout.</Text>}
+        {isOpen && <Text {...paint('label')} size="caption" wrap="wrap">Loaded version beside the manifest's, for each mod of this checkout.</Text>}
         {drawn}
         {left > 0 && (
-          <Text color={color('text-3')} size="caption" wrap="wrap">
+          <Text {...paint('label')} size="caption" wrap="wrap">
             {`+ ${left} more not drawn: the pane holds so many rows at once. Close a section or group above to see them.`}
           </Text>
         )}
@@ -344,17 +344,17 @@ export const renderPane = async ($: EngineInterface, e: RenderInput<'Pane'>) => 
   const sections = [section(firstKind as Kind)]
   const versioned = rows.length > 0 ? versionSection() : undefined
   sections.push(...laterKinds.map(section))
-  // The legend and the version line, as Compass closes its board: each mark's glyph in its token, its word in text-3, the version at the right.
+  // The legend and the version line, as Compass closes its board: each mark's glyph in its role, its word in label, the version at the right.
   const footer = (
     <Box marginTop={1} flexDirection="row" flexWrap="wrap" columnGap={2}>
       {LEGEND.map(one => (
         <Box key={`legend-${one.id}`} flexDirection="row">
-          <Text color={color(one.token)} size="caption">{one.glyph}</Text>
-          <Text color={color('text-3')} size="caption">{` ${one.word.toUpperCase()}`}</Text>
+          <Text {...paint(one.role)} size="caption">{one.glyph}</Text>
+          <Text {...paint('label')} size="caption">{` ${one.word.toUpperCase()}`}</Text>
         </Box>
       ))}
       <Box key="switchboard-version" flexGrow={1} justifyContent="flex-end">
-        <Text color={color('text-3')} size="caption">{`SWITCHBOARD ${VERSION}`}</Text>
+        <Text {...paint('label')} size="caption">{`SWITCHBOARD ${VERSION}`}</Text>
       </Box>
     </Box>
   )
@@ -405,8 +405,8 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
         panel(
           { title: HEADINGS[one.kind], code: `${one.rows.filter(row => !row.isOn).length} off`, width },
           <Box flexDirection="column">
-            <Text color={color('text-3')} size="caption">{`Takes effect ${one.takesEffect}.`}</Text>
-            {one.rows.length === 0 && <Text color={color('text-3')}>None seen yet.</Text>}
+            <Text {...paint('label')} size="caption">{`Takes effect ${one.takesEffect}.`}</Text>
+            {one.rows.length === 0 && <Text {...paint('label')}>None seen yet.</Text>}
             {(one.groups ?? [{ topic: '', rows: one.rows }]).map(part => (
               <Box flexDirection="column">
                 {part.topic !== '' && <Box marginTop={1}>{label(part.topic)}</Box>}
@@ -415,7 +415,7 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
                     <Box width={8} flexShrink={0}>
                       {row.isSelf ? label('always') : badge(row.isOn ? 'nominal' : 'offline', row.isOn ? 'on' : 'off')}
                     </Box>
-                    <Text color={color(row.isOn ? 'text-1' : 'text-3')} wrap="truncate-end">{row.name}</Text>
+                    <Text {...paint(row.isOn ? 'primary' : 'label')} wrap="truncate-end">{row.name}</Text>
                   </Box>
                 ))}
               </Box>

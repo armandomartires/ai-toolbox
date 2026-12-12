@@ -5,7 +5,7 @@ import type { Activity, AgentRow, BackgroundStatus, BackgroundTask, MainSpent, O
 import { NO_USAGE, addSplit, costOf, isOverPromptTier, modelKey, spendText, splitOf, splitTokens } from './price'
 export { spendOf } from './price'
 import type { Spend, TurnUsageLike } from './price'
-import { elapsed, fit, hms } from './sigma'
+import { elapsed, fit, hms } from './design'
 import { ORCH, SESSION_TONES, agentKey, isActive, isOrchWorker, memberCaption, runKey, workersOf } from './sessions'
 import type { Member, SessionNode } from './sessions'
 
@@ -15,7 +15,7 @@ export { elapsed, fit }
 // owns it); everything it exported from here still is.
 export {
   MAIN, ORCH, SESSION_TONES, activityLine, agentKey, iconOf, isActive, isEnded, ledgerBadge, memberCaption, memberTone,
-  outcomeOf, progressOf, runKey, sessionTree, toneToken, tokensText,
+  outcomeOf, progressOf, runKey, sessionTree, toneRole, tokensText,
 } from './sessions'
 export type { IconKind, Member, Progress, SessionInput, SessionKind, SessionNode } from './sessions'
 

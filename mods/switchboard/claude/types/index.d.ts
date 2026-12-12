@@ -37,7 +37,7 @@ declare module 'claude-code' {
       checkout: string
       /** Each checkout mod's manifest version ('' for none), read from `mods/<name>/claude/.claude-plugin/plugin.json`. */
       manifests: Record<string, string>
-      /** The rows the person dragged this mod's panels' bodies to, by pane, handle and surface (sigma.tsx `heldOf`); a panel not listed sizes itself (ADR-0053). */
+      /** The rows the person dragged this mod's panels' bodies to, by pane, handle and surface (design.tsx `heldOf`); a panel not listed sizes itself (ADR-0053). */
       panelRows: Record<string, number>
     }
   }

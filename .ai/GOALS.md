@@ -740,6 +740,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T029_ToolLockBoundedServer.md
 - [x] S019.T030 — task-orchestrator: the person's-turn gate holds after slash commands in the same message (B-073)
   .ai/tasks/S019.T030_OrchestratorTurnGateSlashCommands.md
+- [x] S019.T031 — The mods paint with the host's theme keys, so they follow the person's theme (ADR-0071, B-072)
+  .ai/tasks/S019.T031_ModsFollowHostTheme.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
@@ -750,8 +752,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-062 asset-management's vendored `project-workflow` predates `vendor-skill.sh` and is behind 7.1.2
   .ai/35.AD_HOC_TASKS.md
 - B-063 Estate repository work waiting on the human: LDAP config drift, estate `#96` (both pushes landed)
-  .ai/35.AD_HOC_TASKS.md
-- B-072 Mods cannot follow the desktop app's light/dark switch: no signal reaches a hook
   .ai/35.AD_HOC_TASKS.md
 - B-074 Unexercised: project-token handoff to the isolated agent launcher
   .ai/35.AD_HOC_TASKS.md

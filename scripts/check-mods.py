@@ -23,11 +23,12 @@ README is read from mods/<dir>/claude/. For each directory mods/<dir>/:
      (`category`, if a manifest has one, is a non-empty lowercase kebab-case
      string: the topic switchboard groups the mod under; rule 2b)
   7. each shared hooks module a mod carries is a byte-identical copy of its
-     one owner, a table (SHARED): hooks/sigma.tsx, the SIGMAorbital design
-     module (ADR-0043), and hooks/handle.tsx, the panel resize handle
-     (ADR-0052), both owned by mods/_template/claude. A mod whose hooks draw
-     (`ui.render`) carries a sigma.tsx, and a mod that carries a sigma.tsx
-     carries a handle.tsx, which sigma.tsx imports (ADR-0053);
+     one owner, a table (SHARED): hooks/design.tsx, the design module that
+     paints with the host's theme keys (ADR-0043, ADR-0071), and
+     hooks/handle.tsx, the panel resize handle (ADR-0052), both owned by
+     mods/_template/claude. A mod whose hooks draw (`ui.render`) carries a
+     design.tsx, and a mod that carries a design.tsx carries a handle.tsx,
+     which design.tsx imports (ADR-0053);
   8. a mod that reads another mod's $.state declares that part of the
      owner's contract as a MIRROR (ADR-0044): a comment
      `// MIRROR of mods/<owner>/claude/types/index.d.ts` naming a prefix ("Each
@@ -37,7 +38,7 @@ README is read from mods/<dir>/claude/. For each directory mods/<dir>/:
      block agreeing with the owner's, key by key. A PluginState block for
      another mod without a mirror fails too;
   9. every panel in a pane is resizable (ADR-0053): a mod whose hooks draw a
-     `Pane` pass `resize:` to sigma.tsx's `panel` in its hooks modules, once
+     `Pane` pass `resize:` to design.tsx's `panel` in its hooks modules, once
      the template's handle.tsx exists. A text check: it finds a pane with no
      resizable panel, not a pane with one panel left out, which the mod's
      tests catch.
@@ -70,7 +71,7 @@ import sys
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # Shared hooks modules: file name -> the one copy that owns it (rule 7).
 SHARED = {
-    "sigma.tsx": os.path.join("mods", "_template", "claude", "hooks", "sigma.tsx"),
+    "design.tsx": os.path.join("mods", "_template", "claude", "hooks", "design.tsx"),
     "handle.tsx": os.path.join("mods", "_template", "claude", "hooks", "handle.tsx"),
 }
 # Rule 0: what a mod's core/ may not import (ADR-0054). A harness folder next
@@ -83,7 +84,7 @@ HARNESS_PACKAGES = (
 CORE_SOURCE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
 SPECIFIER = re.compile(
     r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\n]+)['"]""")
-SIGMA_OWNER = SHARED["sigma.tsx"]
+DESIGN_OWNER = SHARED["design.tsx"]
 DRAWS = re.compile(r"""['"]ui\.render['"]""")
 PANE = re.compile(r"""component:\s*['"]Pane['"]""")
 RESIZE = re.compile(r"\bresize:")
@@ -156,7 +157,7 @@ def check(mod, bad):
                                "hooks/" % (mod, m))
     if not os.path.isfile(os.path.join(mod, "README.md")):
         bad.append("%s: missing README.md" % mod)
-    check_sigma(mod, hooks_dir, bad)
+    check_design(mod, hooks_dir, bad)
     check_resize(mod, hooks_dir, bad)
     check_mirror(mod, bad)
     check_core(mod, bad)
@@ -273,7 +274,7 @@ def check_resize(mod, hooks_dir, bad):
                    "ui.message with resizeAnswer (ADR-0053)" % mod)
 
 
-def check_sigma(mod, hooks_dir, bad):
+def check_design(mod, hooks_dir, bad):
     for name, owner_path in SHARED.items():
         copy = os.path.join(hooks_dir, name)
         if os.path.normpath(copy) == os.path.normpath(owner_path):
@@ -281,12 +282,12 @@ def check_sigma(mod, hooks_dir, bad):
         owner = read_bytes(owner_path)
         mine = read_bytes(copy)
         if mine is None:
-            if name == "sigma.tsx" and draws(hooks_dir):
-                bad.append("%s: draws (ui.render) without hooks/sigma.tsx; "
+            if name == "design.tsx" and draws(hooks_dir):
+                bad.append("%s: draws (ui.render) without hooks/design.tsx; "
                            "cp %s %s" % (mod, owner_path, copy))
             elif (name == "handle.tsx" and owner is not None
-                  and os.path.isfile(os.path.join(hooks_dir, "sigma.tsx"))):
-                bad.append("%s: carries hooks/sigma.tsx without hooks/handle.tsx, "
+                  and os.path.isfile(os.path.join(hooks_dir, "design.tsx"))):
+                bad.append("%s: carries hooks/design.tsx without hooks/handle.tsx, "
                            "which it imports; cp %s %s" % (mod, owner_path, copy))
         elif owner is None:
             bad.append("%s: has hooks/%s but its owner %s is missing"

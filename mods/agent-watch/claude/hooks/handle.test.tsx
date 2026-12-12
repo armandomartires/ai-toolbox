@@ -190,7 +190,9 @@ test('on a desktop the hint is a hover reveal one row above the handle, centred 
   expect(slot).toContain('"display":"none"')
   expect(slot).toContain('"bottom":1')
   expect(slot).toContain('"borderStyle":"single"')
-  expect(slot).toContain('"backgroundColor"')
+  // No fill (ADR-0071): the hint is a framed box in a theme key.
+  expect(slot).not.toContain('"backgroundColor"')
+  expect(slot).toContain('"borderColor":"promptBorder"')
   expect(slot).toContain('DRAG ↕ TO SIZE')
   await desk.unmount()
   const term = await $.ui.mount(mountProps('task-compass', 'terminal', 'task-compass'))

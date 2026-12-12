@@ -1,13 +1,12 @@
 import { expect, mock, test } from 'claude-code/testing'
-import type { ConfigRow, On } from 'claude-code'
+import type { On } from 'claude-code'
 
 import { engine as shared } from '../preview/fixtures'
 import { applyPlan, currentSprint, guessStory, parseSprints, setStoryStatus } from './model'
 import { writeCause } from './register'
-import { TOKENS } from './sigma'
+import { keyOf as keyOfRole, paint } from './design'
 import { VERSION } from './view'
 
-const DARK = TOKENS.dark
 
 const GOALS = `# Project
 
@@ -144,31 +143,32 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     expect(await text(/1 task done/)).toBeDefined()
     expect(await text(/Render the dots/)).toBeDefined()
     // The dots keep their status colours outside the name's Button, and the
-    // outermost Box sets no minHeight (TASK-0231). In progress is cyan; the current sprint's
-    // mark is white, the one peak.
-    expect((await ui.find({ type: 'Text', text: '◐' }))?.props.color).toBe(DARK.cyan)
-    expect((await ui.find({ type: 'Text', text: '◉' }))?.props.color).toBe(DARK.white)
-    expect((await ui.findAll({ type: 'Text' })).filter(one => one.props.dimColor).length).toBe(0)
+    // outermost Box sets no minHeight (TASK-0231). In progress is the accent role; the current sprint's
+    // mark is primary, the one peak.
+    expect((await ui.find({ type: 'Text', text: '◐' }))?.props).toMatchObject(paint('accent'))
+    expect((await ui.find({ type: 'Text', text: '◉' }))?.props).toMatchObject(paint('primary'))
+    // dimColor only where the label role sets it, beside its theme key.
+    for (const one of (await ui.findAll({ type: 'Text' })).filter(one => one.props.dimColor)) expect(one.props).toMatchObject(paint('label'))
     expect((await ui.find({ type: 'Button', text: /▸Draw the rails/ }))?.text).not.toContain('◐')
     expect((await ui.findAll({ type: 'Box' }))[0]?.props.minHeight).toBeUndefined()
     // No card is open until a dot or its name is pressed.
-    // (The bracketed Sprints panel is filled too, but as wide as the pane.)
-    const isCard = (one: { type: string; props: Record<string, unknown> }) =>
-      one.type === 'Box' && one.props.backgroundColor !== undefined && one.props.width !== undefined && one.props.width !== PANE.props.bodyColumns
+    const isCard = (one: { type: string; key?: unknown; props: Record<string, unknown> }) =>
+      one.key === 'open-card'
     const card = async () => (await ui.findAll({ type: 'Box' })).find(isCard)
     expect(await card()).toBeUndefined()
     await ui.press({ key: 'st2.1' })
     expect(await text(/· One color per/)).toBeDefined()
-    // A SIGMAorbital panel on `surface`, as wide as the board's 72 inner
+    // A panel framed by a line and with no fill, as wide as the board's 72 inner
     // cells, under the sprint columns (S019.T022): no story moves.
     const opened = await card()
     // The card's rows: its text lines and the two its frame takes.
     const cardRows =
       (opened?.children ?? []).filter(one => typeof one === 'object' && (one as { type?: string }).type === 'Text').length + 2
-    expect(opened?.props).toMatchObject({ backgroundColor: DARK.surface, width: 72 })
+    expect(opened?.props).toMatchObject({ width: 72 })
+    expect(opened?.props.backgroundColor).toBeUndefined()
     expect(opened?.props.position).toBeUndefined()
     // A square-cornered border on the terminal; elsewhere no border, padded to the same size.
-    if (surface === 'terminal') expect(opened?.props).toMatchObject({ borderStyle: 'single', borderColor: DARK.line, paddingX: 1 })
+    if (surface === 'terminal') expect(opened?.props).toMatchObject({ borderStyle: 'single', borderColor: keyOfRole('line'), paddingX: 1 })
     else expect(opened?.props).toMatchObject({ paddingX: 2, paddingY: 1 })
     if (surface !== 'terminal') {
       expect(opened?.props.borderStyle).toBeUndefined()
@@ -201,8 +201,8 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     // Another press opens that one instead; pressing it again closes it.
     await ui.press({ key: 'st2.3' })
     expect(await text(/· One color per/)).toBeUndefined()
-    // The status line is the status's glyph and word, in its colour: review is amber.
-    expect((await ui.find({ type: 'Text', text: /▲ IN REVIEW/ }))?.props).toMatchObject({ color: DARK.amber, mono: true, wrap: 'wrap' })
+    // The status line is the status's glyph and word, in its colour: review is the caution role.
+    expect((await ui.find({ type: 'Text', text: /▲ IN REVIEW/ }))?.props).toMatchObject({ ...paint('caution'), mono: true, wrap: 'wrap' })
     await ui.press({ key: 's2' })
     expect(await text(/Goal: Show sprints/)).toBeDefined()
     await ui.press({ key: 's2' })
@@ -212,8 +212,8 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     const styled = await ui.findAll({ type: 'Text' })
     // (A desktop adds bold beside a semibold weight of its own accord.)
     expect(styled.every(one => one.props.bold === undefined || one.props.weight !== undefined)).toBe(true)
-    expect((await ui.find({ type: 'Text', text: /^SPRINTS$/ }))?.props).toMatchObject({ weight: 'bold', color: DARK['text-1'] })
-    expect((await ui.find({ type: 'Text', text: / IN REVIEW$/ }))?.props).toMatchObject({ size: 'caption', color: DARK['text-3'] })
+    expect((await ui.find({ type: 'Text', text: /^SPRINTS$/ }))?.props).toMatchObject({ weight: 'bold', ...paint('primary') })
+    expect((await ui.find({ type: 'Text', text: / IN REVIEW$/ }))?.props).toMatchObject({ size: 'caption', ...paint('label') })
     // Names and labels are cut at the edge, never wrapped onto a second row.
     expect((await ui.find({ type: 'Text', text: /S2 Timeline/ }))?.props.wrap).toBe('truncate-end')
     // The legend, and no Sessions panel: agent-watch contributes that one (slot.test.tsx).
@@ -251,8 +251,8 @@ test('an open card spans the board under its columns, every field whole', async 
     const ui = await $.ui.mount({ ...PANE, surface })
     await ui.press({ key: 'st2.1' })
     const all = await ui.findAll({})
-    const isCard = (one: { type: string; props: Record<string, unknown> }) =>
-      one.type === 'Box' && one.props.backgroundColor === DARK.surface && one.props.width !== PANE.props.bodyColumns
+    const isCard = (one: { type: string; key?: unknown; props: Record<string, unknown> }) =>
+      one.key === 'open-card'
     const cardAt = all.findIndex(isCard)
     const card = all[cardAt]
     // The Sprints panel's inside: the pane less its bracketed frame's four cells.
@@ -265,7 +265,7 @@ test('an open card spans the board under its columns, every field whole', async 
     const rowKeys = all.flatMap((one, i) => (typeof one.key === 'string' && /^st?\d/.test(one.key) ? [i] : []))
     expect(Math.max(...rowKeys)).toBeLessThan(cardAt)
     // Each line wrapped, none padded or cut: the title and the path whole.
-    const lines = all.slice(cardAt + 1).filter(one => one.type === 'Text' && one.props.mono === true && one.props.backgroundColor === DARK.surface)
+    const lines = all.slice(cardAt + 1).filter(one => one.type === 'Text' && one.props.mono === true)
     expect(lines.length).toBeGreaterThan(3)
     for (const line of lines) {
       expect(line.props.wrap).toBe('wrap')
@@ -296,7 +296,7 @@ test('a word longer than the card is broken across its lines, never cut', async 
     const all = await ui.findAll({})
     const cardAt = all.findIndex(one => one.key === 'open-card')
     expect(cardAt).toBeGreaterThan(-1)
-    const lines = all.slice(cardAt + 1).filter(one => one.type === 'Text' && one.props.mono === true && one.props.backgroundColor === DARK.surface).map(one => one.text)
+    const lines = all.slice(cardAt + 1).filter(one => one.type === 'Text' && one.props.mono === true).map(one => one.text)
     expect(lines.some(line => line.includes('…'))).toBe(false)
     // The path's pieces, on consecutive lines, rejoin to the whole path; no line is wider than the card's text.
     expect(lines.length).toBeGreaterThan(5)
@@ -477,13 +477,11 @@ const OUTPUT = (command: string, text: string) => ({
 test('/compass and /goals draw as panels in the host theme; an unknown row stays text', async ($, on) => {
   mock.clock(on)
   engine(on)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'light' } as ConfigRow] }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
   })
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
-  const LIGHT = TOKENS.light
 
   const compass = ((await $.command.run({ command: 'compass', args: '' } as never)) as { text: string }).text
   expect(compass).toBe('Compass pane opened: 3 sprints, 8 stories.')
@@ -492,16 +490,16 @@ test('/compass and /goals draw as panels in the host theme; an unknown row stays
 
   for (const surface of ['terminal', 'desktop'] as const) {
     let ui = await $.ui.mount({ ...OUTPUT('compass', compass), surface })
-    expect((await ui.find({ type: 'Text', text: /^COMPASS$/ }))?.props.color).toBe(LIGHT['text-1'])
+    expect((await ui.find({ type: 'Text', text: /^COMPASS$/ }))?.props).toMatchObject(paint('primary'))
     expect((await ui.find({ type: 'Text', text: /^8$/ }))?.props.tabular).toBe(true)
     await ui.unmount()
 
     ui = await $.ui.mount({ ...OUTPUT('goals', goals), surface })
-    expect((await ui.find({ type: 'Text', text: /^GOALS$/ }))?.props.color).toBe(LIGHT['text-1'])
+    expect((await ui.find({ type: 'Text', text: /^GOALS$/ }))?.props).toMatchObject(paint('primary'))
     expect(await ui.find({ text: /3 SPRINTS/ })).toBeDefined()
-    // The current sprint is marked white, the others by their status.
-    expect((await ui.find({ type: 'Text', text: '◉' }))?.props.color).toBe(LIGHT.white)
-    expect((await ui.find({ type: 'Text', text: /Timeline$/ }))?.props.color).toBe(LIGHT['text-1'])
+    // The current sprint is marked primary, the others by their status.
+    expect((await ui.find({ type: 'Text', text: '◉' }))?.props).toMatchObject(paint('primary'))
+    expect((await ui.find({ type: 'Text', text: /Timeline$/ }))?.props).toMatchObject(paint('primary'))
     expect((await ui.find({ type: 'Text', text: /^0\/5$/ }))?.props.tabular).toBe(true)
     expect((await ui.findAll({ type: 'Text' })).filter(one => one.text === '').length).toBe(0)
     await ui.unmount()
@@ -521,10 +519,10 @@ test('the Sprints status legend is drawn inside the Sprints panel, as its last r
   await clock.advance(4_000)
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface, props: TALL })
-    // The one frame is the Box as wide as the pane that is filled (desktop) or bordered (terminal): the Sprints panel.
+    // The one frame is the Box as wide as the pane that is padded (desktop) or bordered (terminal): the Sprints panel.
     type Node = { type?: string; text?: string; props?: Record<string, unknown>; children?: unknown[] }
     const frames = (await ui.findAll({ type: 'Box' })).filter(
-      one => one.props.width === PANE.props.bodyColumns && (one.props.backgroundColor !== undefined || one.props.borderStyle === 'single'),
+      one => one.props.width === PANE.props.bodyColumns && (one.props.paddingX === 2 || one.props.borderStyle === 'single'),
     )
     expect(frames.length).toBe(1)
     const texts = (node: Node): string[] =>
@@ -537,35 +535,36 @@ test('the Sprints status legend is drawn inside the Sprints panel, as its last r
   }
 })
 
-test('the Sprints panel is a bracketed frame: four text-1 corners, and nothing inside adds more', async ($, on) => {
+test('the Sprints panel is a bracketed frame: four primary corners, and nothing inside adds more', async ($, on) => {
   const clock = mock.clock(on, { now: 1_000 })
   engine(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   await clock.advance(4_000)
 
-  // Desktop: the frame is filled with `surface` and has four line edges and four text-1 bracket corners (eight arms), drawn without a height.
+  // Desktop: the frame has four line edges and four primary bracket corners (eight arms), drawn without a height.
   const desktop = await $.ui.mount({ ...PANE, surface: 'desktop', props: TALL })
   const boxes = await desktop.findAll({ type: 'Box' })
-  const framed = boxes.filter(one => one.props.backgroundColor === DARK.surface && one.props.width === PANE.props.bodyColumns)
+  const framed = boxes.filter(one => one.props.paddingX === 2 && one.props.width === PANE.props.bodyColumns)
+  for (const one of boxes) expect(one.props.backgroundColor).toBeUndefined()
   expect(framed.length).toBe(1)
   for (const one of framed) expect(one.props.height).toBeUndefined()
-  const arms = boxes.filter(one => one.props.borderStyle === 'single' && one.props.borderColor === DARK['text-1'])
+  const arms = boxes.filter(one => one.props.borderStyle === 'single' && one.props.borderColor === keyOfRole('primary'))
   expect(arms.length).toBe(8)
   await desktop.unmount()
 
-  // Terminal: a `single` line border and the four corner glyphs in text-1, once.
+  // Terminal: a `single` line border and the four corner glyphs in the primary role, once.
   const terminal = await $.ui.mount({ ...PANE, surface: 'terminal', props: TALL })
   for (const glyph of ['┌', '┐', '└', '┘']) {
     const found = await terminal.findAll({ type: 'Text', text: glyph })
     expect(found.length).toBe(1)
-    for (const one of found) expect(one.props.color).toBe(DARK['text-1'])
+    for (const one of found) expect(one.props).toMatchObject(paint('primary'))
   }
-  const bordered = (await terminal.findAll({ type: 'Box' })).filter(one => one.props.borderStyle === 'single' && one.props.borderColor === DARK.line && one.props.width === PANE.props.bodyColumns)
+  const bordered = (await terminal.findAll({ type: 'Box' })).filter(one => one.props.borderStyle === 'single' && one.props.borderColor === keyOfRole('line') && one.props.width === PANE.props.bodyColumns)
   expect(bordered.length).toBe(1)
   await terminal.unmount()
 })
 
-test('the board has a SIGMAorbital title bar', async ($, on) => {
+test('the board has an uppercase title bar', async ($, on) => {
   const clock = mock.clock(on, { now: 1_000 })
   engine(on)
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
@@ -582,7 +581,7 @@ const fold = (n: number) => `fold-s${n}`
 const SHORT = { ...PANE.props, scroll: { offset: 0, bodyRows: 56 } }
 
 /** Blanks: what a desktop's overlay Button holds over its words (TASK-0241). */
-const BLANK = /^ *$/
+const BLANK = /^\u2007*$/
 /** A pressable's words: the Button itself where its text is the words (the terminal), else the Text drawn just before it, which its blank Button lies over (a desktop). */
 const wordsNodeAt = <T extends { type: string; text?: string }>(all: T[], at: number): T | undefined => {
   const button = all[at]
@@ -596,7 +595,7 @@ const labelOf = async (ui: { findAll: (q: Record<string, unknown>) => Promise<{ 
   return wordsNodeAt(all, all.findIndex(one => one.type === 'Button' && one.key === key))?.text
 }
 
-test('a sprint\'s toggle hangs directly under that sprint\'s progress line, as a line-strong Button: `k` on the terminal for the current sprint', async ($, on) => {
+test('a sprint\'s toggle hangs directly under that sprint\'s progress line, as a control-role Button: `k` on the terminal for the current sprint', async ($, on) => {
   const clock = mock.clock(on, { now: 1_000 })
   engine(on)
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
@@ -614,7 +613,7 @@ test('a sprint\'s toggle hangs directly under that sprint\'s progress line, as a
       const words = surface === 'desktop' ? wordsNodeAt(all, button) : undefined
       expect(all.slice(progress + 1, button).filter(one => one !== words && (one.type === 'Button' || (one.type === 'Text' && one.text !== '│' && one.text !== '' && !/^\d\d-\d\d →/.test(one.text ?? ''))))).toEqual([])
       expect(all[button]?.type).toBe('Button')
-      expect(((await ui.find({ type: 'Button', key: fold(n) }))?.children?.[0] as { props: { color: string } }).props.color).toBe(DARK['line-strong'])
+      expect(((await ui.find({ type: 'Button', key: fold(n) }))?.children?.[0] as { props: Record<string, unknown> }).props).toMatchObject(paint('body'))
       // Sprint 1 is done, so it is folded by default (S019.T028).
       expect(await labelOf(ui, fold(n))).toBe(n === 1 ? '▸ SHOW 2' : '▾ HIDE')
     }
@@ -836,21 +835,20 @@ test('a desktop prints the version after the legend; a terminal does not', async
   await terminal.unmount()
 })
 
-test('/compass theme light pins Daylight for the next render; a bad value answers with usage', async ($, on) => {
+test('a `theme light` argument changes nothing: /compass answers as it does without it, and the colours are the theme keys', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   engine(on)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'dark' } as ConfigRow] }))
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
 
-  const bad = (await $.command.run({ command: 'compass', args: 'theme' } as never)) as { text: string }
-  expect(bad.text).toBe('Theme needs a value. Usage: /compass theme dark|light|auto')
-
-  const pinned = (await $.command.run({ command: 'compass', args: 'theme light' } as never)) as { text: string }
-  expect(pinned.text).toBe('Colours: Daylight (pinned; "theme auto" follows the theme setting again)')
-  const { text } = (await $.command.run({ command: 'compass', args: '' } as never)) as { text: string }
-  const ui = await $.ui.mount({ ...OUTPUT('compass', text), surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^COMPASS$/ }))?.props.color).toBe(TOKENS.light['text-1'])
+  const plain = (await $.command.run({ command: 'compass', args: '' } as never)) as { text: string }
+  for (const args of ['theme light', 'theme dark', 'theme auto', 'theme']) {
+    const answered = (await $.command.run({ command: 'compass', args } as never)) as { text: string }
+    expect(answered.text, args).toBe(plain.text)
+    expect(answered.text).not.toMatch(/Daylight|Night|Colours|Usage/)
+  }
+  const ui = await $.ui.mount({ ...OUTPUT('compass', plain.text), surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^COMPASS$/ }))?.props).toMatchObject({ color: 'text' })
   await ui.unmount()
 })
 
@@ -883,7 +881,7 @@ const overlaysOf = (root: unknown) => {
       const k = kid as DrawnNode
       if (k?.type === 'Box' && k.props?.position === 'absolute') {
         const hit = buttonIn(kid, undefined)
-        if (hit && /^ +$/.test(textOf(hit.button))) {
+        if (hit && /^\u2007+$/.test(textOf(hit.button))) {
           found.push({ key: keyOf(hit.button), blank: textOf(hit.button), words: kids.slice(0, at).map(textOf).join(''), holder: hit.parent as DrawnNode | undefined })
         }
       }

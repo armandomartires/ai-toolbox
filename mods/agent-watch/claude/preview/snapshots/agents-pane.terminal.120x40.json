@@ -18,7 +18,7 @@
            "┌"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -37,7 +37,7 @@
            "┐"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -56,7 +56,7 @@
            "└"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -75,7 +75,7 @@
            "┘"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -94,7 +94,7 @@
            "SESSIONS"
           ],
           "props": {
-           "color": "#e8ecef",
+           "color": "text",
            "weight": "bold",
            "wrap": "truncate-end"
           },
@@ -107,7 +107,8 @@
              "3 RUNNING"
             ],
             "props": {
-             "color": "#7e8790",
+             "color": "subtle",
+             "dimColor": true,
              "size": "caption",
              "tabular": true
             },
@@ -133,7 +134,7 @@
          "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
         ],
         "props": {
-         "color": "#3a4048"
+         "color": "promptBorder"
         },
         "type": "Text"
        },
@@ -147,10 +148,10 @@
               "children": [
                {
                 "props": {
-                 "cells": "IAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB4CgAAF9a/wAAAAABpCgAAF9a/wAAAAABligAAF9a/wAAAAABnigAAF9a/wAAAAABnSgAAF9a/wAAAAABnSgAAF9a/wAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABgCgAAF9a/wAAAAABlCgAAF9a/wAAAAABnygAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB9CgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABlSgAAF9a/wAAAAABFSgAAF9a/wAAAAABkSgAAF9a/wAAAAAB4SgAAP/nfwAAAAAB5SgAAP/nfwAAAAAB5CgAAP/nfwAAAAAB5CgAAP/nfwAAAAAB5CgAAP/nfwAAAAABxCgAAP/nfwAAAAABQCgAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABoCgAAP/nfwAAAAAB9ygAAP/nfwAAAAAB9SgAAP/nfwAAAAAB1SgAAF9a/wAAAAABFSgAAF9a/wAAAAAB4SgAAP/nfwAAAAAB/igAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB9ygAAP/nfwAAAAABxCgAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB9ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABxigAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABuCgAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABuCgAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABfygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABTygAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABGCgAAP/nfwAAAAAB/ygAAP/nfwAAAAABPygAAP/nfwAAAAABCygAAJCHfgAAAAABMSgAAJCHfgAAAAABWSgAAP/nfwAAAAABvygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB9ygAAP/nfwAAAAAB5CgAAP/nfwAAAAABwCgAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABCCgAAJCHfgAAAAABhigAAJCHfgAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABCCgAAJCHfgAAAAABESgAAJCHfgAAAAABrCgAAJCHfgAAAAABmSgAAP/nfwAAAAABmygAAP/nfwAAAAABGygAAP/nfwAAAAABGygAAP/nfwAAAAABmygAAP/nfwAAAAABuygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABfygAAP/nfwAAAAABASgAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABESgAAJCHfgAAAAABIigAAJCHfgAAAAABwCgAAJCHfgAAAAABIAAAAAAAAAEAAAAB3CgAAJCHfgAAAAABlSgAAFfI/wAAAAABlSgAAFfI/wAAAAABlSgAAFfI/wAAAAABlSgAAFfI/wAAAAABlSgAAFfI/wAAAAABlSgAAFfI/wAAAAABvygAAP/nfwAAAAAB/ygAAP/nfwAAAAAB/ygAAP/nfwAAAAABHygAAP/nfwAAAAABCygAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABCSgAAJCHfgAAAAABNSgAAFfI/wAAAAABtSgAAFfI/wAAAAAB1SgAAFfI/wAAAAAB1SgAAFfI/wAAAAAB1SgAAFfI/wAAAAAB1SgAAFfI/wAAAAABdSgAAFfI/wAAAAABPSgAAFfI/wAAAAABCSgAAP/nfwAAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB",
-                 "columns": 24,
+                 "cells": "IAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABgCgAAAAAAAEAAAABZCgAAAAAAAEAAAABdigAAAAAAAEAAAABkigAAAAAAAEAAAABHygAAAAAAAEAAAABaSgAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB4CgAAAAAAAEAAAABHigAAAAAAAEAAAABYSgAAAAAAAEAAAABiigAAAAAAAEAAAABFCgAAAAAAAEAAAABYSgAAAAAAAEAAAABCigAAAAAAAEAAAABFCgAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABkCgAAAAAAAEAAAABYSgAAAAAAAEAAAABiigAAAAAAAEAAAABFCgAAAAAAAEAAAABASgAAAAAAAEAAAAB6CgAAAAAAAEAAAAB9CgAAAAAAAEAAAAB/igAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB9ygAAAAAAAEAAAAB5igAAAAAAAEAAAABxCgAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB/igAAAAAAAEAAAAB/ygAAAAAAAEAAAAB9ygAAAAAAAEAAAAB5igAAAAAAAEAAAAB/igAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB9ygAAAAAAAEAAAABQCgAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABsCgAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB9ygAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABOCgAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAABfygAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABvygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAABXygAAAAAAAEAAAABvygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAABxSgAAAAAAAEAAAABQCgAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABCCgAAAAAAAEAAAABjygAAAAAAAEAAAABASgAAAAAAAEAAAABCCgAAAAAAAEAAAABIigAAAAAAAEAAAAB2SgAAAAAAAEAAAABOygAAAAAAAEAAAABvygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAABfygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAABdygAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABESgAAAAAAAEAAAABhCgAAAAAAAEAAAABQCgAAAAAAAEAAAABgCgAAAAAAAEAAAABBygAAAAAAAEAAAABBCgAAAAAAAEAAAABBCgAAAAAAAEAAAABBCgAAAAAAAEAAAABBCgAAAAAAAEAAAABPSgAAAAAAAEAAAAB/ygAAAAAAAEAAAAB/ygAAAAAAAEAAAABfygAAAAAAAEAAAABCygAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABCCgAAAAAAAEAAAABOSgAAAAAAAEAAAABJSgAAAAAAAEAAAABxSgAAAAAAAEAAAABxSgAAAAAAAEAAAABxSgAAAAAAAEAAAAB5SgAAAAAAAEAAAABJSgAAAAAAAEAAAABDygAAAAAAAEAAAABASgAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAABIAAAAAAAAAEAAAAB",
+                 "columns": 20,
                  "key": "sunburst",
-                 "rows": 12
+                 "rows": 10
                 },
                 "raster": {
                  "plugin": "agent-watch"
@@ -173,7 +174,7 @@
                    "●"
                   ],
                   "props": {
-                   "color": "#7fe7ff",
+                   "color": "suggestion",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -183,7 +184,8 @@
                    " RUNNING"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -201,7 +203,7 @@
                    "■"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -211,7 +213,8 @@
                    " DONE"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -229,7 +232,7 @@
                    "◆"
                   ],
                   "props": {
-                   "color": "#ff5a5f",
+                   "color": "error",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -239,7 +242,8 @@
                    " FAILED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -257,7 +261,7 @@
                    "▲"
                   ],
                   "props": {
-                   "color": "#ffc857",
+                   "color": "warning",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -267,7 +271,8 @@
                    " BLOCKED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -285,7 +290,8 @@
                    "□"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -295,7 +301,8 @@
                    " QUEUED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -313,7 +320,8 @@
                    "○"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -323,7 +331,8 @@
                    " STOPPED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -357,7 +366,7 @@
                "⬢"
               ],
               "props": {
-               "color": "#7fe7ff"
+               "color": "suggestion"
               },
               "type": "Text"
              },
@@ -368,7 +377,7 @@
                  "THIS SESSION"
                 ],
                 "props": {
-                 "color": "#e8ecef",
+                 "color": "text",
                  "weight": "semibold",
                  "wrap": "truncate-end"
                 },
@@ -387,7 +396,7 @@
                  "· ● RUNNING"
                 ],
                 "props": {
-                 "color": "#7fe7ff",
+                 "color": "suggestion",
                  "size": "caption"
                 },
                 "type": "Text"
@@ -397,7 +406,8 @@
                  " · 2/6 · 1.2k TOK"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "tabular": true
                 },
@@ -427,7 +437,8 @@
                  "SESSION"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -447,7 +458,8 @@
                  "STATE"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -469,7 +481,8 @@
                  "STEPS"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -491,7 +504,8 @@
                  "TIME"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -513,7 +527,8 @@
                  "TOK"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -525,6 +540,52 @@
                "flexShrink": 0,
                "justifyContent": "flex-end",
                "width": 6
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 "MODEL"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption",
+                 "wrap": "truncate-end"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "flexShrink": 0,
+               "justifyContent": "flex-end",
+               "width": 8
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 "COST"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption",
+                 "wrap": "truncate-end"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "flexShrink": 0,
+               "justifyContent": "flex-end",
+               "width": 7
               },
               "type": "Box"
              }
@@ -546,7 +607,7 @@
                    "⬢ "
                   ],
                   "props": {
-                   "color": "#7fe7ff"
+                   "color": "suggestion"
                   },
                   "type": "Text"
                  }
@@ -565,7 +626,7 @@
                      "THIS SESSION"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "bold",
                      "wrap": "truncate-end"
                     },
@@ -595,26 +656,45 @@
                   "children": [
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       "●"
+                      ],
+                      "props": {
+                       "color": "suggestion"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    },
                    {
                     "children": [
-                     " RUNNING"
+                     {
+                      "children": [
+                       "RUNNING"
+                      ],
+                      "props": {
+                       "color": "suggestion",
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff",
-                     "size": "caption"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexDirection": "column"
+                   "alignItems": "center",
+                   "columnGap": 1,
+                   "flexDirection": "row"
                   },
                   "type": "Box"
                  }
@@ -634,7 +714,7 @@
                    "2/6"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "tabular": true
                   },
                   "type": "Text"
@@ -655,7 +735,8 @@
                    "5s"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -677,7 +758,8 @@
                    "1.2k"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -689,6 +771,52 @@
                  "flexShrink": 0,
                  "justifyContent": "flex-end",
                  "width": 6
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 8
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "—"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 7
                 },
                 "type": "Box"
                }
@@ -708,7 +836,7 @@
                    "▾ HIDE"
                   ],
                   "props": {
-                   "color": "#6b737d"
+                   "color": "inactive"
                   },
                   "type": "Text"
                  }
@@ -741,7 +869,7 @@
                      "  ● "
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    }
@@ -758,7 +886,8 @@
                      "A01 ·"
                     ],
                     "props": {
-                     "color": "#7e8790"
+                     "color": "subtle",
+                     "dimColor": true
                     },
                     "type": "Text"
                    }
@@ -777,7 +906,7 @@
                        "Explore · Scan docs"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
@@ -806,26 +935,45 @@
                     "children": [
                      {
                       "children": [
-                       "●"
+                       {
+                        "children": [
+                         "●"
+                        ],
+                        "props": {
+                         "color": "suggestion"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " RUNNING"
+                       {
+                        "children": [
+                         "RUNNING"
+                        ],
+                        "props": {
+                         "color": "suggestion",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -845,7 +993,7 @@
                      "0/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -866,7 +1014,8 @@
                      "4s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -888,7 +1037,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -900,6 +1050,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "m"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     ""
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -915,7 +1111,8 @@
                  "    2 CALLS"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -947,7 +1144,7 @@
                    "  ⬢ "
                   ],
                   "props": {
-                   "color": "#7fe7ff"
+                   "color": "suggestion"
                   },
                   "type": "Text"
                  }
@@ -964,7 +1161,8 @@
                    "S02 ·"
                   ],
                   "props": {
-                   "color": "#7e8790"
+                   "color": "subtle",
+                   "dimColor": true
                   },
                   "type": "Text"
                  }
@@ -983,7 +1181,7 @@
                      "WF review"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "bold",
                      "wrap": "truncate-end"
                     },
@@ -1013,26 +1211,45 @@
                   "children": [
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       "●"
+                      ],
+                      "props": {
+                       "color": "suggestion"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    },
                    {
                     "children": [
-                     " RUNNING"
+                     {
+                      "children": [
+                       "RUNNING"
+                      ],
+                      "props": {
+                       "color": "suggestion",
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff",
-                     "size": "caption"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexDirection": "column"
+                   "alignItems": "center",
+                   "columnGap": 1,
+                   "flexDirection": "row"
                   },
                   "type": "Box"
                  }
@@ -1052,7 +1269,7 @@
                    "1/2"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "tabular": true
                   },
                   "type": "Text"
@@ -1073,7 +1290,8 @@
                    "4s"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1095,7 +1313,8 @@
                    "1.2k"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1107,6 +1326,52 @@
                  "flexShrink": 0,
                  "justifyContent": "flex-end",
                  "width": 6
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 8
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "—"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 7
                 },
                 "type": "Box"
                }
@@ -1128,7 +1393,7 @@
                      "    ● "
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    }
@@ -1145,7 +1410,8 @@
                      "A01 ·"
                     ],
                     "props": {
-                     "color": "#7e8790"
+                     "color": "subtle",
+                     "dimColor": true
                     },
                     "type": "Text"
                    }
@@ -1164,7 +1430,7 @@
                        "Explore · review:code"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
@@ -1193,26 +1459,45 @@
                     "children": [
                      {
                       "children": [
-                       "●"
+                       {
+                        "children": [
+                         "●"
+                        ],
+                        "props": {
+                         "color": "suggestion"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " RUNNING"
+                       {
+                        "children": [
+                         "RUNNING"
+                        ],
+                        "props": {
+                         "color": "suggestion",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -1232,7 +1517,7 @@
                      "0/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -1253,7 +1538,8 @@
                      "4s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1275,7 +1561,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1287,6 +1574,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "m"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     ""
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -1315,7 +1648,7 @@
                      "    ◆ "
                     ],
                     "props": {
-                     "color": "#ff5a5f"
+                     "color": "error"
                     },
                     "type": "Text"
                    }
@@ -1332,7 +1665,8 @@
                      "A02 ·"
                     ],
                     "props": {
-                     "color": "#7e8790"
+                     "color": "subtle",
+                     "dimColor": true
                     },
                     "type": "Text"
                    }
@@ -1351,7 +1685,7 @@
                        "Explore · review:tests"
                       ],
                       "props": {
-                       "color": "#b4bbc2",
+                       "color": "inactive",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
@@ -1380,26 +1714,45 @@
                     "children": [
                      {
                       "children": [
-                       "◆"
+                       {
+                        "children": [
+                         "◆"
+                        ],
+                        "props": {
+                         "color": "error"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#ff5a5f"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " FAILED"
+                       {
+                        "children": [
+                         "FAILED"
+                        ],
+                        "props": {
+                         "color": "error",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#ff5a5f",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -1419,7 +1772,7 @@
                      "1/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -1440,7 +1793,8 @@
                      "1s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1462,7 +1816,8 @@
                      "1.2k"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1474,6 +1829,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "m1"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -1489,7 +1890,8 @@
                  "      0 CALLS · 1.2k TOK"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1521,7 +1923,7 @@
                    "  ⬢ "
                   ],
                   "props": {
-                   "color": "#7fe7ff"
+                   "color": "suggestion"
                   },
                   "type": "Text"
                  }
@@ -1538,7 +1940,8 @@
                    "S01 ·"
                   ],
                   "props": {
-                   "color": "#7e8790"
+                   "color": "subtle",
+                   "dimColor": true
                   },
                   "type": "Text"
                  }
@@ -1557,7 +1960,7 @@
                      "ORCH BALANCED"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "bold",
                      "wrap": "truncate-end"
                     },
@@ -1587,26 +1990,45 @@
                   "children": [
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       "●"
+                      ],
+                      "props": {
+                       "color": "suggestion"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    },
                    {
                     "children": [
-                     " RUNNING"
+                     {
+                      "children": [
+                       "RUNNING"
+                      ],
+                      "props": {
+                       "color": "suggestion",
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff",
-                     "size": "caption"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexDirection": "column"
+                   "alignItems": "center",
+                   "columnGap": 1,
+                   "flexDirection": "row"
                   },
                   "type": "Box"
                  }
@@ -1626,7 +2048,7 @@
                    "1/3"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "tabular": true
                   },
                   "type": "Text"
@@ -1647,7 +2069,8 @@
                    "5s"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1669,7 +2092,8 @@
                    ""
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1681,6 +2105,52 @@
                  "flexShrink": 0,
                  "justifyContent": "flex-end",
                  "width": 6
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 8
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 7
                 },
                 "type": "Box"
                }
@@ -1702,7 +2172,7 @@
                      "    ● "
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    }
@@ -1721,7 +2191,7 @@
                        "T1 · builder · Write the model"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
@@ -1750,26 +2220,45 @@
                     "children": [
                      {
                       "children": [
-                       "●"
+                       {
+                        "children": [
+                         "●"
+                        ],
+                        "props": {
+                         "color": "suggestion"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " RUNNING"
+                       {
+                        "children": [
+                         "RUNNING"
+                        ],
+                        "props": {
+                         "color": "suggestion",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -1789,7 +2278,7 @@
                      "0/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -1810,7 +2299,8 @@
                      "4s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1832,7 +2322,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1844,6 +2335,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "m"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     ""
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -1859,7 +2396,8 @@
                  "      claude-sonnet-5-5/high"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1883,7 +2421,8 @@
                      "    □ "
                     ],
                     "props": {
-                     "color": "#7e8790"
+                     "color": "subtle",
+                     "dimColor": true
                     },
                     "type": "Text"
                    }
@@ -1902,7 +2441,7 @@
                        "T3 · tester · Test it"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
@@ -1931,26 +2470,47 @@
                     "children": [
                      {
                       "children": [
-                       "□"
+                       {
+                        "children": [
+                         "□"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7e8790"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " QUEUED"
+                       {
+                        "children": [
+                         "QUEUED"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7e8790",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -1970,7 +2530,7 @@
                      "0/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -1991,7 +2551,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2013,7 +2574,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2025,6 +2587,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -2040,7 +2648,8 @@
                  "      WAITS ON T1, T2"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -2064,7 +2673,7 @@
                      "    ▲ "
                     ],
                     "props": {
-                     "color": "#ffc857"
+                     "color": "warning"
                     },
                     "type": "Text"
                    }
@@ -2083,7 +2692,7 @@
                        "T2 · reviewer · Review it"
                       ],
                       "props": {
-                       "color": "#b4bbc2",
+                       "color": "inactive",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
@@ -2112,26 +2721,45 @@
                     "children": [
                      {
                       "children": [
-                       "▲"
+                       {
+                        "children": [
+                         "▲"
+                        ],
+                        "props": {
+                         "color": "warning"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#ffc857"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " BLOCKED"
+                       {
+                        "children": [
+                         "BLOCKED"
+                        ],
+                        "props": {
+                         "color": "warning",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#ffc857",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -2151,7 +2779,7 @@
                      "1/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -2172,7 +2800,8 @@
                      "0s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2194,7 +2823,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2206,6 +2836,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -2230,6 +2906,38 @@
              "marginTop": 1
             },
             "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 "▸ AGENT TYPES · 2"
+                ],
+                "props": {
+                 "color": "inactive"
+                },
+                "type": "Text"
+               }
+              ],
+              "press": {
+               "plugin": "agent-watch"
+              },
+              "props": {
+               "hotkey": "t",
+               "key": "toggle-types",
+               "label": "▸ AGENT TYPES · 2",
+               "plain": true
+              },
+              "type": "Button"
+             }
+            ],
+            "props": {
+             "flexDirection": "column",
+             "marginTop": 1
+            },
+            "type": "Box"
            }
           ],
           "props": {
@@ -2246,7 +2954,7 @@
        }
       ],
       "props": {
-       "borderColor": "#3a4048",
+       "borderColor": "promptBorder",
        "borderStyle": "single",
        "flexDirection": "column",
        "paddingX": 1,
@@ -2265,16 +2973,16 @@
          "key": "sessions-handle",
          "module": "hooks/handle.tsx",
          "props": {
-          "bracket": "#e8ecef",
-          "edge": "#3a4048",
-          "hot": "#7fe7ff",
+          "bracket": "text",
+          "edge": "promptBorder",
+          "hot": "suggestion",
           "isAuto": true,
           "isFramed": true,
-          "line": "#6b737d",
+          "line": "inactive",
           "min": 8,
           "rows": 36,
           "surface": "terminal",
-          "text": "#7e8790"
+          "text": "subtle"
          },
          "width": "100%"
         },

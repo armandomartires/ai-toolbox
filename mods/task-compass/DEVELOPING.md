@@ -20,9 +20,9 @@ The OpenCode port is `opencode/`: `index.ts` (the server part, the `story` tool)
 
 The Codex port is `codex/`, a plugin bundle (`TASK-0255`, laid out by `S019.T027`): `.codex-plugin/plugin.json`, its paths relative to the bundle root, naming `hooks/hooks.json` (a `SessionStart` command hook running `scripts/session-start.ts`, which prints the current sprint's open stories as `additionalContext`), `.mcp.json` (the stdio server `scripts/mcp-server.ts`, started with `"cwd": "."` and a relative path: newline-delimited JSON-RPC, `initialize`, `ping`, `tools/list`, `tools/call` of `story`, no SDK) and `skills/board/`. Both scripts run on plain node (22.18 or later strips the types). Codex 0.154 expands `${PLUGIN_ROOT}` in a hook command but not in `.mcp.json`, and starts the server in the installed plugin folder with no word of the project, so the `story` tool takes `cwd`, the session's folder; without it, in a folder holding `.codex-plugin/`, it asks for it and writes nothing. `check-mods.py` rule 11 gates the layout. Tested by `node --test mods/task-compass/codex/scripts/codex.test.ts`, the server and the hook also as processes.
 
-- `hooks/sigma.tsx`: the SIGMAorbital design module, a byte-identical copy of `mods/_template/claude/hooks/sigma.tsx` (`ADR-0043`); never edit it here.
-- `hooks/handle.tsx`: the resize handle's surface module, `heldRows`, `hintText` and the desktop bar, a byte-identical copy of `mods/_template/claude/hooks/handle.tsx` (`ADR-0052`, `ADR-0053`); `sigma.tsx` imports it, so never edit it here.
-- `hooks/model.ts`: pure logic (status table `STATUS` on SIGMAorbital tokens, `applyPlan`, `guessStory`, `wrap`); it re-exports the board functions of `hooks/board.ts`, the copy of `core/board.ts`. Tested directly in `register.test.tsx`.
+- `hooks/design.tsx`: the design module, roles painted with the host's theme keys, a byte-identical copy of `mods/_template/claude/hooks/design.tsx` (`ADR-0043`, `ADR-0071`); never edit it here.
+- `hooks/handle.tsx`: the resize handle's surface module, `heldRows`, `hintText` and the desktop bar, a byte-identical copy of `mods/_template/claude/hooks/handle.tsx` (`ADR-0052`, `ADR-0053`); `design.tsx` imports it, so never edit it here.
+- `hooks/model.ts`: pure logic (status table `STATUS` on roles, `applyPlan`, `guessStory`, `wrap`); it re-exports the board functions of `hooks/board.ts`, the copy of `core/board.ts`. Tested directly in `register.test.tsx`.
 - `hooks/rails.ts`: pure layout of the pane: `focusOf`, `carousel` (at most `COLUMNS_MAX` = 3 columns), `columnRows` (rows, cards, progress, the dates row `datesRow` under it, folding), sprint dates (`sprintStart`, `sprintEnd`). Tested directly in `rails.test.ts`.
 - `hooks/view.tsx`: the `ui.render` pane, drawing what `rails.ts` lays out, and `registerPane` and its slot (below), the fold state (the `sprintFolds` atom holds the person's fold choice per sprint number, and a sprint with no choice follows its default, done folded and any other open, so a sprint that turns done folds by itself unless the person chose; 0.14.0 replaced `foldedSprints` so an old list is not misread), and `renderOutput`, `/compass` and `/goals` drawn as panels from the results `register.tsx` keeps with `remember`.
 - `hooks/plan.ts`: the copy of `core/plan.ts`, pure reading of a project-workflow `.ai/` layer: `layoutOf`, `readRoadmap` (rows and a skipped count), `parseRoadmap`, `roadmapNote`, `briefStory`, `statusOfRaw`, `planSprints` (open sprints last; derives a sprint for briefs with no roadmap row). Tested directly in `plan.test.ts`.
@@ -40,14 +40,14 @@ Its shape is the locked brief `docs/design/task-compass-ai-planning-brief.md`; c
 
 ## Statuses
 
-Statuses map to fixed `GOALS.md` markers: plain item = backlog, `[ ]` todo, `[>]` in_progress, `[?]` review, `[!]` blocked, `[x]` done. Colours are SIGMAorbital tokens (`text-3`, `text-2`, `cyan`, `amber`, `red`, `text-1`), drawn as exact hex for the theme the host is set to (`syncTheme`, `watchTheme`). Rows and cards carry token names; `view.tsx` turns them into hex.
+Statuses map to fixed `GOALS.md` markers: plain item = backlog, `[ ]` todo, `[>]` in_progress, `[?]` review, `[!]` blocked, `[x]` done. Colours are roles (`label`, `body`, `accent`, `caution`, `critical`, `primary`), which `design.tsx` resolves to the host's theme keys (`subtle`, `inactive`, `suggestion`, `warning`, `error`, `text`), so the pane follows the person's theme; no hex and no background fill is drawn (`colour.test.tsx` walks every drawn tree for one). Rows and cards carry role names; `view.tsx` paints them with `paint`.
 
 ## How it meets the guide's traps
 
 - The model reads the board from the `story` tool's description, re-described when `GOALS.md` changes.
 - The story tool is answered from the general `tool.call` hook by comparing `e.tool` with `mcp__task-compass__story`.
 - Cards open on a click on a dot's name, a plain `Button`; the dot stays a `Text` outside it. The open card is drawn once, under the sprint columns and as wide as the board (`S019.T022`: in its column it had about a quarter of the pane and every line was cut); its lines are not padded and are drawn `wrap`, and the columns do not change when it opens. The tree sets no `minHeight` of `e.props.scroll.bodyRows` (it pushed a contributing mod's panel off the visible pane, TASK-0231); its outer Box takes `flexGrow={1}`.
-- On a desktop the rail is the left edge of a bordered `Box` clipped by a one-cell `overflow="hidden"` Box (`railRun`), and cards are four straight edges (`frame` from `sigma.tsx`); the terminal keeps `│` text.
+- On a desktop the rail is the left edge of a bordered `Box` clipped by a one-cell `overflow="hidden"` Box (`railRun`), and cards are four straight edges (`frame` from `design.tsx`); the terminal keeps `│` text.
 
 ## The resize handle
 

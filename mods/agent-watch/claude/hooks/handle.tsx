@@ -2,7 +2,7 @@ import type { ClientModule, ClientPointerEvent } from 'claude-code'
 
 /**
  * A panel's resize handle (ADR-0052, ADR-0053): the `Client` that
- * `kit().panel({ resize })` in sigma.tsx lays over the panel's bottom edge, so
+ * `kit().panel({ resize })` in design.tsx lays over the panel's bottom edge, so
  * a drag reaches it (`surface.onPointer`), and posted to the drawing mod's own
  * `ui.message` hook (`resizeAnswer`), which stores the rows and draws again. A terminal draws the whole bottom edge, its corners and the grip in
  * it. On a desktop a text glyph cannot be placed to the pixel (a `▁` fell
@@ -27,7 +27,7 @@ export type HandleProps = {
   surface: string
   /** The panel is a bracketed frame, whose corners a terminal redraws; else the edge is a plain rule. */
   isFramed: boolean
-  /** Hex colours: the grip at rest, while hovered or dragged, the hint, the panel's edge and its corner brackets. */
+  /** Theme keys (ADR-0071), never hex: the grip at rest, while hovered or dragged, the hint, the panel's edge and its corner brackets. */
   line: string
   hot: string
   text: string
@@ -154,8 +154,11 @@ export const hintText = (isAuto: boolean) => (isAuto ? 'DRAG ↕ TO SIZE' : 'DRA
 /** The desktop's bar in CSS pixels: three times the frame's 1px line, its bottom on that line. */
 export const BAR_PX = { width: 64, height: 3 } as const
 
-/** The desktop's bar as `Svg` markup, in `fill`. */
-export const barSvg = (fill: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${BAR_PX.width}" height="${BAR_PX.height}" viewBox="0 0 ${BAR_PX.width} ${BAR_PX.height}"><rect width="${BAR_PX.width}" height="${BAR_PX.height}" fill="${fill}"/></svg>`
+/**
+ * The desktop's bar as `Svg` markup. An `Svg` cannot take a theme key, so it is drawn in `currentColor` (the
+ * surface's text colour) at the body step of `SVG_OPACITY` in design.tsx, 0.7.
+ */
+export const barSvg = () =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${BAR_PX.width}" height="${BAR_PX.height}" viewBox="0 0 ${BAR_PX.width} ${BAR_PX.height}"><rect width="${BAR_PX.width}" height="${BAR_PX.height}" fill="currentColor" fill-opacity="0.7"/></svg>`
 
 export default Handle

@@ -159,7 +159,7 @@ declare module 'claude-code' {
       main: MainSpent
       /** The clock the elapsed times are drawn against. */
       now: number
-      /** The rows the person dragged this mod's panels' bodies to, by pane, handle and surface (sigma.tsx `heldOf`); a panel not listed sizes itself (ADR-0053). */
+      /** The rows the person dragged this mod's panels' bodies to, by pane, handle and surface (design.tsx `heldOf`); a panel not listed sizes itself (ADR-0053). */
       panelRows: Record<string, number>
       /** The animation frame, moved on a tick while an agent runs. */
       frame: number

@@ -1,6 +1,6 @@
 # ADR-0043 — Mods follow SIGMAorbital, through one design module copied into each
 
-**Status**: accepted
+**Status**: accepted; clause 1 and the note of 2026-11-07 superseded by ADR-0071
 **Date**: 2026-10-28
 **Task**: `TASK-0188`
 **Paths amended 2026-11-05** (`TASK-0233`, `ADR-0054`): a mod's plugin files moved to `mods/<name>/claude/`; the paths below name the new places.

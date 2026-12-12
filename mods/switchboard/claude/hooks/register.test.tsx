@@ -1,11 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
-import type { ConfigRow, On } from 'claude-code'
+import type { On } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
 
-import { TOKENS } from './sigma'
 import { VERSION } from './view'
-
-const DARK = TOKENS.dark
 
 const PANE = {
   plugin: 'switchboard',
@@ -232,13 +229,13 @@ test('the pane lists every mod with hooks from the plugin folders, each with an 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await header(ui, 'section-mod')).toEqual({ glyph: '▾', title: ' MODS', count: '3' })
-    expect((await ui.find({ type: 'Text', text: /^SWITCHBOARD$/ }))?.props.color).toBe(DARK['text-1'])
+    expect((await ui.find({ type: 'Text', text: /^SWITCHBOARD$/ }))?.props.color).toBe('text')
     expect((await ui.find({ text: /^ AGENT-WATCH$/ }))?.text).toBeDefined()
     expect((await ui.find({ text: /^ TASK-COMPASS$/ }))?.text).toBeDefined()
     expect(await ui.find({ text: /skills-only/ })).toBeUndefined()
     expect((await ui.find({ text: /^  ALWAYS ON$/ }))?.text).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: /^ SWITCHBOARD$/ }))?.props.color).toBe(DARK['text-3'])
-    // SIGMAorbital's Toggle: a square track, text-1 while on, the name uppercase, then ON in text-3.
+    expect((await ui.find({ type: 'Text', text: /^ SWITCHBOARD$/ }))?.props.color).toBe('subtle')
+    // The design's Toggle: a square track, primary while on, the name uppercase, then ON in label.
     const on = await ui.find({ type: 'Button', key: 'mod-agent-watch' })
     expect(on?.props.plain).toBe(true)
     expect(on?.props.variant).toBeUndefined()
@@ -246,20 +243,20 @@ test('the pane lists every mod with hooks from the plugin folders, each with an 
       expect(on?.props.label).toBe('AGENT-WATCH ON')
       // switchboard's own disabled track is text-3; an enabled one is text-1.
       const tracks = (await ui.findAll({ type: 'Text', text: /^\[ ■\]$/ })).map(one => one.props.color)
-      expect(tracks).toContain(DARK['text-1'])
-      expect(tracks).toContain(DARK['text-3'])
+      expect(tracks).toContain('text')
+      expect(tracks).toContain('subtle')
     } else {
       // A desktop draws a Button's label over what it holds, so the Button is blank and the track is an Svg.
       expect(String(on?.props.label ?? '').trim()).toBe('')
       const tracks = await ui.findAll({ type: 'Svg' })
-      expect(tracks.find(one => one.props.alt === 'AGENT-WATCH ON')?.props.source).toContain(`fill="${DARK['text-1']}"/></svg>`)
-      expect(tracks.find(one => one.props.alt === 'SWITCHBOARD ALWAYS ON')?.props.source).toContain(`fill="${DARK['text-3']}"/></svg>`)
+      expect(tracks.find(one => one.props.alt === 'AGENT-WATCH ON')?.props.source).toContain('fill-opacity="1"/></svg>')
+      expect(tracks.find(one => one.props.alt === 'SWITCHBOARD ALWAYS ON')?.props.source).toContain('stroke-opacity="0.5"')
     }
     // A row's name is body text, text-2 at the body weight, under the section's text-1 title (TASK-0257).
-    expect((await ui.find({ type: 'Text', text: /^ AGENT-WATCH$/ }))?.props.color).toBe(DARK['text-2'])
+    expect((await ui.find({ type: 'Text', text: /^ AGENT-WATCH$/ }))?.props.color).toBe('inactive')
     expect((await ui.find({ type: 'Text', text: /^ AGENT-WATCH$/ }))?.props.weight).toBeUndefined()
-    expect((await ui.findAll({ type: 'Text', text: /^  ON$/ }))[0]?.props.color).toBe(DARK['text-3'])
-    expect((await ui.findAll({ type: 'Text' })).filter(one => one.props.dimColor || (one.props.bold && !one.props.weight)).length).toBe(0)
+    expect((await ui.findAll({ type: 'Text', text: /^  ON$/ }))[0]?.props.color).toBe('subtle')
+    expect((await ui.findAll({ type: 'Text' })).filter(one => (one.props.dimColor && one.props.color !== 'subtle') || (one.props.bold && !one.props.weight)).length).toBe(0)
     await ui.unmount()
   }
 
@@ -267,11 +264,11 @@ test('the pane lists every mod with hooks from the plugin folders, each with an 
   await ui.press({ key: 'mod-agent-watch' })
   expect((await header(ui, 'section-mod')).count).toBe('3 · ○ 1 OFF')
   // Off, the name falls back to text-3, as an offline item does.
-  expect((await ui.find({ type: 'Text', text: /^ AGENT-WATCH$/ }))?.props.color).toBe(DARK['text-3'])
-  // Off: the knob at the left, track in line-strong, the word OFF.
+  expect((await ui.find({ type: 'Text', text: /^ AGENT-WATCH$/ }))?.props.color).toBe('subtle')
+  // Off: the knob hollow at the left, the track at the body opacity, the word OFF.
   const switched = (await ui.findAll({ type: 'Svg' })).find(one => one.props.alt === 'AGENT-WATCH OFF')
-  expect(switched?.props.source).toContain(`<rect x="3" y="3" width="8" height="8" fill="${DARK['line-strong']}"/>`)
-  expect((await ui.find({ type: 'Text', text: /^ off from the next session$/ }))?.props.color).toBe(DARK.amber)
+  expect(switched?.props.source).toContain('<rect x="3.5" y="3.5" width="7" height="7" fill="none" stroke="currentColor" stroke-opacity="0.7"')
+  expect((await ui.find({ type: 'Text', text: /^ off from the next session$/ }))?.props.color).toBe('warning')
   await ui.press({ key: 'mod-agent-watch' })
   expect(await ui.find({ type: 'Text', text: /^ (on|off) from the next session$/ })).toBeUndefined()
   await ui.unmount()
@@ -313,7 +310,7 @@ test('mods and skills sit under topic sub-headers, in text-3, with their counts;
   for (const topic of ['configuration', 'observability', 'planning']) {
     const { glyph, title } = await headerTexts(ui, `group-mod:${topic}`)
     expect(textOf(title)).toBe(` ${topic.toUpperCase()}`)
-    expect(title?.props?.color).toBe(DARK['text-3'])
+    expect(title?.props?.color).toBe('subtle')
     expect(title?.props?.size).toBe('caption')
     expect(textOf(glyph)).toBe('▾')
   }
@@ -334,7 +331,7 @@ test('mods and skills sit under topic sub-headers, in text-3, with their counts;
   expect((await ui.find({ text: /^ TASK-COMPASS$/ }))?.text).toBeDefined()
   await ui.press({ key: 'group-mod:observability' })
   expect((await ui.find({ text: /^ AGENT-WATCH$/ }))?.text).toBeDefined()
-  expect((await ui.findAll({ type: 'Text' })).filter(one => one.props.dimColor || (one.props.bold && !one.props.weight)).length).toBe(0)
+  expect((await ui.findAll({ type: 'Text' })).filter(one => (one.props.dimColor && one.props.color !== 'subtle') || (one.props.bold && !one.props.weight)).length).toBe(0)
   await ui.unmount()
 })
 
@@ -373,10 +370,9 @@ const OUTPUT = (text: string) => ({
   props: { command: 'switchboard', args: 'list', text, isErrored: false },
 }) as const
 
-test('/switchboard list draws a panel per kind in the host theme; an unknown row stays text', async ($, on) => {
+test('/switchboard list draws a panel per kind in theme keys; an unknown row stays text', async ($, on) => {
   mock.store(on)
   engine(on, { value: '/p' })
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'light' } as ConfigRow] }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -386,15 +382,14 @@ test('/switchboard list draws a panel per kind in the host theme; an unknown row
   const { text } = await off($, 'list')
   // The text the model reads still names each row's state; since 0.5.0 its rows sit under topic lines.
   expect(text).toContain('off  agent-watch')
-  const LIGHT = TOKENS.light
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...OUTPUT(text), surface })
-    expect((await ui.find({ type: 'Text', text: /^MODS$/ }))?.props.color).toBe(LIGHT['text-1'])
+    expect((await ui.find({ type: 'Text', text: /^MODS$/ }))?.props.color).toBe('text')
     expect(await ui.find({ type: 'Text', text: /^SKILLS$/ })).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: /^agent-watch$/ }))?.props.color).toBe(LIGHT['text-3'])
-    expect((await ui.find({ type: 'Text', text: /^task-compass$/ }))?.props.color).toBe(LIGHT['text-1'])
-    expect((await ui.findAll({ type: 'Text', text: / ON$/ }))[0]?.props.color).toBe(LIGHT.cyan)
+    expect((await ui.find({ type: 'Text', text: /^agent-watch$/ }))?.props.color).toBe('subtle')
+    expect((await ui.find({ type: 'Text', text: /^task-compass$/ }))?.props.color).toBe('text')
+    expect((await ui.findAll({ type: 'Text', text: / ON$/ }))[0]?.props.color).toBe('suggestion')
     await ui.unmount()
   }
   const old = await $.ui.mount({ ...OUTPUT('mods (next session):'), surface: 'terminal' })
@@ -426,20 +421,16 @@ test('the Switchboard panel has the resize handle on its bottom edge: a drag hol
   await phone.unmount()
 })
 
-test('/switchboard theme light pins Daylight for the next render; a bad value answers with usage', async ($, on) => {
+test('a `theme light` argument changes no colour: it is answered as any unknown argument, with usage (ADR-0071)', async ($, on) => {
   mock.store(on)
   engine(on, { value: '/p' })
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'dark' } as ConfigRow] }))
   await start($)
 
-  const bad = await off($, 'theme blue')
-  expect(bad.text).toBe('Unknown theme "blue". Usage: /switchboard [list | on|off mod|skill|connector <name> | theme dark|light|auto]')
-
-  const pinned = await off($, 'theme light')
-  expect(pinned.text).toBe('Colours: Daylight (pinned; "theme auto" follows the theme setting again)')
+  const asked = await off($, 'theme light')
+  expect(asked.text).toBe('unknown: theme. Usage: /switchboard [list | on|off mod|skill|connector <name>]')
   const { text } = await off($, 'list')
   const ui = await $.ui.mount({ ...OUTPUT(text), surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^MODS$/ }))?.props.color).toBe(TOKENS.light['text-1'])
+  expect((await ui.find({ type: 'Text', text: /^MODS$/ }))?.props.color).toBe('text')
   await ui.unmount()
 })
 
@@ -453,18 +444,18 @@ test('the pane lists each repo mod\'s loaded version beside its manifest, with a
   // The section's header is the others' (TASK-0257): a fold glyph, the title, the counts; a press folds it.
   expect(await header(ui, 'section-versions')).toEqual({ glyph: '▾', title: ' VERSIONS', count: '3 · ▲ 2' })
   // Label and value, as Agents' Selected panel draws them: the label text-3 caption, the version text-1 tabular.
-  for (const word of [/^LOADED$/, /^MANIFEST$/, /^VERSION$/]) expect((await ui.find({ type: 'Text', text: word }))?.props).toMatchObject({ color: DARK['text-3'], size: 'caption' })
-  for (const version of [/^0\.12\.1$/, /^0\.13\.1$/, /^1\.0\.0$/]) expect((await ui.find({ type: 'Text', text: version }))?.props).toMatchObject({ color: DARK['text-1'], tabular: true })
+  for (const word of [/^LOADED$/, /^MANIFEST$/, /^VERSION$/]) expect((await ui.find({ type: 'Text', text: word }))?.props).toMatchObject({ color: 'subtle', size: 'caption' })
+  for (const version of [/^0\.12\.1$/, /^0\.13\.1$/, /^1\.0\.0$/]) expect((await ui.find({ type: 'Text', text: version }))?.props).toMatchObject({ color: 'text', tabular: true })
   const notes = (await ui.findAll({ type: 'Text', text: /^ {2}▲ / })).map(one => one.text)
   expect(notes).toEqual([
     '  ▲ stale: restart or /reload-plugins to load 0.13.1; loaded from elsewhere: /mods/agent-watch',
     '  ▲ loaded from elsewhere: /mods/task-compass',
   ])
   // The name is a row's text-2; the caution colour sits on its glyph beside it, never on the name alone.
-  expect((await ui.find({ type: 'Text', text: /^AGENT-WATCH$/ }))?.props.color).toBe(DARK['text-2'])
+  expect((await ui.find({ type: 'Text', text: /^AGENT-WATCH$/ }))?.props.color).toBe('inactive')
   const [mark] = await wordsUnder(ui, 'version-agent-watch-mark')
   expect(textOf(mark)).toBe('▲')
-  expect(mark?.props?.color).toBe(DARK.amber)
+  expect(mark?.props?.color).toBe('warning')
   expect(await wordsUnder(ui, 'version-switchboard-mark')).toEqual([])
   // switchboard is not in the plugin folders and raised no plugin.register in a test: not loaded.
   expect((await ui.find({ type: 'Text', text: /not loaded in this session/ }))?.text).toBeDefined()
@@ -486,19 +477,19 @@ test('without mods in the project root the pane has no Versions section', async 
   expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/)
   const [line] = await wordsUnder(ui, 'switchboard-version')
   expect(textOf(line)).toBe(`SWITCHBOARD ${VERSION}`)
-  expect(line?.props).toMatchObject({ color: DARK['text-3'], size: 'caption' })
+  expect(line?.props).toMatchObject({ color: 'subtle', size: 'caption' })
   // The legend: each mark the pane uses, its glyph in its colour and its word in text-3.
   const [offGlyph, offWord] = await wordsUnder(ui, 'legend-off')
-  expect(offGlyph?.props?.color).toBe(DARK['text-3'])
+  expect(offGlyph?.props?.color).toBe('subtle')
   expect(textOf(offWord)).toBe(' OFF')
   const [cautionGlyph, cautionWord] = await wordsUnder(ui, 'legend-caution')
-  expect(cautionGlyph?.props?.color).toBe(DARK.amber)
-  expect(cautionWord?.props).toMatchObject({ color: DARK['text-3'], size: 'caption' })
+  expect(cautionGlyph?.props?.color).toBe('warning')
+  expect(cautionWord?.props).toMatchObject({ color: 'subtle', size: 'caption' })
   await ui.unmount()
 })
 
 // The person, 2026-11-08, at 0.8.1 beside Compass and Agents: "Still not following the same design system as compass and agent-watch".
-test('the pane is one bracketed SIGMAorbital frame opening on a KPI row, as Compass and Agents are (TASK-0257)', async ($, on) => {
+test('the pane is one bracketed frame opening on a KPI row, as Compass and Agents are (TASK-0257)', async ($, on) => {
   mock.store(on)
   engine(on, { value: '/p' })
   await start($)
@@ -508,19 +499,19 @@ test('the pane is one bracketed SIGMAorbital frame opening on a KPI row, as Comp
   for (const surface of ['desktop', 'terminal'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     if (surface === 'desktop') {
-      // The region frame: the surface fill, a square line border and eight text-1 bracket arms, clipped from bordered Boxes.
+      // The region frame: no fill, a square line border and eight text-1 bracket arms, clipped from bordered Boxes.
       const boxes = await ui.findAll({ type: 'Box' })
-      expect(boxes.filter(one => one.props.backgroundColor === DARK.surface).length).toBeGreaterThan(0)
-      expect(boxes.filter(one => one.props.borderColor === DARK['text-1']).length).toBe(8)
+      expect(boxes.filter(one => one.props.backgroundColor !== undefined).length).toBe(0)
+      expect(boxes.filter(one => one.props.borderColor === 'text').length).toBe(8)
     } else {
-      for (const glyph of ['┌', '┐', '└', '┘']) expect((await ui.find({ type: 'Text', text: glyph }))?.props.color).toBe(DARK['text-1'])
+      for (const glyph of ['┌', '┐', '└', '┘']) expect((await ui.find({ type: 'Text', text: glyph }))?.props.color).toBe('text')
     }
     // The KPI row: MODS, SKILLS, CONNECTORS and OFF, each a text-3 label over a text-1 tabular value.
     for (const word of ['MODS', 'SKILLS', 'CONNECTORS', 'OFF']) {
-      expect((await ui.find({ type: 'Text', text: new RegExp(`^${word}$`) }))?.props).toMatchObject({ color: DARK['text-3'], size: 'caption' })
+      expect((await ui.find({ type: 'Text', text: new RegExp(`^${word}$`) }))?.props).toMatchObject({ color: 'subtle', size: 'caption' })
     }
     const values = (await ui.findAll({ type: 'Text' })).filter(one => one.props.size === 'title')
-    expect(values.map(one => one.props.color)).toEqual([DARK['text-1'], DARK['text-1'], DARK['text-1'], DARK['text-1']])
+    expect(values.map(one => one.props.color)).toEqual(['text', 'text', 'text', 'text'])
     expect(values.every(one => one.props.tabular === true)).toBe(true)
     // Each kind's value is its section's count; OFF is everything off.
     const counts = await Promise.all(['mod', 'skill', 'connector'].map(async kind => (await header(ui, `section-${kind}`)).count?.split(' ')[0]))
@@ -530,18 +521,16 @@ test('the pane is one bracketed SIGMAorbital frame opening on a KPI row, as Comp
   }
 })
 
-test('on a desktop each header is a pressable, its words Texts in their tokens under a blank Button; SKILLS and a topic open on a press (TASK-0257)', async ($, on) => {
+test('on a desktop each header is a pressable, its words Texts in their roles under a blank Button; SKILLS and a topic open on a press (TASK-0257)', async ($, on) => {
   mock.store(on)
   engine(on, { value: '/p' })
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'dark' } as ConfigRow] }))
   await start($)
   await $.prompt.attachment({ type: 'skill_listing', text: LISTING } as never)
 
-  for (const theme of ['dark', 'light'] as const) {
-    if (theme === 'light') await off($, 'theme light')
-    const T = TOKENS[theme]
-    // The control token: line-strong in Night ops, text-3 in Daylight (TASK-0241).
-    const control = theme === 'dark' ? T['line-strong'] : T['text-3']
+  for (const _round of [1]) {
+    // The control role's key: `inactive`, readable in every theme (TASK-0241, ADR-0071).
+    const control = 'inactive'
+    const T = { 'text-1': 'text', 'text-3': 'subtle' }
     const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
     // A desktop draws a Button's words in its own colour (TASK-0241): every header Button is blank, plain and unlabelled.
     for (const key of ['section-mod', 'section-skill', 'section-connector', 'group-mod:observability']) {
@@ -572,7 +561,7 @@ test('on a desktop each header is a pressable, its words Texts in their tokens u
     await ui.press({ key: 'group-skill:legal' })
     expect((await header(ui, 'group-skill:legal')).glyph).toBe('▾')
     expect((await ui.find({ text: /^ LEGAL:BRIEF$/ }))?.text).toBeDefined()
-    // Back as it was, for the other theme.
+    // Back as it was.
     await ui.press({ key: 'section-skill' })
     await ui.unmount()
   }
@@ -695,4 +684,27 @@ test('however many topics, the desktop tree stays within the bounds and names th
   expect((await header(ui, 'section-connector')).glyph).toBe('▾')
   expect(await chars(ui)).toBeLessThanOrEqual(TREE_CHARS)
   await ui.unmount()
+})
+
+// ADR-0071: a mod paints with the host's theme keys, never a hex colour, whatever the surface draws.
+test('no tree the panes and the command output draw holds a six-digit hex colour, on a terminal or a desktop (ADR-0071)', async ($, on) => {
+  mock.store(on)
+  engine(on, { value: '/p' }, true)
+  await start($)
+  await $.prompt.attachment({ type: 'skill_listing', text: LISTING } as never)
+  await off($, 'off mod agent-watch')
+  const { text } = await off($, 'list')
+  const HEX = /#[0-9a-fA-F]{6}/
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const pane = await $.ui.mount({ ...PANE, surface })
+    for (const key of ['section-skill', 'section-connector']) await pane.press({ key })
+    expect(JSON.stringify(await pane.drawn())).not.toMatch(HEX)
+    await pane.unmount()
+    const output = await $.ui.mount({ ...OUTPUT(text), surface })
+    expect(JSON.stringify(await output.drawn())).not.toMatch(HEX)
+    await output.unmount()
+  }
+  // The test proves itself: a hex in a tree is found.
+  expect('{"color":"#00e5ff"}').toMatch(HEX)
 })

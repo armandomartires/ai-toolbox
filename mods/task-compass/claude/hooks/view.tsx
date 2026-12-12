@@ -5,7 +5,8 @@ import type { ForgeCard, Sprint, Status } from '../types'
 import { fit, STATUS, STATUSES } from './model'
 import { boardTitle, cardHeight, carousel, columnRows, COLUMN_MIN, drawnRows, focusOf, isRailRow, RAIL_GUTTER, sprintLabel } from './rails'
 import type { Card, Row } from './rails'
-import { color, controlToken, heldOf, kit, recall, resizeAnswer } from './sigma'
+import type { Role } from './design'
+import { CONTROL, heldOf, keyOf, kit, paint, PEAK, recall, resizeAnswer } from './design'
 
 // The same $.state values register.tsx writes: the engine lists a module's
 // reads and writes from atoms declared in that file.
@@ -84,8 +85,11 @@ export const goalsRow = (sprint: Sprint, isCurrent: boolean): GoalsOutput['sprin
 /** The sprints `/goals` draws: the last ones, the current one included. */
 const GOALS_SHOWN = 8
 
+/** The role of a row's name: its own where it has one, else primary for the focus, label for a finished or parked one, body for the rest. */
+const nameRole = (row: { textRole?: Role; bold?: boolean; dim?: boolean }): Role => row.textRole ?? (row.bold ? 'primary' : row.dim ? 'label' : 'body')
+
 /**
- * `/compass` and `/goals` as SIGMAorbital panels; none for a row this
+ * `/compass` and `/goals` as panels; none for a row this
  * session did not answer (a resume, a reload), which the engine draws as
  * text. Declarations: the engine follows `$` past an import only into one.
  */
@@ -113,18 +117,18 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
   return panel(
     { title: 'Goals', code: `${kept.sprints.length} sprints`, width },
     <Box flexDirection="column">
-      <Text color={color('text-3')} size="caption" wrap="truncate-end">{kept.from}</Text>
+      <Text {...paint('label')} size="caption" wrap="truncate-end">{kept.from}</Text>
       {kept.sprints.length > shown.length && label(`${kept.sprints.length - shown.length} earlier not shown`)}
       {shown.map(one => (
         <Box flexDirection="row" columnGap={1}>
           <Box flexShrink={0}>
-            <Text color={color(one.isCurrent ? 'white' : STATUS[one.status].color)}>{one.isCurrent ? '◉' : STATUS[one.status].glyph}</Text>
+            <Text {...paint(one.isCurrent ? 'primary' : STATUS[one.status].role)}>{one.isCurrent ? '◉' : STATUS[one.status].glyph}</Text>
           </Box>
           <Box flexShrink={0} width={6}>
             {label(one.label)}
           </Box>
           <Box flexGrow={1} flexShrink={1}>
-            <Text color={color(one.isCurrent ? 'text-1' : 'text-2')} wrap="truncate-end">{one.title}</Text>
+            <Text {...paint(one.isCurrent ? 'primary' : 'body')} wrap="truncate-end">{one.title}</Text>
           </Box>
           {meter(one.done, one.total, 5)}
           {value(`${one.done}/${one.total}`)}
@@ -151,7 +155,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.14.0'
+export const VERSION = '0.15.0'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -166,7 +170,7 @@ const planPanel = (ui: Parameters<typeof kit>[0], surface: Parameters<typeof kit
   const row = (name: string, text: string, key: string) => (
     <Box key={key} flexDirection="row" columnGap={1}>
       <Box flexShrink={0}>{label(name)}</Box>
-      <Text color={color('text-2')} wrap="truncate-end">{text}</Text>
+      <Text {...paint('body')} wrap="truncate-end">{text}</Text>
     </Box>
   )
   const lines = (name: string, body: string[]) =>
@@ -175,26 +179,26 @@ const planPanel = (ui: Parameters<typeof kit>[0], surface: Parameters<typeof kit
       : [
           <Box key={`${name}-head`}>{label(name)}</Box>,
           ...body.map((line, i) => (
-            <Text key={`${name}-${i}`} color={color('text-2')} wrap="truncate-end">{line}</Text>
+            <Text key={`${name}-${i}`} {...paint('body')} wrap="truncate-end">{line}</Text>
           )),
         ]
-  // The history line that names the tag, with the tag picked out in cyan.
+  // The history line that names the tag, with the tag picked out in the accent role.
   const history = card.history.map((line, i) => {
     const at = card.tag ? line.indexOf(`tag \`${card.tag}\``) : -1
-    if (!card.tag || at < 0) return <Text key={`history-${i}`} color={color('text-2')} wrap="truncate-end">{line}</Text>
+    if (!card.tag || at < 0) return <Text key={`history-${i}`} {...paint('body')} wrap="truncate-end">{line}</Text>
     const before = line.slice(0, at)
     const after = line.slice(at + `tag \`${card.tag}\``.length)
 
     return (
       <Box key={`history-${i}`} flexDirection="row">
-        <Text color={color('text-2')}>{before}</Text>
-        <Text color={color('cyan')}>{`tag ${card.tag}`}</Text>
-        <Text color={color('text-2')} wrap="truncate-end">{after}</Text>
+        <Text {...paint('body')}>{before}</Text>
+        <Text {...paint('accent')}>{`tag ${card.tag}`}</Text>
+        <Text {...paint('body')} wrap="truncate-end">{after}</Text>
       </Box>
     )
   })
   const body: unknown[] = note
-    ? [<Text key="note" color={color('text-3')}>{note}</Text>]
+    ? [<Text key="note" {...paint('label')}>{note}</Text>]
     : [
         ...(card.updated ? [row('Last updated', card.updated, 'updated')] : []),
         ...lines('Current state', card.current),
@@ -205,7 +209,7 @@ const planPanel = (ui: Parameters<typeof kit>[0], surface: Parameters<typeof kit
         ...(history.length > 0 ? [<Box key="history-head">{label('History')}</Box>, ...history] : []),
       ]
   const stray = card.strays.map((path, i) => (
-    <Text key={`stray-${i}`} color={color('amber')} wrap="truncate-end">{`${path} is a stray GOALS.md: the convention forbids one on a forge tracker; nothing reads it`}</Text>
+    <Text key={`stray-${i}`} {...paint('caution')} wrap="truncate-end">{`${path} is a stray GOALS.md: the convention forbids one on a forge tracker; nothing reads it`}</Text>
   ))
   const rows = body.length + stray.length + (stray.length > 0 ? 1 : 0)
 
@@ -222,7 +226,7 @@ const planPanel = (ui: Parameters<typeof kit>[0], surface: Parameters<typeof kit
       {stray.length > 0 && <Box key="stray-gap" marginTop={1} flexDirection="column">{stray}</Box>}
       {!(surface === 'terminal') && (
         <Box marginTop={1} flexDirection="row" justifyContent="flex-end">
-          <Text key="compass-version" color={color('text-3')} size="caption">{`COMPASS ${VERSION}`}</Text>
+          <Text key="compass-version" {...paint('label')} size="caption">{`COMPASS ${VERSION}`}</Text>
         </Box>
       )}
     </Box>,
@@ -287,10 +291,10 @@ export const registerPane = (on: On) => {
     const view = carousel(body, sprintList.length, cur, scrolled)
     const { first, centred, later, columnWidth, cardWidth, inner } = view
     const shown = sprintList.slice(first, first + view.count)
-        // A fold toggle (`▾ HIDE` open, `▸ SHOW …` folded) in the control token, with its hotkey on the terminal only.
+        // A fold toggle (`▾ HIDE` open, `▸ SHOW …` folded) in the control role, with its hotkey on the terminal only.
     // Every press here is a `pressable`: a desktop draws a Button's words in its own colour, so there they are a Text beside it (TASK-0241).
     const foldButton = (key: string, hotkey: string | undefined, text: string, flip: () => void) =>
-      pressable({ key, label: text, token: controlToken(), hotkey: isTerminal ? hotkey : undefined, onPress: flip }, <Text color={color(controlToken())}>{text}</Text>)
+      pressable({ key, label: text, role: CONTROL, hotkey: isTerminal ? hotkey : undefined, onPress: flip }, <Text {...paint(CONTROL)}>{text}</Text>)
     // A press sets the choice to the opposite of what is drawn now.
     const flipSprint = (n: number, isFolded: boolean) => () => void update($, sprintFolds, now => ({ ...now, [n]: !isFolded }))
     // `k` folds the current sprint's rows, the one the carousel centres.
@@ -306,7 +310,7 @@ export const registerPane = (on: On) => {
       isTerminal ? (
         <Box flexDirection="column" width={1}>
           {Array.from({ length: height }, () => (
-            <Text color={color('line')}>│</Text>
+            <Text {...paint('line')}>│</Text>
           ))}
         </Box>
       ) : (
@@ -318,7 +322,7 @@ export const registerPane = (on: On) => {
             width={3}
             height={height + 2}
             borderStyle="single"
-            borderColor={color('line')}
+            borderColor={keyOf('line')}
           />
         </Box>
       )
@@ -336,19 +340,15 @@ export const registerPane = (on: On) => {
       // On a desktop the glyph is centred in two cells, so its centre is the rail's line; the name loses the space that gave it room.
       const glyph = row.glyph ? (
         <Box key="glyph" flexShrink={0} {...(isTerminal ? {} : { width: 2, justifyContent: 'center' as const })}>
-          <Text color={color(row.color)}>{row.glyph}</Text>
+          <Text {...paint(row.role)}>{row.glyph}</Text>
         </Box>
       ) : null
-      // Brightness is the hierarchy: the focus and the current sprint in
-      // text-1, a finished or parked one in text-3, the rest text-2.
+      // The hierarchy is the role: the focus and the current sprint primary
+      // with weight, a finished or parked one the label role, the rest body.
       // The words as drawn, cut by `fit`: a pressable's blank is sized to these, never to the uncut name (TASK-0252).
       const nameText = row.text ? `${row.glyph && isTerminal ? ' ' : ''}${fit(row.text, Math.max(4, columnWidth - row.prefix.length - 3))}` : ''
       const name = row.text ? (
-        <Text
-          color={color(row.textColor ?? (row.bold ? 'text-1' : row.dim ? 'text-3' : 'text-2'))}
-          weight={row.bold ? 'semibold' : undefined}
-          wrap="truncate-end"
-        >
+        <Text {...paint(nameRole(row))} {...(row.bold ? PEAK : {})} wrap="truncate-end">
           {nameText}
         </Text>
       ) : null
@@ -377,12 +377,11 @@ export const registerPane = (on: On) => {
       // a Text too, the press laid over it (`pressable`, TASK-0241).
       const key = row.key
       const toggle = () => void update($, openCard, open => (open === key ? null : key))
-      const nameToken = row.textColor ?? (row.bold ? 'text-1' : row.dim ? 'text-3' : 'text-2')
       const dot = (
         <Box flexDirection="row">
           {prefix}
           {glyph}
-          {pressable({ key, label: nameText || ' ', token: nameToken, onPress: toggle }, name ?? ' ')}
+          {pressable({ key, label: nameText || ' ', role: nameRole(row), onPress: toggle }, name ?? ' ')}
         </Box>
       )
       return dot
@@ -390,12 +389,11 @@ export const registerPane = (on: On) => {
 
     // The open card, under the columns and as wide as the board (S019.T022):
     // in a sprint's column it had a quarter of the pane, every line cut. A
-    // SIGMAorbital panel: `surface` behind a square `line` frame, the title
-    // uppercase in text-1, the status in its colour with its glyph, the rest
-    // text-2 and text-3. No line is padded, and each wraps rather than being
-    // cut where a surface measures it wider than its cells.
+    // panel in a square `line` frame, no fill: the title uppercase in the
+    // primary role, the status in its role with its glyph, the rest body and
+    // label. No line is padded, and each wraps rather than being cut where a
+    // surface measures it wider than its cells.
     const drawCard = (open: Card) => {
-      const fill = color('surface')
       return (
         /* The terminal draws `single` with square corners, ┌┐. A desktop
            rounds every border whatever its style, so there the panel is
@@ -405,19 +403,17 @@ export const registerPane = (on: On) => {
           marginTop={1}
           width={cardWidth}
           flexDirection="column"
-          backgroundColor={fill}
-          {...(isTerminal ? { borderStyle: 'single', borderColor: color('line'), paddingX: 1 } : { paddingX: 2, paddingY: 1 })}
+          {...(isTerminal ? { borderStyle: 'single', borderColor: keyOf('line'), paddingX: 1 } : { paddingX: 2, paddingY: 1 })}
         >
           {!isTerminal && frame(cardWidth, cardHeight(open))}
           {open.lines.map(line => (
             <Text
-              color={color(line.color ?? (line.bold ? 'text-1' : line.dim ? 'text-3' : 'text-2'))}
-              backgroundColor={fill}
-              weight={line.bold ? 'semibold' : undefined}
+              {...paint(line.role ?? (line.bold ? 'primary' : line.dim ? 'label' : 'body'))}
+              {...(line.bold ? PEAK : {})}
               mono
               wrap="wrap"
             >
-              {line.bold || line.color ? line.text.toUpperCase() : line.text}
+              {line.bold || line.role ? line.text.toUpperCase() : line.text}
             </Text>
           ))}
         </Box>
@@ -461,17 +457,17 @@ export const registerPane = (on: On) => {
     const header = (
       <Box flexDirection="row" justifyContent="space-between">
         {first > 0 ? (
-          pressable({ key: 'earlier', label: `‹ ${first} PREV`, token: 'text-2', hotkey: isTerminal ? 'h' : undefined, onPress: scrollTo(first - 1) }, <Text color={color('text-2')}>{`‹ ${first} PREV`}</Text>)
+          pressable({ key: 'earlier', label: `‹ ${first} PREV`, role: 'body', hotkey: isTerminal ? 'h' : undefined, onPress: scrollTo(first - 1) }, <Text {...paint('body')}>{`‹ ${first} PREV`}</Text>)
         ) : (
           <Text> </Text>
         )}
         {first === centred ? (
-          <Text color={color('text-3')} tabular>{title.toUpperCase()}</Text>
+          <Text {...paint('label')} tabular>{title.toUpperCase()}</Text>
         ) : (
-          pressable({ key: 'current', label: `↺ ${title.toUpperCase()}`, token: 'text-2', hotkey: isTerminal ? 'c' : undefined, onPress: scrollTo(null) }, <Text color={color('text-2')}>{`↺ ${title.toUpperCase()}`}</Text>)
+          pressable({ key: 'current', label: `↺ ${title.toUpperCase()}`, role: 'body', hotkey: isTerminal ? 'c' : undefined, onPress: scrollTo(null) }, <Text {...paint('body')}>{`↺ ${title.toUpperCase()}`}</Text>)
         )}
         {later > 0 ? (
-          pressable({ key: 'later', label: `${later} NEXT ›`, token: 'text-2', hotkey: isTerminal ? 'l' : undefined, onPress: scrollTo(first + 1) }, <Text color={color('text-2')}>{`${later} NEXT ›`}</Text>)
+          pressable({ key: 'later', label: `${later} NEXT ›`, role: 'body', hotkey: isTerminal ? 'l' : undefined, onPress: scrollTo(first + 1) }, <Text {...paint('body')}>{`${later} NEXT ›`}</Text>)
         ) : (
           <Text> </Text>
         )}
@@ -490,7 +486,7 @@ export const registerPane = (on: On) => {
           },
           <Box flexDirection="column" flexGrow={1}>
             {sprintList.length === 0 ? (
-              <Text color={color('text-3')}>
+              <Text {...paint('label')}>
                 {from === 'ai'
                   ? /\.ai-layout\.json: | is not read as a plan layer /.test(where)
                     ? where
@@ -509,13 +505,13 @@ export const registerPane = (on: On) => {
             <Box marginTop={1} flexDirection="row" flexWrap="wrap" columnGap={2}>
               {STATUSES.map(status => (
                 <Box flexDirection="row">
-                  <Text color={color(STATUS[status].color)} size="caption">{STATUS[status].glyph}</Text>
-                  <Text color={color('text-3')} size="caption">{` ${STATUS[status].label.toUpperCase()}`}</Text>
+                  <Text {...paint(STATUS[status].role)} size="caption">{STATUS[status].glyph}</Text>
+                  <Text {...paint('label')} size="caption">{` ${STATUS[status].label.toUpperCase()}`}</Text>
                 </Box>
               ))}
               {!isTerminal && (
                 <Box flexGrow={1} justifyContent="flex-end">
-                  <Text key="compass-version" color={color('text-3')} size="caption">{`COMPASS ${VERSION}`}</Text>
+                  <Text key="compass-version" {...paint('label')} size="caption">{`COMPASS ${VERSION}`}</Text>
                 </Box>
               )}
             </Box>

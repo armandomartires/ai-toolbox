@@ -1,6 +1,6 @@
 import type { Focus, Sprint, Status, Story, Task } from '../types'
 import { currentSprint, guessStory, STATUS, STATUSES, taskStatus, wrap } from './model'
-import type { Token } from './sigma'
+import type { Role } from './design'
 
 /** The narrowest a sprint's column gets, and the most columns shown. */
 export const COLUMN_MIN = 22
@@ -10,9 +10,9 @@ export const RAIL_GUTTER = 2
 const BAR = 5
 const DAY_MS = 86_400_000
 
-export type CardLine = { text: string; color?: Token; bold?: boolean; dim?: boolean }
+export type CardLine = { text: string; role?: Role; bold?: boolean; dim?: boolean }
 
-export type Card = { color: Token; lines: CardLine[] }
+export type Card = { role: Role; lines: CardLine[] }
 
 /**
  * One row of a sprint's column: a dot and its name, a live task, a progress
@@ -24,10 +24,10 @@ export type Row = {
   /** `'│ '` hangs the row off the rail, as a live task does. */
   prefix: string
   glyph: string
-  /** SIGMAorbital tokens: the glyph's, and the name's where it differs from text-1/2/3. */
-  color: Token
+  /** roles: the glyph's, and the name's where it differs from primary/body/label. */
+  role: Role
   text: string
-  textColor?: Token
+  textRole?: Role
   bold?: boolean
   dim?: boolean
   card?: Card
@@ -47,7 +47,7 @@ export const shortTitle = (sprint: Sprint) =>
 
 const statusLine = (status: Status): CardLine => ({
   text: `${STATUS[status].glyph} ${STATUS[status].label}`,
-  color: STATUS[status].color,
+  role: STATUS[status].role,
 })
 
 /** A card's text wrapped to `width`: a word longer than a line is broken across lines, never cut with `…` (S019.T022). */
@@ -254,18 +254,18 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
       .filter(([, n]) => n > 0)
       .map(([status, n]) => `${n} ${STATUS[status].label.toLowerCase()}`)
     return {
-      color: STATUS[one.status].color,
+      role: STATUS[one.status].role,
       lines: [
         ...(one.title ? wrapped(one.title, inner, { bold: true }) : []),
         statusLine(one.status),
         ...(one.goal ? wrapped(`Goal: ${one.goal}`, inner) : []),
         ...(one.dates ? wrapped(one.dates, inner, { dim: true }) : []),
         ...(days !== undefined && one.status !== 'done'
-          ? wrapped(daysText(days), inner, late ? { color: STATUS.blocked.color } : { dim: true })
+          ? wrapped(daysText(days), inner, late ? { role: STATUS.blocked.role } : { dim: true })
           : []),
         ...wrapped(`${doneCount}/${one.stories.length} stories done${counts.length ? ` · ${counts.join(' · ')}` : ''}`, inner, { dim: true }),
         ...(one.unknown
-          ? wrapped(`${one.unknown} with a status the pane does not know`, inner, { color: STATUS.blocked.color })
+          ? wrapped(`${one.unknown} with a status the pane does not know`, inner, { role: STATUS.blocked.role })
           : []),
       ],
     }
@@ -275,7 +275,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
     const isFocus = story.id === focusId
     const done = tasks.filter(task => task.status === 'completed').length
     return {
-      color: STATUS[story.status].color,
+      role: STATUS[story.status].role,
       lines: [
         ...wrapped(story.title, inner, { bold: true }),
         statusLine(story.status),
@@ -292,7 +292,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
   const taskCard = (task: Task, storyId: string): Card => {
     const status = taskStatus(task.status)
     return {
-      color: STATUS[status].color,
+      role: STATUS[status].role,
       lines: [
         ...wrapped(task.text, inner, { bold: true }),
         statusLine(status),
@@ -304,9 +304,9 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
   const header: Row = {
     key: `s${one.n}`,
     prefix: '',
-    // The current sprint's mark is the screen's one peak, in white.
+    // The current sprint's mark is the screen's one peak, in the primary role.
     glyph: ctx.isCurrent ? '◉' : STATUS[one.status].glyph,
-    color: ctx.isCurrent ? 'white' : STATUS[one.status].color,
+    role: ctx.isCurrent ? 'primary' : STATUS[one.status].role,
     text: [sprintLabel(one), shortTitle(one)].filter(Boolean).join(' '),
     bold: ctx.isCurrent,
     dim: !ctx.isCurrent && one.status === 'done',
@@ -315,15 +315,15 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
   const progress: Row = {
     prefix: '│ ',
     glyph: '',
-    color: 'line',
+    role: 'line',
     text: `${progressBar(one)}${late ? ' LATE' : ''}`,
-    textColor: late ? STATUS.blocked.color : undefined,
+    textRole: late ? STATUS.blocked.role : undefined,
     dim: !late,
   }
 
   const dates = datesRow(one)
   const datesLine: Row[] = dates
-    ? [{ prefix: '│ ', glyph: '', color: 'line', text: dates, dim: true }]
+    ? [{ prefix: '│ ', glyph: '', role: 'line', text: dates, dim: true }]
     : []
 
   const taskRows = (story: Story): Row[] => {
@@ -336,11 +336,11 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
         key: `t${one.n}-done`,
         prefix: '│ ',
         glyph: '•',
-        color: STATUS.done.color,
+        role: STATUS.done.role,
         text: `${finished.length} task${finished.length > 1 ? 's' : ''} done`,
         dim: true,
         card: {
-          color: STATUS.done.color,
+          role: STATUS.done.role,
           lines: finished.flatMap(task => wrapped(`✓ ${task.text}`, inner)),
         },
       })
@@ -351,7 +351,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
         key: `t${one.n}-${task.id}`,
         prefix: '│ ',
         glyph: '•',
-        color: STATUS[status].color,
+        role: STATUS[status].role,
         text: task.text,
         bold: status === 'in_progress',
         card: taskCard(task, story.id),
@@ -365,7 +365,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
       key: `st${story.id}`,
       prefix: '',
       glyph: STATUS[story.status].glyph,
-      color: STATUS[story.status].color,
+      role: STATUS[story.status].role,
       text: `${story.id === focusId ? (isGuess ? '~' : '▸') : ''}${columnTitle(story.title, one)}`,
       bold: story.id === focusId,
       dim: story.status === 'done' || story.status === 'backlog',
@@ -380,7 +380,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
   const toggle: Row = {
     prefix: '│ ',
     glyph: '',
-    color: 'line-strong',
+    role: 'line',
     text: '',
     fold: { n: one.n, isFolded: ctx.isFolded === true, hidden: 0 },
   }
@@ -402,11 +402,11 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
         key: `s${one.n}-done`,
         prefix: '',
         glyph: STATUS.done.glyph,
-        color: STATUS.done.color,
+        role: STATUS.done.role,
         text: `${doneCount} stories done`,
         dim: true,
         card: {
-          color: STATUS.done.color,
+          role: STATUS.done.role,
           lines: doneStories.flatMap(story => wrapped(`✓ ${story.id} ${columnTitle(story.title, one)}`, inner)),
         },
       })
@@ -415,7 +415,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
 
   // A run of the rail between dots while there is room for it.
   const body = [...folded, ...stories.flatMap(storyRows)]
-  const rail: Row = { prefix: '', glyph: '│', color: 'line', text: '' }
+  const rail: Row = { prefix: '', glyph: '│', role: 'line', text: '' }
   const gaps = body.filter((row, i) => i > 0 && !row.prefix).length
   const isSpaced = fixed + height(body) + gaps <= ctx.room
   const spaced = isSpaced ? body.flatMap((row, i) => (i === 0 || row.prefix ? [row] : [rail, row])) : body

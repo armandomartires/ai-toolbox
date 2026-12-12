@@ -1,6 +1,6 @@
 # ADR-0044 — agent-watch draws sessions: one glyph per kind, colour by owning session
 
-**Status**: accepted
+**Status**: accepted; clause 3's tones amended by ADR-0071
 **Date**: 2026-10-28
 **Task**: `TASK-0193`
 

@@ -4,7 +4,7 @@ import type { EngineInterface, RenderInput, UiMessageArgument, UiMessageResult }
 import type { WatchOutput } from './model'
 import { drawMeter } from './band'
 import { renderSessions, SESSIONS_MIN } from './panel'
-import { heldOf, kit, recall, resizeAnswer } from './sigma'
+import { heldOf, kit, recall, resizeAnswer } from './design'
 
 // The same $.state values register.tsx writes: the engine lists a module's
 // reads and writes from atoms declared in that file.
@@ -92,7 +92,7 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
     { title: 'Agents', code: out.isPlaced ? 'pane open' : 'no pane here', width },
     <Box flexDirection="row" columnGap={2} flexWrap="wrap">
       {label('Running')}
-      {value(String(out.running), undefined, out.running > 0 ? 'cyan' : 'text-1')}
+      {value(String(out.running), undefined, out.running > 0 ? 'accent' : 'primary')}
       {label('Completed')}
       {value(String(out.completed))}
       {out.failed > 0 ? badge('critical', `${out.failed} failed or stopped`) : label('None failed')}

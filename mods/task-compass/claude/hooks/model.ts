@@ -1,7 +1,7 @@
 import type { Status, Story, Task, TaskStatus } from '../types'
 import { MARKER } from './board.ts'
-import { fit } from './sigma'
-import type { Token } from './sigma'
+import { fit } from './design'
+import type { Role } from './design'
 
 // The GOALS.md board itself is harness-neutral: board.ts, a byte-identical
 // copy of mods/task-compass/core/board.ts (check-mods.py rule 10).
@@ -11,20 +11,20 @@ export { fit }
 export type StatusStyle = {
   label: string
   glyph: string
-  /** A SIGMAorbital token: monochrome by brightness, colour for state only (ADR-0043). */
-  color: Token
+  /** A role: monochrome by hierarchy, colour for state only; design.tsx resolves it to a theme key (ADR-0071). */
+  role: Role
   /** The checkbox character in GOALS.md; null for a plain item (backlog). */
   marker: string | null
 }
 
 export const STATUS: Record<Status, StatusStyle> = {
-  backlog: { label: 'Backlog', glyph: '◌', color: 'text-3', marker: MARKER.backlog },
-  todo: { label: 'To do', glyph: '○', color: 'text-2', marker: MARKER.todo },
-  in_progress: { label: 'In progress', glyph: '◐', color: 'cyan', marker: MARKER.in_progress },
+  backlog: { label: 'Backlog', glyph: '◌', role: 'label', marker: MARKER.backlog },
+  todo: { label: 'To do', glyph: '○', role: 'body', marker: MARKER.todo },
+  in_progress: { label: 'In progress', glyph: '◐', role: 'accent', marker: MARKER.in_progress },
   // Review waits on a human: caution.
-  review: { label: 'In review', glyph: '▲', color: 'amber', marker: MARKER.review },
-  blocked: { label: 'Blocked', glyph: '◆', color: 'red', marker: MARKER.blocked },
-  done: { label: 'Done', glyph: '●', color: 'text-1', marker: MARKER.done },
+  review: { label: 'In review', glyph: '▲', role: 'caution', marker: MARKER.review },
+  blocked: { label: 'Blocked', glyph: '◆', role: 'critical', marker: MARKER.blocked },
+  done: { label: 'Done', glyph: '●', role: 'primary', marker: MARKER.done },
 }
 
 export const STATUSES = Object.keys(STATUS) as Status[]

@@ -2,7 +2,7 @@
 # Prove scripts/check-mods.py's rules 0, 7 and 8 offline. Rule 0 (TASK-0233,
 # ADR-0054): a mod has claude/.claude-plugin/plugin.json, and a core/ folder
 # imports no harness API. Rule 7 (TASK-0188,
-# ADR-0043): every mods/*/claude/hooks/sigma.tsx is a byte-identical copy of the
+# ADR-0043, ADR-0071): every mods/*/claude/hooks/design.tsx is a byte-identical copy of the
 # template's, and a mod whose hooks draw carries one; the table held
 # hooks/sessions.ts too until ADR-0048 (TASK-0207). Rule 8 (TASK-0193,
 # ADR-0044): a mod that reads another mod's $.state mirrors that part of the
@@ -17,7 +17,7 @@
 # without its owner, and ignores a file outside its table (S7); rule 8 passes an agreeing mirror and fails a field the
 # owner lacks or types otherwise, a union that differs, a state key the
 # owner lacks, and another mod's state read with no mirror. WHAT IT DOES
-# NOT PROVE: that the module is right (mods/_template/claude/hooks/sigma.test.tsx),
+# NOT PROVE: that the module is right (mods/_template/claude/hooks/design.test.tsx),
 # or that a reader handles the owner's values (each mod's own tests, run by
 # tests/test-mods.sh).
 #
@@ -45,35 +45,35 @@ mod() {
   printf '%s\n' "${4:-export const register = () => {}}" > "$p/hooks/register.tsx"
   echo "# $2" > "$d/README.md"
 }
-# root <name>: a root whose template owns a sigma.tsx.
+# root <name>: a root whose template owns a design.tsx.
 root() {
   local r="$tmp/$1"
   mod "$r" _template my-mod
-  echo "export const SIGMA = 'v2'" > "$r/mods/_template/claude/hooks/sigma.tsx"
+  echo "export const DESIGN = 'v2'" > "$r/mods/_template/claude/hooks/design.tsx"
   echo "$r"
 }
 run() { out="$(python3 "$script" "$1" 2>&1)"; rc=$?; }
 DRAW="on('ui.render', { component: 'Pane' }, () => null)"
 
-r="$(root same)"; mod "$r" pane pane "$DRAW"; cp "$r/mods/_template/claude/hooks/sigma.tsx" "$r/mods/pane/claude/hooks/"
+r="$(root same)"; mod "$r" pane pane "$DRAW"; cp "$r/mods/_template/claude/hooks/design.tsx" "$r/mods/pane/claude/hooks/"
 run "$r"; check "S1 an identical copy passes" "$rc" "$out"
 
 r="$(root plain)"; mod "$r" quiet
 run "$r"; check "S2 a mod that draws nothing needs no copy" "$rc" "$out"
 
-r="$(root differs)"; mod "$r" pane pane "$DRAW"; echo "export const SIGMA = 'v1'" > "$r/mods/pane/claude/hooks/sigma.tsx"
-run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: hooks/sigma.tsx differs from its owner"* ]]
+r="$(root differs)"; mod "$r" pane pane "$DRAW"; echo "export const DESIGN = 'v1'" > "$r/mods/pane/claude/hooks/design.tsx"
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: hooks/design.tsx differs from its owner"* ]]
 check "S3 a differing copy fails, naming the mod" $? "$out"
 
 r="$(root missing)"; mod "$r" pane pane "$DRAW"
-run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: draws (ui.render) without hooks/sigma.tsx; cp mods/_template/claude/hooks/sigma.tsx"* ]]
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: draws (ui.render) without hooks/design.tsx; cp mods/_template/claude/hooks/design.tsx"* ]]
 check "S4 a drawing mod without a copy fails, with the cp to run" $? "$out"
 
 r="$(root test-only)"; mod "$r" pane; echo "$DRAW" > "$r/mods/pane/claude/hooks/view.test.tsx"
 run "$r"; check "S5 a test file that draws does not count" "$rc" "$out"
 
-r="$(root orphan)"; mod "$r" pane; echo "x" > "$r/mods/pane/claude/hooks/sigma.tsx"; rm "$r/mods/_template/claude/hooks/sigma.tsx"
-run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"owner mods/_template/claude/hooks/sigma.tsx is missing"* ]]
+r="$(root orphan)"; mod "$r" pane; echo "x" > "$r/mods/pane/claude/hooks/design.tsx"; rm "$r/mods/_template/claude/hooks/design.tsx"
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"owner mods/_template/claude/hooks/design.tsx is missing"* ]]
 check "S6 a copy without its owner fails" $? "$out"
 
 # A file outside rule 7's table is not checked (ADR-0048 dropped hooks/sessions.ts from it).
@@ -164,11 +164,11 @@ done
 
 # Rule 7's import and rule 9 (ADR-0053), once the template owns a handle.tsx: a root <name> whose template owns both.
 hroot() { local r; r="$(root "$1")"; echo "export default 1" > "$r/mods/_template/claude/hooks/handle.tsx"; echo "$r"; }
-both() { cp "$1/mods/_template/claude/hooks/sigma.tsx" "$1/mods/_template/claude/hooks/handle.tsx" "$1/mods/$2/claude/hooks/"; }
+both() { cp "$1/mods/_template/claude/hooks/design.tsx" "$1/mods/_template/claude/hooks/handle.tsx" "$1/mods/$2/claude/hooks/"; }
 
-r="$(hroot no-handle)"; mod "$r" pane pane "$DRAW"; cp "$r/mods/_template/claude/hooks/sigma.tsx" "$r/mods/pane/claude/hooks/"; echo "const x = { resize: 1 }" >> "$r/mods/pane/claude/hooks/register.tsx"
-run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: carries hooks/sigma.tsx without hooks/handle.tsx"* ]]
-check "H1 a sigma.tsx without the handle.tsx it imports fails, with the cp to run" $? "$out"
+r="$(hroot no-handle)"; mod "$r" pane pane "$DRAW"; cp "$r/mods/_template/claude/hooks/design.tsx" "$r/mods/pane/claude/hooks/"; echo "const x = { resize: 1 }" >> "$r/mods/pane/claude/hooks/register.tsx"
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: carries hooks/design.tsx without hooks/handle.tsx"* ]]
+check "H1 a design.tsx without the handle.tsx it imports fails, with the cp to run" $? "$out"
 
 r="$(hroot no-resize)"; mod "$r" pane pane "$DRAW"; both "$r" pane
 run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: draws a Pane whose panels take no resize handle"* ]]

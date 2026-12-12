@@ -3,7 +3,6 @@
 // MODEL columns. Apart from sessions.scene.tsx so each file's report stays whole.
 import { test } from 'claude-code/testing'
 
-import { TOKENS } from '../hooks/sigma'
 import { orchestrator, priced } from './fixtures'
 import { REQUEST } from './request'
 import { runScenes, type Scene } from './scene-kit'
@@ -12,4 +11,4 @@ const scenes: Record<string, Scene> = {
   'Agents pane, priced': { requestId: 'agent-watch', title: 'Agents', sizes: [[120, 48], [84, 40]], surfaces: ['desktop', 'terminal'], populate: priced },
 }
 
-runScenes(test, 'agent-watch', scenes, REQUEST, { plugins: [{ name: 'task-orchestrator', register: orchestrator }] }, TOKENS)
+runScenes(test, 'agent-watch', scenes, REQUEST, { plugins: [{ name: 'task-orchestrator', register: orchestrator }] })

@@ -18,7 +18,7 @@
            "┌"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -37,7 +37,7 @@
            "┐"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -56,7 +56,7 @@
            "└"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -75,7 +75,7 @@
            "┘"
           ],
           "props": {
-           "color": "#e8ecef"
+           "color": "text"
           },
           "type": "Text"
          }
@@ -94,7 +94,7 @@
            "SPRINTS"
           ],
           "props": {
-           "color": "#e8ecef",
+           "color": "text",
            "weight": "bold",
            "wrap": "truncate-end"
           },
@@ -107,7 +107,8 @@
              "2 SPRINTS"
             ],
             "props": {
-             "color": "#7e8790",
+             "color": "subtle",
+             "dimColor": true,
              "size": "caption",
              "tabular": true
             },
@@ -133,7 +134,7 @@
          "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
         ],
         "props": {
-         "color": "#3a4048"
+         "color": "promptBorder"
         },
         "type": "Text"
        },
@@ -154,7 +155,8 @@
                "S2/2"
               ],
               "props": {
-               "color": "#7e8790",
+               "color": "subtle",
+               "dimColor": true,
                "tabular": true
               },
               "type": "Text"
@@ -185,7 +187,7 @@
                      "●"
                     ],
                     "props": {
-                     "color": "#e8ecef"
+                     "color": "text"
                     },
                     "type": "Text"
                    }
@@ -203,7 +205,8 @@
                      " S1 Foundations"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -236,7 +239,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -259,7 +262,8 @@
                    "▰▰▰▰▰ 2/2"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "wrap": "truncate-end"
                   },
                   "type": "Text"
@@ -281,7 +285,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -306,7 +310,7 @@
                      "▸ SHOW 2"
                     ],
                     "props": {
-                     "color": "#6b737d"
+                     "color": "inactive"
                     },
                     "type": "Text"
                    }
@@ -345,7 +349,7 @@
                      "◉"
                     ],
                     "props": {
-                     "color": "#ffffff"
+                     "color": "text"
                     },
                     "type": "Text"
                    }
@@ -363,8 +367,8 @@
                      " S2 Live"
                     ],
                     "props": {
-                     "color": "#e8ecef",
-                     "weight": "semibold",
+                     "color": "text",
+                     "weight": "bold",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -397,7 +401,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -420,7 +424,8 @@
                    "▱▱▱▱▱ 0/5"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "wrap": "truncate-end"
                   },
                   "type": "Text"
@@ -442,7 +447,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -467,7 +472,7 @@
                      "▾ HIDE"
                     ],
                     "props": {
-                     "color": "#6b737d"
+                     "color": "inactive"
                     },
                     "type": "Text"
                    }
@@ -496,7 +501,7 @@
                    "│"
                   ],
                   "props": {
-                   "color": "#3a4048"
+                   "color": "promptBorder"
                   },
                   "type": "Text"
                  }
@@ -516,7 +521,7 @@
                      "◐"
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    }
@@ -534,8 +539,8 @@
                      " ▸Follow the task list"
                     ],
                     "props": {
-                     "color": "#e8ecef",
-                     "weight": "semibold",
+                     "color": "text",
+                     "weight": "bold",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -568,7 +573,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -593,7 +598,7 @@
                      "•"
                     ],
                     "props": {
-                     "color": "#e8ecef"
+                     "color": "text"
                     },
                     "type": "Text"
                    }
@@ -611,7 +616,8 @@
                      " 1 task done"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -644,7 +650,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -669,7 +675,7 @@
                      "•"
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    }
@@ -687,8 +693,8 @@
                      " Render the dots"
                     ],
                     "props": {
-                     "color": "#e8ecef",
-                     "weight": "semibold",
+                     "color": "text",
+                     "weight": "bold",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -721,7 +727,7 @@
                        "│"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -746,7 +752,7 @@
                      "•"
                     ],
                     "props": {
-                     "color": "#b4bbc2"
+                     "color": "inactive"
                     },
                     "type": "Text"
                    }
@@ -764,7 +770,7 @@
                      " Test it"
                     ],
                     "props": {
-                     "color": "#b4bbc2",
+                     "color": "inactive",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -793,7 +799,7 @@
                    "│"
                   ],
                   "props": {
-                   "color": "#3a4048"
+                   "color": "promptBorder"
                   },
                   "type": "Text"
                  }
@@ -813,7 +819,7 @@
                      "▲"
                     ],
                     "props": {
-                     "color": "#ffc857"
+                     "color": "warning"
                     },
                     "type": "Text"
                    }
@@ -831,7 +837,7 @@
                      " Hover cards"
                     ],
                     "props": {
-                     "color": "#b4bbc2",
+                     "color": "inactive",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -860,7 +866,7 @@
                    "│"
                   ],
                   "props": {
-                   "color": "#3a4048"
+                   "color": "promptBorder"
                   },
                   "type": "Text"
                  }
@@ -880,7 +886,7 @@
                      "◆"
                     ],
                     "props": {
-                     "color": "#ff5a5f"
+                     "color": "error"
                     },
                     "type": "Text"
                    }
@@ -898,7 +904,7 @@
                      " Blocked on a decision"
                     ],
                     "props": {
-                     "color": "#b4bbc2",
+                     "color": "inactive",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -927,7 +933,7 @@
                    "│"
                   ],
                   "props": {
-                   "color": "#3a4048"
+                   "color": "promptBorder"
                   },
                   "type": "Text"
                  }
@@ -947,7 +953,7 @@
                      "○"
                     ],
                     "props": {
-                     "color": "#b4bbc2"
+                     "color": "inactive"
                     },
                     "type": "Text"
                    }
@@ -965,7 +971,7 @@
                      " Screenshots later"
                     ],
                     "props": {
-                     "color": "#b4bbc2",
+                     "color": "inactive",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -994,7 +1000,7 @@
                    "│"
                   ],
                   "props": {
-                   "color": "#3a4048"
+                   "color": "promptBorder"
                   },
                   "type": "Text"
                  }
@@ -1014,7 +1020,8 @@
                      "◌"
                     ],
                     "props": {
-                     "color": "#7e8790"
+                     "color": "subtle",
+                     "dimColor": true
                     },
                     "type": "Text"
                    }
@@ -1032,7 +1039,8 @@
                      " An idea"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
@@ -1078,7 +1086,8 @@
                  "◌"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1088,7 +1097,8 @@
                  " BACKLOG"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1106,7 +1116,7 @@
                  "○"
                 ],
                 "props": {
-                 "color": "#b4bbc2",
+                 "color": "inactive",
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1116,7 +1126,8 @@
                  " TO DO"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1134,7 +1145,7 @@
                  "◐"
                 ],
                 "props": {
-                 "color": "#7fe7ff",
+                 "color": "suggestion",
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1144,7 +1155,8 @@
                  " IN PROGRESS"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1162,7 +1174,7 @@
                  "▲"
                 ],
                 "props": {
-                 "color": "#ffc857",
+                 "color": "warning",
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1172,7 +1184,8 @@
                  " IN REVIEW"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1190,7 +1203,7 @@
                  "◆"
                 ],
                 "props": {
-                 "color": "#ff5a5f",
+                 "color": "error",
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1200,7 +1213,8 @@
                  " BLOCKED"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1218,7 +1232,7 @@
                  "●"
                 ],
                 "props": {
-                 "color": "#e8ecef",
+                 "color": "text",
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1228,7 +1242,8 @@
                  " DONE"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption"
                 },
                 "type": "Text"
@@ -1264,7 +1279,7 @@
        }
       ],
       "props": {
-       "borderColor": "#3a4048",
+       "borderColor": "promptBorder",
        "borderStyle": "single",
        "flexDirection": "column",
        "paddingX": 1,
@@ -1283,16 +1298,16 @@
          "key": "sprints-handle",
          "module": "hooks/handle.tsx",
          "props": {
-          "bracket": "#e8ecef",
-          "edge": "#3a4048",
-          "hot": "#7fe7ff",
+          "bracket": "text",
+          "edge": "promptBorder",
+          "hot": "suggestion",
           "isAuto": true,
           "isFramed": true,
-          "line": "#6b737d",
+          "line": "inactive",
           "min": 9,
           "rows": 19,
           "surface": "terminal",
-          "text": "#7e8790"
+          "text": "subtle"
          },
          "width": "100%"
         },

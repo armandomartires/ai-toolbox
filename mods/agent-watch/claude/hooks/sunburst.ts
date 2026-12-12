@@ -7,8 +7,8 @@ import { isActive, sessionTree, tokensText } from './sessions'
 import { NO_SPEND, addSpend, spendOf } from './price'
 import type { Spend } from './price'
 import type { Member, SessionInput, SessionNode } from './sessions'
-import { TOKENS, hms } from './sigma'
-import type { ThemeId, Token } from './sigma'
+import { SVG_OPACITY, hms } from './design'
+import type { Role } from './design'
 
 export type Arc = {
   key: string
@@ -17,8 +17,8 @@ export type Arc = {
   /** Turns from the top, clockwise: 0 to 1. */
   start: number
   end: number
-  /** The state's token (`stateTone`); ownership is shown by containment, never by colour. */
-  tone: Token
+  /** The state's role (`stateTone`), which the table beside the chart paints in; the chart is monochrome and shows the state by shape. Ownership is shown by containment. */
+  tone: Role
   status: string
   label: string
   /** The bare name, without the state word. */
@@ -40,7 +40,7 @@ export type Arc = {
   model?: string
   /** Milliseconds: its own span, or the longest of its children when it has no start. */
   duration: number
-  /** The arc a row press selected: outlined in `white`. */
+  /** The arc a row press selected: outlined in full-strength `currentColor`, the widest stroke. */
   selected?: boolean
   /** A session arc that is itself a delegating agent: it counts among the agents like a member. */
   agent?: boolean
@@ -72,7 +72,7 @@ export const stateKind = (status: string, badge?: { status: string }): Kind =>
   : status === 'queued' || isActive(status) ? 'queued'
   : 'done'
 
-const TONE: Record<Kind, Token> = { running: 'cyan', done: 'text-1', failed: 'red', blocked: 'amber', queued: 'text-3', idle: 'text-3', stopped: 'text-3' }
+const TONE: Record<Kind, Role> = { running: 'accent', done: 'primary', failed: 'critical', blocked: 'caution', queued: 'label', idle: 'label', stopped: 'label' }
 const GLYPH: Record<Kind, string> = { running: '●', done: '■', failed: '◆', blocked: '▲', queued: '□', idle: '□', stopped: '○' }
 
 const WORDS: Record<Kind, string> = { running: 'RUNNING', done: 'DONE', failed: 'FAILED', blocked: 'BLOCKED', queued: 'QUEUED', idle: 'IDLE', stopped: 'STOPPED' }
@@ -81,8 +81,8 @@ export const stateWord = (status: string, badge?: { status?: string; word?: stri
   (badge?.word ?? WORDS[stateKind(status, badge as { status: string } | undefined)]).toUpperCase()
 const wordOf = stateWord
 
-/** The SIGMAorbital token a state is drawn in: never green (a positive change) nor violet. */
-export const stateTone = (status: string, badge?: { status: string }): Token => TONE[stateKind(status, badge)]
+/** The role a state is drawn in: never `positive` (a positive change) nor `series`. */
+export const stateTone = (status: string, badge?: { status: string }): Role => TONE[stateKind(status, badge)]
 /** The glyph a state carries beside its word. */
 export const stateGlyph = (status: string, badge?: { status: string }): string => GLYPH[stateKind(status, badge)]
 
@@ -180,7 +180,7 @@ const sum = (rolls: Roll[]): Roll => ({
  * and spans the turn; a node splits its span equally among its children (its
  * members, a capped session's "+N", then its sub-sessions), so an arc's size
  * never depends on how much sits below it. A session at tree depth d is an arc
- * on ring d, its members on ring d+1. An arc's colour is its state's.
+ * on ring d, its members on ring d+1. An arc's state shows in the table by its role, in the chart by its shape.
  */
 export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
   const root = nest(tree)
@@ -350,41 +350,25 @@ export const chartBackground = (list: readonly Arc[]) =>
 /** How many of them failed, hidden ones included. */
 export const chartFailed = (list: readonly Arc[]) => list.reduce((sum, arc) => sum + (arc.kind !== 'member' ? (arc.agent && stateKind(arc.status, arc.badge) === 'failed' ? 1 : 0) : arc.hidden ? arc.hidden.failed : stateKind(arc.status, arc.badge) === 'failed' ? 1 : 0), 0)
 
-const channel = (value: number) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
-const luminance = (hex: string) => { const v = parseInt(hex.slice(1), 16); return 0.2126 * channel((v >> 16) & 255) + 0.7152 * channel((v >> 8) & 255) + 0.0722 * channel(v & 255) }
-const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-const mix = (top: string, under: string, alpha: number) => {
-  const a = parseInt(top.slice(1), 16)
-  const b = parseInt(under.slice(1), 16)
-  const at = (shift: number) => Math.round(((a >> shift) & 255) * alpha + ((b >> shift) & 255) * (1 - alpha))
-  return `#${((at(16) << 16) | (at(8) << 8) | at(0)).toString(16).padStart(6, '0')}`
-}
-/** The ink for text on a sector filled `fill` at `opacity` over the page's `bg`: whichever of `bg` and `text-1` reads better against the composited fill. */
-export const inkOn = (theme: ThemeId, fill: Token, opacity: number): string => {
-  const colors = TOKENS[theme]
-  const under = luminance(mix(colors[fill], colors.bg, opacity))
-  return contrast(luminance(colors.bg), under) >= contrast(luminance(colors['text-1']), under) ? colors.bg : colors['text-1']
-}
-
-/** The contrast of two hex colours, WCAG's ratio: 1 to 21. */
-export const contrastOf = (a: string, b: string) => contrast(luminance(a), luminance(b))
+/** The fill opacity of a sector by shape. A label is full-strength `currentColor`, so no fill is darker than a third of it: readable on a light page and a dark one without knowing which. */
+const FILL = { run: SVG_OPACITY.faint, done: SVG_OPACITY.faint / 2, stop: SVG_OPACITY.faint / 4, centre: SVG_OPACITY.faint / 4 } as const
 
 /**
- * Daylight's slice fill (SIGMAorbital, TASK-0241): its state's colour, mixed into `surface` by depth: full on the
- * first ring, 62% on the second, 36% beyond, so a deeper ring is the colour of the one above it stepped down.
- * Opaque, so what is drawn on it can be measured.
+ * How an arc is drawn, without a hue (an `Svg` has only `currentColor`, and a Raster is drawn in the terminal's
+ * default): running solid, waiting (queued) hollow, failed hatched, blocked dotted, done solid and lighter, stopped
+ * and idle fainter still. The centre disc is its own.
  */
-export const DEPTH_STRENGTH = [1, 1, 0.62, 0.36] as const
-export const dayFill = (tone: Token, depth: number) => mix(TOKENS.light[tone], TOKENS.light.surface, DEPTH_STRENGTH[Math.min(depth, 3)]!)
-
-/** The least contrast text holds on its ground (tokens v3). */
-const TEXT_MIN = 4.5
-
-/** An arc's state as drawn: running solid, waiting outlined, ended dimmed; the centre disc is never dimmed. */
-const stateOf = (arc: Arc) => {
-  if (arc.depth === 0) return 'run'
-  const kind = stateKind(arc.status, arc.badge)
-  return kind === 'running' ? 'run' : kind === 'queued' ? 'wait' : 'end'
+type Shape = 'centre' | 'run' | 'wait' | 'fail' | 'block' | 'done' | 'stop'
+const shapeOf = (arc: Arc): Shape => {
+  if (arc.depth === 0) return 'centre'
+  switch (stateKind(arc.status, arc.badge)) {
+    case 'running': return 'run'
+    case 'queued': return 'wait'
+    case 'failed': return 'fail'
+    case 'blocked': return 'block'
+    case 'done': return 'done'
+    default: return 'stop'
+  }
 }
 
 const isSelected = (arc: Arc, opts: Opts) => arc.selected === true || opts.selected === arc.key
@@ -414,22 +398,27 @@ const fit = (text: string, room: number, charWidth: number) => {
 }
 
 const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
-const text = (x: number, y: number, size: number, fill: string, body: string, extra = '') =>
-  `<text x="${n(x)}" y="${n(y)}" text-anchor="middle" dominant-baseline="central" font-family="${MONO}" font-size="${n(size)}" fill="${fill}"${extra}>${body}</text>`
+/** Text in `currentColor` at an opacity step. */
+const text = (x: number, y: number, size: number, opacity: number, body: string, extra = '') =>
+  `<text x="${n(x)}" y="${n(y)}" text-anchor="middle" dominant-baseline="central" font-family="${MONO}" font-size="${n(size)}" fill="currentColor" fill-opacity="${n(opacity)}"${extra}>${body}</text>`
+
+/** The ids of the two patterns, referenced only by a local `#fragment`. */
+const HATCH = 'aw-hatch'
+const DOTS = 'aw-dots'
 
 /**
- * The sunburst as an `<svg>`: the centre disc says this session's state,
- * steps and time; each ring sector is filled by state, with a progress arc on
- * a track just outside it, its name and steps inside when they fit, and a
- * pulsing glyph outside a failed or blocked one; a `<title>` each.
+ * The sunburst as an `<svg>`, monochrome: an `Svg` reaches only `currentColor`, the surface's text colour, so
+ * every mark is that colour at an opacity step (`SVG_OPACITY`) and the state shows by shape, never by hue (the
+ * table beside it keeps the state colours, through theme keys): running a solid fill, waiting hollow (an outline
+ * only), failed hatched (diagonal lines), blocked dotted, done a lighter solid, stopped and idle lighter still. The
+ * selected arc has a full-strength outline, the widest stroke. The centre disc says this session's state, steps and
+ * time; each ring sector has a progress arc on a track just outside it, its code and steps inside when they fit,
+ * and a glyph outside a failed, blocked or running one (the running one pulses); a `<title>` each.
  *
- * Daylight follows SIGMAorbital's chart rules (TASK-0241): each slice opaque in its state's colour stepped by
- * depth (`dayFill`), on a 1.5px gap in `surface` (its stroke); a waiting slice outlined on `surface`. A label on
- * a fill is `on-ink` where that holds 4.5:1, else it sits off the fill, on a `surface` plate, in text-1 (the
- * code) and text-3 (the steps). Night ops draws as it did.
+ * Labels sit on the fill in full-strength `currentColor`; the fills are kept light (`FILL`) so they stay readable
+ * on either page, which is the simplest option that needs no knowledge of the page colour. The glyphs have no halo.
  */
-export const sunburstSvg = (list: readonly Arc[], size: number, theme: ThemeId, opts: Opts = {}): string => {
-  const colors = TOKENS[theme]
+export const sunburstSvg = (list: readonly Arc[], size: number, opts: Opts = {}): string => {
   const half = size / 2
   // Every length below scales with the chart (300 is the size the numbers were tuned at); a font keeps a floor in real pixels.
   const k = size / 300
@@ -442,38 +431,50 @@ export const sunburstSvg = (list: readonly Arc[], size: number, theme: ThemeId, 
   const fontPx = Math.max(7, 7.5 * k)
   const charW = fontPx * 0.64
   const glyphPx = Math.max(7, 8 * k)
-  const isDay = theme === 'light'
+  const tile = Math.max(3.5, 4 * k)
+  const defs =
+    `<defs>` +
+    `<pattern id="${HATCH}" patternUnits="userSpaceOnUse" width="${n(tile)}" height="${n(tile)}" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${n(tile)}" stroke="currentColor" stroke-opacity="${SVG_OPACITY.label}" stroke-width="${n(Math.max(1, 1.2 * k))}"/></pattern>` +
+    `<pattern id="${DOTS}" patternUnits="userSpaceOnUse" width="${n(tile)}" height="${n(tile)}"><circle cx="${n(tile / 2)}" cy="${n(tile / 2)}" r="${n(Math.max(0.7, 0.9 * k))}" fill="currentColor" fill-opacity="${SVG_OPACITY.body}"/></pattern>` +
+    `</defs>`
   const draw = (rich: boolean) => {
     const parts: string[] = []
     const extras: string[] = []
     for (const arc of list) {
-      const tone = colors[arc.tone]
-      const state = stateOf(arc)
+      const shape = shapeOf(arc)
       const kind = stateKind(arc.status, arc.badge)
       const chosen = isSelected(arc, opts)
-      // The selection and a waiting outline keep a visible floor on a small chart; the selection stays the widest stroke.
-      const stroke = chosen ? ` stroke="${colors.white}" stroke-width="${n(Math.max(1.5, 2 * k))}"` : state === 'wait' ? ` stroke="${tone}" stroke-width="${n(Math.max(1, 1.5 * k))}"` : arc.depth === 0 ? ` stroke="${tone}" stroke-width="${n(1.5 * k)}"` : isDay ? ` stroke="${colors.surface}" stroke-width="${n(gap)}"` : ''
+      // The outline each shape keeps, so a pattern or a faint fill still has an edge; the selection is the widest and the strongest.
+      const edge = Math.max(1, 1.5 * k)
+      const stroke = chosen
+        ? ` stroke="currentColor" stroke-opacity="${SVG_OPACITY.primary}" stroke-width="${n(Math.max(2.5, 3 * k))}"`
+        : shape === 'wait' ? ` stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}" stroke-width="${n(edge)}"`
+        : shape === 'fail' || shape === 'block' ? ` stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}" stroke-width="${n(Math.max(1, k))}"`
+        : shape === 'centre' ? ` stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}" stroke-width="${n(edge)}"`
+        : ''
       const title = `<title>${esc(`${arc.code === '' || arc.name.startsWith(`${arc.code} ·`) ? '' : `${arc.code} · `}${arc.name.toUpperCase()} — ${wordOf(arc.status, arc.badge)} · ${arc.progress.done}/${arc.progress.total} STEPS · ${hms(arc.duration)} · ${tokensText(arc.tokens)} TOK`)}</title>`
       const inner = arc.depth === 0 ? 0 : core + (arc.depth - 1) * width + (arc.depth === 1 ? 3 * k : 0)
       const out = arc.depth === 0 ? core : core + arc.depth * width - room
-      // Daylight's gap is the slice's own `surface` stroke; Night ops cuts it from the angle.
-      const pad = isDay || arc.depth === 0 || arc.end - arc.start >= 0.9999 ? 0 : Math.min((gap / 2 / Math.max(1, (inner + out) / 2)) / TAU, (arc.end - arc.start) / 4)
+      // The gap between slices is cut from the angle.
+      const pad = arc.depth === 0 || arc.end - arc.start >= 0.9999 ? 0 : Math.min((gap / 2 / Math.max(1, (inner + out) / 2)) / TAU, (arc.end - arc.start) / 4)
       const from = arc.start + pad
       const to = arc.end - pad
-      // Daylight: opaque, a waiting slice on `surface`; Night ops: the state's colour at an opacity.
-      const fill = arc.depth === 0 ? colors.raised : !isDay ? tone : state === 'wait' ? colors.surface : dayFill(arc.tone, arc.depth)
-      const opacity = arc.depth === 0 || isDay ? '' : state === 'wait' ? ' fill-opacity="0"' : state === 'run' ? ' fill-opacity="0.85"' : ' fill-opacity="0.5"'
-      parts.push(`<path d="${sector(half, half, inner, out, from, to)}" fill="${fill}"${opacity}${stroke} fill-rule="evenodd">${rich ? title : ''}</path>`)
+      const fill =
+        shape === 'wait' ? ' fill="none"'
+        : shape === 'fail' ? ` fill="url(#${HATCH})"`
+        : shape === 'block' ? ` fill="url(#${DOTS})"`
+        : ` fill="currentColor" fill-opacity="${FILL[shape]}"`
+      parts.push(`<path d="${sector(half, half, inner, out, from, to)}"${fill}${stroke} fill-rule="evenodd">${rich ? title : ''}</path>`)
       if (arc.depth === 0) continue
 
       // The track and the progress arc, just outside the sector.
       const track = out + 2.5 * k
-      extras.push(`<path d="${line(half, half, track, from, to)}" fill="none" stroke="${colors.line}" stroke-width="${n(3 * k)}"/>`)
+      extras.push(`<path d="${line(half, half, track, from, to)}" fill="none" stroke="currentColor" stroke-opacity="${SVG_OPACITY.faint}" stroke-width="${n(3 * k)}"/>`)
       const fraction = arc.progress.total > 0 ? Math.min(1, arc.progress.done / arc.progress.total) : 0
-      if (fraction > 0) extras.push(`<path d="${line(half, half, track, from, from + (to - from) * fraction)}" fill="none" stroke="${tone}" stroke-width="${n(3 * k)}"/>`)
+      if (fraction > 0) extras.push(`<path d="${line(half, half, track, from, from + (to - from) * fraction)}" fill="none" stroke="currentColor" stroke-opacity="${SVG_OPACITY.primary}" stroke-width="${n(3 * k)}"/>`)
       if (!rich) continue
 
-      // The name and steps inside, when the sector has room at its middle.
+      // The code and steps inside, when the sector has room at its middle.
       const mid = (arc.start + arc.end) / 2
       const phi = mid * TAU
       const radius = (inner + out) / 2
@@ -487,26 +488,14 @@ export const sunburstSvg = (list: readonly Arc[], size: number, theme: ThemeId, 
           const cx = half + radius * Math.sin(phi)
           const cy = half - radius * Math.cos(phi)
           const steps = `${arc.progress.done}/${arc.progress.total}`
-          if (!isDay) {
-            const ink = state === 'wait' ? colors['text-2'] : inkOn(theme, arc.tone, state === 'run' ? 0.85 : 0.5)
-            extras.push(text(cx, cy - fontPx * 0.6, fontPx, ink, esc(label)) + text(cx, cy + fontPx * 0.6, fontPx, ink, steps))
-          } else {
-            // On the fill in on-ink where it holds 4.5:1; else off it, on a `surface` plate (a waiting slice already is).
-            const onFill = state !== 'wait' && contrastOf(colors['on-ink'], fill) >= TEXT_MIN
-            if (!onFill && state !== 'wait') {
-              const w = Math.max(Array.from(label).length, steps.length) * charW + 4 * k
-              const h = fontPx * 2.4
-              extras.push(`<rect x="${n(cx - w / 2)}" y="${n(cy - h / 2)}" width="${n(w)}" height="${n(h)}" fill="${colors.surface}"/>`)
-            }
-            extras.push(text(cx, cy - fontPx * 0.6, fontPx, onFill ? colors['on-ink'] : colors['text-1'], esc(label)) + text(cx, cy + fontPx * 0.6, fontPx, onFill ? colors['on-ink'] : colors['text-3'], steps))
-          }
+          extras.push(text(cx, cy - fontPx * 0.6, fontPx, SVG_OPACITY.primary, esc(label)) + text(cx, cy + fontPx * 0.6, fontPx, SVG_OPACITY.body, steps))
         }
       }
       // A failed or blocked sector gets a static glyph outside it; a running one a ● that pulses, the only motion there is.
       if (kind === 'failed' || kind === 'blocked' || kind === 'running') {
         const glyphAt = out + room * 0.75
         const pulse = kind === 'running' ? '<animate attributeName="opacity" values="1;0.35;1" dur="1.5s" repeatCount="indefinite"/>' : ''
-        extras.push(`<text x="${n(half + glyphAt * Math.sin(phi))}" y="${n(half - glyphAt * Math.cos(phi))}" text-anchor="middle" dominant-baseline="central" font-family="${MONO}" font-size="${n(glyphPx)}" fill="${tone}" stroke="${colors.bg}" stroke-width="${n(2 * k)}" paint-order="stroke">${arc.glyph}${pulse}</text>`)
+        extras.push(`<text x="${n(half + glyphAt * Math.sin(phi))}" y="${n(half - glyphAt * Math.cos(phi))}" text-anchor="middle" dominant-baseline="central" font-family="${MONO}" font-size="${n(glyphPx)}" fill="currentColor" fill-opacity="${SVG_OPACITY.primary}">${arc.glyph}${pulse}</text>`)
       }
     }
 
@@ -516,19 +505,19 @@ export const sunburstSvg = (list: readonly Arc[], size: number, theme: ThemeId, 
       // Never smaller than 7px (the count 9px); under 40px of core the THIS SESSION line goes.
       const fs = core * 0.15
       const small = Math.max(7, fs * 1.1)
-      const tone = colors[centre.tone]
       const steps = `${centre.progress.done}/${centre.progress.total}`
       const titled = core >= 40
       const lines = [
-        titled ? text(half, half - core * 0.42, Math.max(7, fs * 0.85), colors['text-3'], 'THIS SESSION', ' letter-spacing="1"') : '',
-        text(half, half - core * (titled ? 0.14 : 0.36), small, tone, `${centre.glyph} ${esc(wordOf(centre.status, centre.badge))}`),
-        text(half, half + core * (titled ? 0.17 : 0.02), Math.max(9, fs * 1.8), colors['text-1'], `${steps}<tspan font-size="${n(Math.max(7, fs * 0.85))}" fill="${colors['text-3']}"> STEPS</tspan>`),
-        text(half, half + core * (titled ? 0.46 : 0.4), small, colors['text-2'], hms(centre.duration)),
+        titled ? text(half, half - core * 0.42, Math.max(7, fs * 0.85), SVG_OPACITY.label, 'THIS SESSION', ' letter-spacing="1"') : '',
+        text(half, half - core * (titled ? 0.14 : 0.36), small, SVG_OPACITY.primary, `${centre.glyph} ${esc(wordOf(centre.status, centre.badge))}`),
+        text(half, half + core * (titled ? 0.17 : 0.02), Math.max(9, fs * 1.8), SVG_OPACITY.primary, `${steps}<tspan font-size="${n(Math.max(7, fs * 0.85))}" fill-opacity="${SVG_OPACITY.label}"> STEPS</tspan>`),
+        text(half, half + core * (titled ? 0.46 : 0.4), small, SVG_OPACITY.body, hms(centre.duration)),
       ]
       extras.push(...lines)
     }
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(size)} ${n(size)}" width="${n(size)}" height="${n(size)}">${parts.join('')}${extras.join('')}</svg>`
+    const isPatterned = list.some(arc => ['fail', 'block'].includes(shapeOf(arc)))
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(size)} ${n(size)}" width="${n(size)}" height="${n(size)}">${isPatterned ? defs : ''}${parts.join('')}${extras.join('')}</svg>`
   }
   const full = draw(true)
   if (full.length <= SVG_MAX) return full
@@ -536,7 +525,7 @@ export const sunburstSvg = (list: readonly Arc[], size: number, theme: ThemeId, 
   if (bare.length <= SVG_MAX) return bare
 
   // Still too long: a summary, the centre disc and the running count.
-  const summary = `<circle cx="${n(half)}" cy="${n(half)}" r="${n(core)}" fill="${colors[list[0]?.tone ?? 'cyan']}"/><text x="${n(half)}" y="${n(half)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${n(core * 0.9)}" fill="${isDay ? colors['on-ink'] : colors['text-1']}">${chartRunning(list)}</text>`
+  const summary = `<circle cx="${n(half)}" cy="${n(half)}" r="${n(core)}" fill="currentColor" fill-opacity="${FILL.run}"/><text x="${n(half)}" y="${n(half)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${n(core * 0.9)}" fill="currentColor">${chartRunning(list)}</text>`
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(size)} ${n(size)}" width="${n(size)}" height="${n(size)}">${summary}</svg>`
 }
@@ -546,20 +535,30 @@ const BRAILLE = [
   [0x08, 0x10, 0x20, 0x80],
 ] as const
 
-const rgb = (hex: string) => parseInt(hex.slice(1), 16)
+/** A Raster cell colour of the terminal's default (bit 24 alone). */
+const DEFAULT = 0x01000000
+
+/** Whether the dot at grid (x, y) is in a shape's pattern: running every dot, done a checker, failed diagonal lines, blocked a lattice of dots, stopped one dot a cell. */
+const isDotOf = (shape: Shape, x: number, y: number) =>
+  shape === 'done' ? (x + y) % 2 === 0
+  : shape === 'fail' ? (x + y) % 3 === 0
+  : shape === 'block' ? x % 2 === 0 && y % 2 === 0
+  : shape === 'stop' ? x % 2 === 0 && y % 4 === 0
+  : true
 
 /**
  * The sunburst as a `Raster`'s `cells`: `columns * rows` little-endian u32
  * triplets `[code point, foreground, background]`, in braille (2×4 dots a
  * cell; a cell is about twice as tall as wide, so a dot is square and the
- * chart round). Each ring sector keeps a dot row outside it for its progress,
- * set only over the done fraction; a waiting arc is its boundary only, an
- * ended one a sparser checker of dots, the selected one at full density; a
- * cell takes the colour of the arc most of its dots belong to (its state's
- * token); an empty cell is a space, default colours.
+ * chart round). A Raster's colour is a number (`0x00RRGGBB`) or the terminal's
+ * default, and the mod reads no number off the theme (ADR-0071), so every cell
+ * is drawn in the default and the state shows by the dots: each ring sector
+ * keeps a dot row outside it for its progress, set only over the done
+ * fraction; running is every dot, done a checker, failed diagonal lines,
+ * blocked a lattice, stopped a dot a cell, a waiting arc its boundary only;
+ * the selected one at full density; an empty cell is a space.
  */
-export const sunburstCells = (list: readonly Arc[], columns: number, rows: number, theme: ThemeId, opts: Opts = {}): string => {
-  const colors = TOKENS[theme]
+export const sunburstCells = (list: readonly Arc[], columns: number, rows: number, opts: Opts = {}): string => {
   const wide = columns * 2
   const tall = rows * 4
   const radius = Math.min(wide, tall) / 2
@@ -591,30 +590,26 @@ export const sunburstCells = (list: readonly Arc[], columns: number, rows: numbe
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       let bits = 0
-      const votes = new Map<Arc, number>()
       for (let i = 0; i < 2; i++) {
         for (let j = 0; j < 4; j++) {
-          const x = column * 2 + i + 0.5
-          const y = row * 4 + j + 0.5
-          const hit = at(x, y)
+          const gx = column * 2 + i
+          const gy = row * 4 + j
+          const hit = at(gx + 0.5, gy + 0.5)
           if (hit === undefined) continue
           const arc = hit.arc
           if (!hit.band && !isSelected(arc, opts)) {
+            const shape = shapeOf(arc)
             // A waiting arc is outlined: a dot with the same arc on all four sides is inside it.
-            if (stateOf(arc) === 'wait' && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const o = at(x + a!, y + b!); return o !== undefined && o.arc === arc && !o.band })) continue
-            // An ended arc is a checker of its dots, so it reads dimmed.
-            if (stateOf(arc) === 'end' && (i + j) % 2 === 1) continue
+            if (shape === 'wait' && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const o = at(gx + 0.5 + a!, gy + 0.5 + b!); return o !== undefined && o.arc === arc && !o.band })) continue
+            if (!isDotOf(shape, gx, gy)) continue
           }
           bits |= BRAILLE[i]![j]!
-          votes.set(arc, (votes.get(arc) ?? 0) + 1)
         }
       }
       const cell = (row * columns + column) * 3
-      let best: Arc | undefined
-      for (const [arc, v] of votes) if (best === undefined || v > votes.get(best)!) best = arc
       words[cell] = bits === 0 ? 0x20 : 0x2800 + bits
-      words[cell + 1] = best === undefined ? 0x01000000 : rgb(colors[best.tone])
-      words[cell + 2] = 0x01000000
+      words[cell + 1] = DEFAULT
+      words[cell + 2] = DEFAULT
     }
   }
 

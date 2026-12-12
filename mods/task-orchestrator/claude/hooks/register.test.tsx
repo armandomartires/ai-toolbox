@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
-import type { AgentSpawnInput, ConfigRow, On } from 'claude-code'
+import type { AgentSpawnInput, On } from 'claude-code'
 
-import { TOKENS } from './sigma'
+import { keyOf } from './design'
 
 const NO_VERDICT = 'The server-side auto mode classifier gave no verdict for Agent: the request that produced this action did not ask for one. Issue the action again once, as-is; if it is denied again, continue with other tasks that don\'t require it and tell the user that auto mode could not evaluate it.'
 
@@ -697,7 +697,6 @@ test('/orchestrate status and routing draw as panels in the host theme; the stat
   mock.store(on)
   mock.env(on, { HOME: '/home/x' })
   const { statuses } = engine(on)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'light' } as ConfigRow] }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -710,13 +709,12 @@ test('/orchestrate status and routing draw as panels in the host theme; the stat
   const status = ((await $.command.run({ command: 'orchestrate', args: 'status' } as never)) as { text: string }).text
   // The text the model reads keeps its facts.
   expect(status).toContain('T1 → scout [agent-1] → requested haiku/low')
-  const LIGHT = TOKENS.light
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...OUTPUT(status), surface })
-    expect((await ui.find({ type: 'Text', text: /^ORCHESTRATOR$/ }))?.props.color).toBe(LIGHT['text-1'])
+    expect((await ui.find({ type: 'Text', text: /^ORCHESTRATOR$/ }))?.props.color).toBe(keyOf('primary'))
     expect(await ui.find({ text: /ON · BALANCED/ })).toBeDefined()
     expect(await ui.find({ text: /effort unknown/ })).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: /^ RUNNING$/ }))?.props.color).toBe(LIGHT.cyan)
+    expect((await ui.find({ type: 'Text', text: /^ RUNNING$/ }))?.props.color).toBe(keyOf('accent'))
     expect((await ui.find({ type: 'Text', text: /^T1$/ }))?.props.tabular).toBe(true)
     expect(await ui.find({ text: /haiku\/low →/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^OVERRIDES IN FORCE$/ })).toBeDefined()
@@ -727,7 +725,7 @@ test('/orchestrate status and routing draw as panels in the host theme; the stat
   const ui = await $.ui.mount({ ...OUTPUT(routing), surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /^ROUTING$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^LOOKUP$/ })).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /^haiku\/low/ }))?.props.color).toBe(LIGHT['text-1'])
+  expect((await ui.find({ type: 'Text', text: /^haiku\/low/ }))?.props.color).toBe(keyOf('primary'))
   await ui.unmount()
 
   const old = await $.ui.mount({ ...OUTPUT('task-orchestrator off, policy balanced'), surface: 'terminal' })
@@ -1680,23 +1678,47 @@ test('a run stored by another session is never restored (TASK-0238)', async ($, 
   expect(text).not.toContain('models refused this session')
 })
 
-test('/orchestrate theme light pins Daylight for the next render; a bad value answers with usage', async ($, on) => {
+test('a theme argument is an unknown argument: it answers with usage and changes no colour (ADR-0071)', async ($, on) => {
   mock.clock(on, { now: 1_000 })
   mock.store(on)
   mock.env(on, { HOME: '/home/x' })
   engine(on)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'dark' } as ConfigRow] }))
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
 
-  const bad = (await $.command.run({ command: 'orchestrate', args: 'theme blue' } as never)) as { text: string }
-  expect(bad.text).toBe('Unknown theme "blue". Usage: /orchestrate theme dark|light|auto')
-
-  const pinned = (await $.command.run({ command: 'orchestrate', args: 'theme light' } as never)) as { text: string }
-  expect(pinned.text).toBe('Colours: Daylight (pinned; "theme auto" follows the theme setting again)')
+  const answer = (await $.command.run({ command: 'orchestrate', args: 'theme light' } as never)) as { text: string }
+  expect(answer.text).toMatch(/^usage: \/orchestrate on\|off\|status/)
+  expect(answer.text).not.toContain('theme')
   const status = ((await $.command.run({ command: 'orchestrate', args: 'status' } as never)) as { text: string }).text
   const ui = await $.ui.mount({ ...OUTPUT(status), surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^ORCHESTRATOR$/ }))?.props.color).toBe(TOKENS.light['text-1'])
+  expect((await ui.find({ type: 'Text', text: /^ORCHESTRATOR$/ }))?.props.color).toBe(keyOf('primary'))
+  expect((await ui.find({ type: 'Text', text: /^ORCHESTRATOR$/ }))?.props.color).toBe('text')
   await ui.unmount()
+})
+
+test('no pane or command output the mod draws carries a six-digit hex colour, on either surface (ADR-0071)', async ($, on) => {
+  mock.clock(on, { now: 1_000 })
+  mock.store(on)
+  mock.env(on, { HOME: '/home/x' })
+  engine(on, { noVerdict: 99 })
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'orchestrate', args: 'on' })
+  await $.tool.call(dispatch({ id: 'H1', class: 'lookup', objective: 'Find it' }))
+  await $.tool.call(dispatch({ id: 'H2', class: 'lookup', objective: 'Read it', deps: ['H1'] }))
+  const HEX = /#[0-9a-fA-F]{6}/
+  for (const args of ['status', 'routing']) {
+    const text = ((await $.command.run({ command: 'orchestrate', args } as never)) as { text: string }).text
+    for (const surface of ['terminal', 'desktop'] as const) {
+      const ui = await $.ui.mount({ ...OUTPUT(text), surface })
+      const all = await ui.findAll({})
+      const drawn = JSON.stringify(all.map(one => ({ type: one.type, text: one.text, props: one.props })))
+      // The scan must reach colours: the tree is drawn, and carries theme keys.
+      expect([args, surface, all.length > 10]).toEqual([args, surface, true])
+      expect(drawn).toContain('"color":"')
+      expect([args, surface, HEX.exec(drawn)?.[0]]).toEqual([args, surface, undefined])
+      expect(all.some(one => 'backgroundColor' in one.props)).toBe(false)
+      await ui.unmount()
+    }
+  }
 })
 
 /** The engine's git and a worker's transcript, as a turn-cap test needs them (TASK-0260). */
@@ -2021,7 +2043,6 @@ test('the panel draws why a queued task waits, a retry count and a worker tokens
   mock.store(on)
   mock.env(on, {})
   engine(on)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'light' } as ConfigRow] }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -2043,12 +2064,11 @@ test('the panel draws why a queued task waits, a retry count and a worker tokens
   await ui.unmount()
 })
 
-test('the panel marks a hand-off in amber and draws what its dependant waits on (R5)', async ($, on) => {
+test('the panel marks a hand-off in the caution colour and draws what its dependant waits on (R5)', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   mock.env(on, {})
   engine(on, { noVerdict: 99 })
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'light' } as ConfigRow] }))
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -2060,7 +2080,7 @@ test('the panel marks a hand-off in amber and draws what its dependant waits on 
   const ui = await mountStatus($)
   const word = await ui.find({ type: 'Text', text: /HANDOFF/ })
   expect(word).toBeDefined()
-  expect(word?.props.color).toBe(TOKENS.light.amber)
+  expect(word?.props.color).toBe(keyOf('caution'))
   expect(await ui.find({ text: /waits on H1 \(handed off\)/ })).toBeDefined()
   await ui.unmount()
 })

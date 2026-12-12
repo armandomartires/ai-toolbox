@@ -365,24 +365,29 @@ column; `tests/test-mods.sh` runs `claude plugin validate` and
 | `*.test.ts`, `*.test.tsx` | Pure logic sits in plain functions, tested directly; hooks and panes through `claude-code/testing`. | **no**: `tests/test-mods.sh` |
 | `.claude-plugin/types/` | Laid by the engine per CLI version. Never committed. | **yes** (`.gitignore`, and the gate fails on a tracked one) |
 
-**Design.** Every mod draws in SIGMAorbital (`ADR-0043`) from
-`hooks/sigma.tsx`: its tokens, status glyphs and primitives, and, in its
-header, the rules every surface follows. `mods/_template/claude/hooks/sigma.tsx`
-is the one owner; each mod holds a byte-identical copy, which the gate
-checks. Change the owner, then copy it to every mod.
+**Design.** Every mod draws from `hooks/design.tsx`: roles that resolve to
+the host's theme keys (`text`, `inactive`, `subtle`, `suggestion`, `warning`,
+`error`, `success`, `promptBorder`), its status glyphs and primitives, and, in
+its header, the rules every surface follows. A mod paints with theme keys,
+never hex, so it follows the person's theme, its light/dark switch and any
+custom theme, and reads no theme itself (`ADR-0071`). Inside an `Svg` a key
+cannot reach: draw in `currentColor` and step the hierarchy with `opacity`.
+`mods/_template/claude/hooks/design.tsx` is the one owner; each mod holds a
+byte-identical copy, which the gate checks. Change the owner, then copy it to
+every mod.
 
 **Shared parts first** (`ADR-0053`). A mod is built from the template's
 parts, and an element more than one mod could use (a panel, a control, a
 handle, a layout rule) is built in the owner, `mods/_template/claude/hooks/`, and
 copied out, never inside one mod. Before writing an element, look there:
-`kit()` in `sigma.tsx` (panels, stats, meters, badges, toggles, rules),
+`kit()` in `design.tsx` (panels, stats, meters, badges, toggles, rules),
 `handle.tsx`. A rule that must hold for every mod gets a check in
 `scripts/check-mods.py`. **Every panel in a pane is resizable**: pass
 `resize: { key, rows, held, min }` to `kit().panel`, read `held` with
 `heldOf(panelRows, e, key)`, and answer the pane's `ui.message` with
 `(await resizeAnswer(e, MINS, fn => update($, panelRows, fn))) ?? next(e)`,
 where `panelRows` is the mod's one `$.state` value for it. The panel draws
-the handle (`handle.tsx`, which every mod that carries `sigma.tsx` carries)
+the handle (`handle.tsx`, which every mod that carries `design.tsx` carries)
 on its bottom edge, holds its body at the rows dragged to, and draws nothing
 new on mobile and vscode. The gate fails a mod that draws a Pane with no
 `resize` (rule 9).

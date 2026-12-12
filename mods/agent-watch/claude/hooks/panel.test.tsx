@@ -2,14 +2,15 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo, AgentSpawnInput, EngineInterface, On, Register } from 'claude-code'
 
 import { engine, populate, priced, TREE, usage } from '../preview/fixtures'
+import { SVG_OPACITY } from './design'
 import { sessionsLayout, stateRowFields, tableColumns, typesRows, VERSION } from './panel'
-import { TOKENS } from './sigma'
+// The theme key each role paints with (ADR-0071 clause 1), written out so a wrong ROLE entry fails here.
+const KEY = { primary: 'text', body: 'inactive', label: 'subtle', accent: 'suggestion', caution: 'warning', critical: 'error', positive: 'success', line: 'promptBorder', series: 'merged' } as const
 
 // The Sessions panel (ADR-0047) in agent-watch's own pane: one fixture of a
 // session, an orchestrator run and a Workflow run, tracked through the mod's
 // own hooks (an inline plugin cannot write another plugin's state).
 
-const DARK = TOKENS.dark
 
 const PANE = {
   plugin: 'agent-watch',
@@ -65,32 +66,38 @@ test('the pane is the Sessions panel: this session, the ORCH run, a Workflow run
   }
 })
 
-test('rows are coloured by state, never by session: running cyan, failed red, blocked amber, queued text-3', TREE, async ($, on) => {
+test('rows are coloured by state, never by session: running accent, failed critical, blocked caution, queued label', TREE, async ($, on) => {
   await populate($, on)
   const ui = await mount($, 'terminal')
   const colour = async (pattern: RegExp) => (await ui.findAll({ type: 'Text', text: pattern })).map(one => one.props.color)
-  expect(await colour(/^ ?BLOCKED$/)).toContain(DARK.amber)
-  expect(await colour(/^ ?FAILED$/)).toContain(DARK.red)
-  expect(await colour(/^ ?QUEUED$/)).toContain(DARK['text-3'])
-  expect(await colour(/^ ?RUNNING$/)).toContain(DARK.cyan)
+  expect(await colour(/^ ?BLOCKED$/)).toContain(KEY.caution)
+  expect(await colour(/^ ?FAILED$/)).toContain(KEY.critical)
+  expect(await colour(/^ ?QUEUED$/)).toContain(KEY.label)
+  expect(await colour(/^ ?RUNNING$/)).toContain(KEY.accent)
   const glyphs = (await ui.findAll({ type: 'Text', text: /[⬢●◆▲□○■] $/ })).map(one => one.props.color)
-  for (const tone of [DARK.cyan, DARK.red, DARK.amber]) expect(glyphs).toContain(tone)
-  expect(glyphs).not.toContain(DARK.violet)
+  for (const tone of [KEY.accent, KEY.critical, KEY.caution]) expect(glyphs).toContain(tone)
+  expect(glyphs).not.toContain(KEY.series)
   // A member row carries its state's glyph, so the fixed square is only a done one.
   const squares = (await ui.findAll({ type: 'Text', text: /■ $/ })).map(one => one.props.color)
-  for (const tone of [DARK.red, DARK.amber, DARK.cyan]) expect(squares).not.toContain(tone)
+  for (const tone of [KEY.critical, KEY.caution, KEY.accent]) expect(squares).not.toContain(tone)
   // No Text in the pane is a session tone.
-  expect((await ui.findAll({ type: 'Text' })).map(one => one.props.color)).not.toContain(DARK.violet)
+  expect((await ui.findAll({ type: 'Text' })).map(one => one.props.color)).not.toContain(KEY.series)
   await ui.unmount()
 })
 
-test('the tree is a sunburst: an Svg on the desktop, a Raster of braille on the terminal, filled by state', TREE, async ($, on) => {
+test('the tree is a sunburst: an Svg on the desktop, a Raster of braille on the terminal, drawn by state, without a hue', TREE, async ($, on) => {
   await populate($, on)
   const desktop = await mount($, 'desktop')
   const svg = await desktop.find({ type: 'Svg' })
   expect(svg?.props.source).toMatch(/^<svg /)
-  for (const token of [DARK.cyan, DARK.red, DARK.amber]) expect(svg?.props.source).toContain(token)
-  expect(svg?.props.source).not.toContain(DARK.violet)
+  // Monochrome: the state shows by shape (hatch failed, dots blocked, hollow queued, solid running), never by a colour.
+  const source = String(svg?.props.source)
+  expect(source).toContain('fill="url(#aw-hatch)"')
+  expect(source).toContain('fill="url(#aw-dots)"')
+  expect(source).toContain('fill="none"')
+  expect(source).toContain(`fill="currentColor" fill-opacity="${SVG_OPACITY.faint}"`)
+  expect(source).not.toMatch(/#[0-9a-fA-F]{6}/)
+  expect(source).not.toContain('white')
   expect(String(svg?.props.alt)).toMatch(/running/)
   expect(svg?.props.isInteractive).toBe(true)
   expect(await desktop.find({ type: 'Raster' })).toBeUndefined()
@@ -118,22 +125,25 @@ test('pressing a row selects it, outlines its arc and fills the selected panel; 
   const source = async () => String((await ui.find({ type: 'Svg' }))?.props.source)
   // The head row, and the panel's name and path while this session is the one shown.
   const sessions = async () => (await ui.findAll({ type: 'Text', text: /^THIS SESSION$/ })).length
-  // The resize handle's hint is framed on `raised` too (ADR-0053): a row's fill is the unframed one.
-  const raised = async () => (await ui.findAll({ type: 'Box' })).filter(one => one.props.backgroundColor === DARK.raised && one.props.borderStyle === undefined).length
+  // The selected arc is the one sector outlined at full strength; a mod paints no fill at all (ADR-0071), so no Box carries one.
+  const outlined = async () => (await source()).match(/stroke-opacity="1" stroke-width="[\d.]+" fill-rule/g)?.length ?? 0
+  const fills = async () => (await ui.findAll({ type: 'Box' })).filter(one => one.props.backgroundColor !== undefined).length
+  const peak = async () => (await ui.findAll({ type: 'Text', text: /^›.*Scan docs$/ })).map(one => [one.props.color, one.props.weight])
   // Nothing selected: this session in the panel, no arc outlined.
-  expect(await source()).not.toContain(DARK.white)
+  expect(await outlined()).toBe(0)
   expect(await sessions()).toBe(3)
-  expect(await raised()).toBe(0)
+  expect(await peak()).toEqual([])
   await ui.press({ key: 'row-id-Scan docs' })
-  expect(await source()).toContain(`stroke="${DARK.white}"`)
+  expect(await outlined()).toBe(1)
   expect(await ui.find({ type: 'Text', text: /^THIS SESSION \/ Explore · Scan docs$/ })).toBeDefined()
   expect(await sessions()).toBe(1)
-  // The selected row carries the raised fill.
-  expect(await raised()).toBeGreaterThan(0)
+  // The selected row is the peak: primary, bold and marked with `›`, never a fill.
+  expect(await peak()).toEqual([[KEY.primary, 'bold']])
+  expect(await fills()).toBe(0)
   await ui.press({ key: 'row-id-Scan docs' })
-  expect(await source()).not.toContain(DARK.white)
+  expect(await outlined()).toBe(0)
   expect(await sessions()).toBe(3)
-  expect(await raised()).toBe(0)
+  expect(await peak()).toEqual([])
   await ui.unmount()
 })
 
@@ -211,47 +221,48 @@ test('the KPI row is five stat blocks in one divided row: label, tabular value, 
   await populate($, on)
   const ui = await mount($, 'terminal')
   const texts = await ui.findAll({ type: 'Text' })
-  // 2 of 6 steps, six agents (three running), the 1.2k tokens of the failed one, one failed (the value in red, out of limits).
-  for (const [title, value, ink] of [[/^PROGRESS$/, '33', 'text-1'], [/^AGENTS$/, '6', 'text-1'], [/^TOKENS$/, '1.2k', 'text-1'], [/^FAILED$/, '1', 'red']] as const) {
+  // 2 of 6 steps, six agents (three running), the 1.2k tokens of the failed one, one failed (the value in the critical colour, out of limits).
+  for (const [title, value, ink] of [[/^PROGRESS$/, '33', 'primary'], [/^AGENTS$/, '6', 'primary'], [/^TOKENS$/, '1.2k', 'primary'], [/^FAILED$/, '1', 'critical']] as const) {
     const at = texts.findIndex((one, i) => title.test(one.text ?? '') && texts[i + 1]?.text === value)
     expect(at).toBeGreaterThan(-1)
-    expect(texts[at]?.props).toMatchObject({ color: DARK['text-3'], size: 'caption' })
-    expect(texts[at + 1]?.props).toMatchObject({ color: DARK[ink], size: 'title', tabular: true })
+    expect(texts[at]?.props).toMatchObject({ color: KEY.label, size: 'caption' })
+    expect(texts[at + 1]?.props).toMatchObject({ color: KEY[ink], size: 'title', tabular: true })
   }
   const has = (pattern: RegExp, color?: string) => texts.some(one => pattern.test(one.text ?? '') && (color === undefined || one.props.color === color))
-  expect(has(/^ %$/, DARK['text-3'])).toBe(true)
+  expect(has(/^ %$/, KEY.label)).toBe(true)
   // TOKENS carries its unit under the value, as a caption.
   const tokens = texts.findIndex((one, i) => /^TOKENS$/.test(one.text ?? '') && texts[i + 1]?.text === '1.2k')
   expect(texts[tokens + 2]?.text).toBe('TOK')
-  expect(has(/^2\/6 STEPS$/, DARK['text-3'])).toBe(true)
-  expect(has(/^3 RUNNING$/, DARK['text-3'])).toBe(true)
+  expect(has(/^2\/6 STEPS$/, KEY.label)).toBe(true)
+  expect(has(/^3 RUNNING$/, KEY.label)).toBe(true)
   // The stats are divided by three `│` columns in `line`.
-  expect(texts.filter(one => one.text === '│' && one.props.color === DARK.line).length).toBeGreaterThanOrEqual(9)
+  expect(texts.filter(one => one.text === '│' && one.props.color === KEY.line).length).toBeGreaterThanOrEqual(9)
   // The legend: a glyph and a word per state.
-  for (const word of [/^ RUNNING$/, /^ DONE$/, /^ FAILED$/, /^ BLOCKED$/, /^ QUEUED$/, /^ STOPPED$/]) expect(has(word, DARK['text-3'])).toBe(true)
+  for (const word of [/^ RUNNING$/, /^ DONE$/, /^ FAILED$/, /^ BLOCKED$/, /^ QUEUED$/, /^ STOPPED$/]) expect(has(word, KEY.label)).toBe(true)
   await ui.unmount()
 })
 
-test('the panel is one bracketed frame: four text-1 corners, and the selected panel and the KPI stats inside add none', TREE, async ($, on) => {
+test('the panel is one bracketed frame: four primary corners, and the selected panel and the KPI stats inside add none', TREE, async ($, on) => {
   await populate($, on)
-  // Desktop: the frame is filled with `surface` and has four line edges and four text-1 bracket corners (eight arms), drawn without a height.
+  // Desktop: the frame has no fill (a mod paints no background) and has four line edges and four primary bracket corners (eight arms), drawn without a height.
   const desktop = await mount($, 'desktop')
   const boxes = await desktop.findAll({ type: 'Box' })
-  const framed = boxes.filter(one => one.props.backgroundColor === DARK.surface && one.props.width === PANE.props.bodyColumns)
+  expect(boxes.filter(one => one.props.backgroundColor !== undefined).length).toBe(0)
+  const framed = boxes.filter(one => one.props.paddingX === 2 && one.props.paddingY === 1 && one.props.width === PANE.props.bodyColumns)
   expect(framed.length).toBe(1)
   expect(framed[0]?.props.height).toBeUndefined()
   expect((await desktop.findAll({ type: 'Text', text: /^SELECTED$/ })).length).toBe(1)
-  expect(boxes.filter(one => one.props.borderStyle === 'single' && one.props.borderColor === DARK['text-1']).length).toBe(8)
+  expect(boxes.filter(one => one.props.borderStyle === 'single' && one.props.borderColor === KEY.primary).length).toBe(8)
   await desktop.unmount()
 
-  // Terminal: a `single` line border and the four corner glyphs in text-1.
+  // Terminal: a `single` line border and the four corner glyphs in the primary role.
   const terminal = await mount($, 'terminal')
   for (const glyph of ['┌', '┐', '└', '┘']) {
     const found = await terminal.findAll({ type: 'Text', text: glyph })
     expect(found.length).toBe(1)
-    expect(found[0]?.props.color).toBe(DARK['text-1'])
+    expect(found[0]?.props.color).toBe(KEY.primary)
   }
-  const bordered = (await terminal.findAll({ type: 'Box' })).filter(one => one.props.borderStyle === 'single' && one.props.borderColor === DARK.line && one.props.width === PANE.props.bodyColumns)
+  const bordered = (await terminal.findAll({ type: 'Box' })).filter(one => one.props.borderStyle === 'single' && one.props.borderColor === KEY.line && one.props.width === PANE.props.bodyColumns)
   expect(bordered.length).toBe(1)
   await terminal.unmount()
 })
@@ -286,17 +297,18 @@ test('the chart takes 85% of the pane: a Raster of 0.85 x the columns, an Svg si
   }
 })
 
-test('the table, the selected panel and the strip show CODE · full name, the code in text-3', TREE, async ($, on) => {
+test('the table, the selected panel and the strip show CODE · full name, the code in the label role', TREE, async ($, on) => {
   await populate($, on)
   const ui = await mount($, 'terminal')
-  const codes = async (pattern: RegExp) => (await ui.findAll({ type: 'Text', text: pattern })).filter(one => one.props.color === DARK['text-3'])
+  const codes = async (pattern: RegExp) => (await ui.findAll({ type: 'Text', text: pattern })).filter(one => one.props.color === KEY.label)
   const before = (await codes(/^A\d\d ·$/)).length
   expect(before).toBeGreaterThan(0)
   expect((await ui.findAll({ type: 'Text', text: /^Explore · Scan docs$/ })).length).toBeGreaterThan(0)
   await ui.press({ key: 'row-id-Scan docs' })
   // The selected panel adds the code before the name, beside the table's.
   expect((await codes(/^A\d\d ·$/)).length).toBeGreaterThan(before)
-  expect((await ui.findAll({ type: 'Text', text: /^Explore · Scan docs$/ })).length).toBeGreaterThan(1)
+  // The table's row now leads with `›` (the selection), so the full name stands plain in the panel and marked in the table.
+  expect((await ui.findAll({ type: 'Text', text: /^›?Explore · Scan docs$/ })).length).toBeGreaterThan(1)
   await ui.unmount()
 })
 
@@ -304,13 +316,13 @@ test('the selected panel\'s title carries the member\'s state glyph and tone, an
   await populate($, on)
   const ui = await mount($, 'terminal')
   expect((await ui.findAll({ type: 'Text', text: /^⬢$/ })).length).toBeGreaterThan(0)
-  // A failed member: the failed glyph in red, beside the panel's own title.
+  // A failed member: the failed glyph in the critical role, beside the panel's own title.
   const before = (await ui.findAll({ type: 'Text', text: /^◆$/ })).length
   await ui.press({ key: 'row-id-review:tests' })
   const glyphs = await ui.findAll({ type: 'Text', text: /^◆$/ })
   // The panel adds two: its title's, and its State line's.
   expect(glyphs.length).toBe(before + 2)
-  expect(glyphs.every(one => one.props.color === DARK.red)).toBe(true)
+  expect(glyphs.every(one => one.props.color === KEY.critical)).toBe(true)
   await ui.unmount()
 })
 
@@ -328,7 +340,7 @@ test('the toggle hangs directly under THIS SESSION\'s row, indented like its mem
   expect(keys[keys.indexOf(main) + 1]).toBe(LIST.key)
   expect(keys.indexOf(LIST.key)).toBeLessThan(keys.indexOf('row-id-Scan docs'))
   expect((await ui.find({ type: 'Button', key: LIST.key }))?.props.hotkey).toBe('s')
-  expect(((await ui.find({ type: 'Button', key: LIST.key }))?.children?.[0] as { props: { color: string } }).props.color).toBe(DARK['line-strong'])
+  expect(((await ui.find({ type: 'Button', key: LIST.key }))?.children?.[0] as { props: { color: string } }).props.color).toBe(KEY.body)
   expect(await labelOf(ui, LIST.key)).toBe('▾ HIDE')
   expect(await has(/^STEPS$/)).toBe(true)
   await ui.press({ key: LIST.key })
@@ -523,16 +535,16 @@ test('the pane draws the screenshot of 2026-10-29: this session idle, ORCH BALAN
   const tokens = next('TOKENS', ['TOKENS', '3.7M', 'TOK'])
   const failed = next('FAILED', ['FAILED', '0'])
   for (const at of [progress, tokens, failed]) {
-    expect(nodes[at]?.props).toMatchObject({ color: DARK['text-3'], size: 'caption' })
-    expect(nodes[at + 1]?.props).toMatchObject({ color: DARK['text-1'], size: 'title', tabular: true })
+    expect(nodes[at]?.props).toMatchObject({ color: KEY.label, size: 'caption' })
+    expect(nodes[at + 1]?.props).toMatchObject({ color: KEY.primary, size: 'title', tabular: true })
   }
-  expect(nodes[progress + 2]?.props.color).toBe(DARK['text-3'])
-  expect(nodes[progress + 3]?.props.color).toBe(DARK['text-3'])
-  expect(nodes[tokens + 2]?.props.color).toBe(DARK['text-3'])
+  expect(nodes[progress + 2]?.props.color).toBe(KEY.label)
+  expect(nodes[progress + 3]?.props.color).toBe(KEY.label)
+  expect(nodes[tokens + 2]?.props.color).toBe(KEY.label)
 
   // The legend: a glyph and a word per state, in this order, as consecutive Texts in text-3.
   const legend = next('legend', ['●', ' RUNNING', '■', ' DONE', '◆', ' FAILED', '▲', ' BLOCKED', '□', ' QUEUED', '○', ' STOPPED'])
-  for (let i = 1; i < 12; i += 2) expect(nodes[legend + i]?.props.color, `legend word ${nodes[legend + i]?.text}`).toBe(DARK['text-3'])
+  for (let i = 1; i < 12; i += 2) expect(nodes[legend + i]?.props.color, `legend word ${nodes[legend + i]?.text}`).toBe(KEY.label)
 
   // The selected panel is this session by default: its state, its duration and its exact token count.
   next('selected', ['SELECTED', '⬢', 'THIS SESSION', 'THIS SESSION', 'STATE', '□', ' IDLE'])
@@ -585,10 +597,10 @@ test('a desktop prints the version under the table; a terminal does not', TREE, 
   await terminal.unmount()
 })
 
-// Daylight on a desktop (TASK-0241): every word the panel draws is a Daylight text token or a status colour at
-// 4.5:1 or more, and no Button carries words, since a desktop draws a Button's label in its own colour.
-/** Blanks: what a desktop's overlay Button holds over its words (TASK-0241). */
-const BLANK = /^ *$/
+// Theme keys on a desktop (ADR-0071, after TASK-0241): every word the panel draws is a theme key the host resolves, so
+// the panel follows the person's theme; no Button carries words, since a desktop draws a Button's label in its own colour.
+/** Blanks: what a desktop's overlay Button holds over its words, figure spaces (U+2007), or plain spaces in a Text (TASK-0241). */
+const BLANK = /^\u2007*$/
 /** A pressable's words: the Button itself where its text is the words (the terminal), else the Text drawn just before it, which its blank Button lies over (a desktop). */
 const wordsNodeAt = <T extends { type: string; text?: string }>(all: T[], at: number): T | undefined => {
   const button = all[at]
@@ -596,23 +608,12 @@ const wordsNodeAt = <T extends { type: string; text?: string }>(all: T[], at: nu
   if (!BLANK.test(button.text ?? '')) return button
   return all.slice(0, at).reverse().find(one => one.type === 'Text' && !BLANK.test(one.text ?? ''))
 }
-const dayLin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const dayLum = (hex: string) => {
-  const v = parseInt(hex.slice(1), 16)
-  return 0.2126 * dayLin(((v >> 16) & 255) / 255) + 0.7152 * dayLin(((v >> 8) & 255) / 255) + 0.0722 * dayLin((v & 255) / 255)
-}
-/** WCAG's contrast of two hex colours, computed here apart from the mod's own. */
-const dayRatio = (a: string, b: string) => (Math.max(dayLum(a), dayLum(b)) + 0.05) / (Math.min(dayLum(a), dayLum(b)) + 0.05)
 
-test('Daylight on a desktop: the table, its toggle, the KPI row, the selected panel and OPEN TRANSCRIPT are text tokens at 4.5:1; no Button carries words', TREE, async ($, on) => {
-  const LIGHT = TOKENS.light
-  const READABLE = new Set([LIGHT['text-1'], LIGHT['text-2'], LIGHT['text-3'], LIGHT.white, LIGHT.cyan, LIGHT.amber, LIGHT.red, LIGHT.green])
-  mock.store(on)
-  on('config.list', () => ({ value: [{ key: 'theme', value: 'dark' }] }) as never)
+test('a desktop panel is painted in theme keys alone: no hex, no fill, dimColor only on the label role; no Button carries words', TREE, async ($, on) => {
+  const KEYS = new Set<string>(Object.values(KEY))
   await populate($, on)
-  await $.command.run({ command: 'agent-watch', args: 'theme light' } as never)
   const ui = await mount($, 'desktop')
-  // A member selected: its row on the raised fill, and the selected panel with OPEN TRANSCRIPT.
+  // A member selected: its row is the peak, and the selected panel has OPEN TRANSCRIPT.
   await ui.press({ key: 'row-id-Scan docs' })
   const tree = await ui.findAll({})
   const keys = tree.filter(one => one.type === 'Button').map(one => String(one.key))
@@ -621,30 +622,27 @@ test('Daylight on a desktop: the table, its toggle, the KPI row, the selected pa
   tree.forEach((button, at) => {
     if (button.type !== 'Button') return
     // No overlay Button carries words of its own, in `label` or in its text: a desktop draws them, a second copy over the words
-    // (ghosting, seen live). The mod sets no `label`; the engine fills it from the one string child, the blanks.
+    // (ghosting, seen live). The mod sets no `label`; the engine fills it from the one string child, the figure spaces.
     expect(String(button.props.label ?? ''), String(button.key)).toMatch(BLANK)
-    expect(button.text, String(button.key)).toMatch(/^ +$/)
-    // Its words are the Text just before it, in a readable token.
+    expect(button.text, String(button.key)).toMatch(/^\u2007+$/)
+    // Its words are the Text just before it, in a theme key.
     const shown = wordsNodeAt(tree, at)
     expect(shown?.type, String(button.key)).toBe('Text')
-    expect(READABLE.has(String(shown?.props.color)), `${shown?.text} ${shown?.props.color}`).toBe(true)
+    expect(KEYS.has(String(shown?.props.color)), `${shown?.text} ${shown?.props.color}`).toBe(true)
   })
-  expect((await ui.find({ type: 'Text', text: '▾ HIDE' }))?.props.color).toBe(LIGHT['text-3'])
-  expect((await ui.find({ type: 'Text', text: 'OPEN TRANSCRIPT' }))?.props.color).toBe(LIGHT['text-1'])
-  // Every Text the panel sets a colour on, its words and not a meter's empty segments (`▱`, a line drawn in glyphs):
-  // a readable token, 4.5:1 on surface and on its own fill.
+  expect((await ui.find({ type: 'Text', text: '▾ HIDE' }))?.props.color).toBe(KEY.body)
+  expect((await ui.find({ type: 'Text', text: 'OPEN TRANSCRIPT' }))?.props.color).toBe(KEY.primary)
+  // Every Text the panel sets a colour on, its words and not a meter's empty segments (`▱`, a line drawn in glyphs), is a theme key.
   const coloured = all.filter(one => one.props.color !== undefined && !/^[▱│─]+$/.test(one.text ?? ''))
   expect(coloured.length).toBeGreaterThan(30)
-  for (const one of coloured) {
-    const hex = String(one.props.color)
-    expect(READABLE.has(hex), `${JSON.stringify(one.text)} ${hex}`).toBe(true)
-    expect(dayRatio(hex, LIGHT.surface), `${JSON.stringify(one.text)} on surface`).toBeGreaterThanOrEqual(4.5)
-    if (one.props.backgroundColor !== undefined) expect(dayRatio(hex, String(one.props.backgroundColor)), `${JSON.stringify(one.text)} on its fill`).toBeGreaterThanOrEqual(4.5)
-  }
-  // The sunburst is drawn in Daylight: opaque slices on surface gaps.
+  for (const one of coloured) expect(KEYS.has(String(one.props.color)), `${JSON.stringify(one.text)} ${one.props.color}`).toBe(true)
+  // dimColor only where the label role sets it.
+  for (const one of all.filter(t => t.props.dimColor !== undefined)) expect(one.props.color, JSON.stringify(one.text)).toBe(KEY.label)
+  // No fill anywhere, and the sunburst draws in currentColor alone.
+  expect((await ui.findAll({ type: 'Box' })).filter(one => one.props.backgroundColor !== undefined).length).toBe(0)
   const source = String((await ui.find({ type: 'Svg' }))?.props.source)
-  expect(source).toContain(`stroke="${LIGHT.surface}"`)
-  expect(source).not.toContain('fill-opacity')
+  expect(source).toContain('currentColor')
+  expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
   await ui.unmount()
 })
 

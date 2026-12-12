@@ -2,8 +2,8 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { Task, TaskStatus } from '../types'
 import { isHandedOff, tokensText } from './ledger'
-import { color, kit, recall } from './sigma'
-import type { Token } from './sigma'
+import { kit, paint, recall } from './design'
+import type { Role } from './design'
 
 /** One task as `/orchestrate` draws it. */
 export type TaskView = {
@@ -13,7 +13,7 @@ export type TaskView = {
   requested: string
   observed: string
   next: string
-  /** Waiting on the coordinator's own call: drawn as HANDOFF in amber, not as the blocked state it is stored as. */
+  /** Waiting on the coordinator's own call: drawn as HANDOFF in the caution colour, not as the blocked state it is stored as. */
   handoff?: boolean
   /** The second line under the row: why it waits or stopped, its retry count, tokens and branch. Bounded. */
   detail?: string
@@ -55,7 +55,7 @@ export type RouteView = { taskClass: string; role: string; settings: string; gat
 
 /**
  * What `/orchestrate status` and `/orchestrate routing` answered, kept under
- * their text so the row draws as SIGMAorbital panels. The text, which the
+ * their text so the row draws as panels in the host's theme. The text, which the
  * model reads too, is unchanged.
  */
 export type OrchestrateOutput = {
@@ -71,18 +71,18 @@ export type OrchestrateOutput = {
   limits?: string
 }
 
-/** A task's state as a colour and a glyph: running cyan, queued text-2, done text-1, failed red, held amber. */
-export const STATE: Record<TaskStatus | 'idle' | 'done' | 'handoff', { token: Token; glyph: string }> = {
-  queued: { token: 'text-2', glyph: '○' },
-  running: { token: 'cyan', glyph: '●' },
-  completed: { token: 'text-1', glyph: '●' },
-  done: { token: 'text-1', glyph: '●' },
-  partial: { token: 'amber', glyph: '▲' },
-  blocked: { token: 'amber', glyph: '▲' },
-  handoff: { token: 'amber', glyph: '⇄' },
-  failed: { token: 'red', glyph: '◆' },
-  cancelled: { token: 'text-3', glyph: '○' },
-  idle: { token: 'text-3', glyph: '○' },
+/** A task's state as a colour and a glyph: running accent, queued body, done primary, failed critical, held caution. */
+export const STATE: Record<TaskStatus | 'idle' | 'done' | 'handoff', { role: Role; glyph: string }> = {
+  queued: { role: 'body', glyph: '○' },
+  running: { role: 'accent', glyph: '●' },
+  completed: { role: 'primary', glyph: '●' },
+  done: { role: 'primary', glyph: '●' },
+  partial: { role: 'caution', glyph: '▲' },
+  blocked: { role: 'caution', glyph: '▲' },
+  handoff: { role: 'caution', glyph: '⇄' },
+  failed: { role: 'critical', glyph: '◆' },
+  cancelled: { role: 'label', glyph: '○' },
+  idle: { role: 'label', glyph: '○' },
 }
 
 const stateOf = (word: string) => STATE[word as TaskStatus] ?? STATE.idle
@@ -107,8 +107,8 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
   const width = Math.min(96, e.viewport?.columns ?? 96)
   const state = (word: string) => (
     <Box flexDirection="row" flexShrink={0}>
-      <Text color={color(stateOf(word).token)}>{stateOf(word).glyph}</Text>
-      <Text color={color(stateOf(word).token)} size="caption">{` ${word.toUpperCase()}`}</Text>
+      <Text {...paint(stateOf(word).role)}>{stateOf(word).glyph}</Text>
+      <Text {...paint(stateOf(word).role)} size="caption">{` ${word.toUpperCase()}`}</Text>
     </Box>
   )
 
@@ -121,27 +121,27 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
             <Box flexDirection="row" columnGap={2}>
               {label('Run')}
               {state(out.run.word)}
-              <Text color={color('text-2')} wrap="truncate-end">{out.run.why}</Text>
+              <Text {...paint('body')} wrap="truncate-end">{out.run.why}</Text>
             </Box>
           )}
           {out.coordinator && (
             <Box flexDirection="row" columnGap={2}>
               {label('Coordinator')}
               {value(out.coordinator)}
-              <Text color={color('text-2')}>{`effort ${out.coordinatorEffort ?? 'unknown'}`}</Text>
+              <Text {...paint('body')}>{`effort ${out.coordinatorEffort ?? 'unknown'}`}</Text>
             </Box>
           )}
-          {out.tasks && out.tasks.length === 0 && <Text color={color('text-3')}>No task in the ledger.</Text>}
+          {out.tasks && out.tasks.length === 0 && <Text {...paint('label')}>No task in the ledger.</Text>}
           {out.tasks?.map(task => (
             <Box flexDirection="column">
               <Box flexDirection="row" columnGap={2}>
                 <Box width={10} flexShrink={0}>{value(task.id)}</Box>
                 <Box width={14} flexShrink={0}>{label(task.role)}</Box>
                 {state(task.handoff ? 'handoff' : task.status)}
-                <Text color={color('text-3')} size="caption" tabular wrap="truncate-end">{`${task.requested} → ${task.observed}`}</Text>
+                <Text {...paint('label')} size="caption" tabular wrap="truncate-end">{`${task.requested} → ${task.observed}`}</Text>
               </Box>
-              {task.next !== '' && <Text color={color('text-2')} wrap="truncate-end">{`  ${task.next}`}</Text>}
-              {task.detail !== undefined && <Text color={color('text-3')} wrap="truncate-end">{`  ${task.detail}`}</Text>}
+              {task.next !== '' && <Text {...paint('body')} wrap="truncate-end">{`  ${task.next}`}</Text>}
+              {task.detail !== undefined && <Text {...paint('label')} wrap="truncate-end">{`  ${task.detail}`}</Text>}
             </Box>
           ))}
         </Box>,
@@ -150,12 +150,12 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
         panel(
           { title: 'Routing', code: out.policy, width },
           <Box flexDirection="column">
-            {out.limits && <Text color={color('text-3')} size="caption">{out.limits.toUpperCase()}</Text>}
+            {out.limits && <Text {...paint('label')} size="caption">{out.limits.toUpperCase()}</Text>}
             {out.routes.map(one => (
               <Box flexDirection="row" columnGap={2}>
                 <Box width={14} flexShrink={0}>{label(one.taskClass)}</Box>
                 <Box width={16} flexShrink={0}>
-                  <Text color={color('text-2')}>{one.role}</Text>
+                  <Text {...paint('body')}>{one.role}</Text>
                 </Box>
                 {value(one.settings)}
                 {one.gated !== undefined && state('blocked')}
@@ -168,7 +168,7 @@ export function renderOutput($: EngineInterface, e: RenderInput<'CommandOutput'>
           { title: 'Overrides in force', code: 'disclosed, not changed', width },
           <Box flexDirection="column">
             {out.overrides.map(one => (
-              <Text color={color('text-2')} wrap="truncate-end">{one}</Text>
+              <Text {...paint('body')} wrap="truncate-end">{one}</Text>
             ))}
           </Box>,
         )}

@@ -4,7 +4,6 @@
 import { mock, test } from 'claude-code/testing'
 import type { EngineInterface, On } from 'claude-code'
 
-import { TOKENS } from '../hooks/sigma'
 import { REQUEST } from './request'
 import { runScenes, type Scene } from './scene-kit'
 
@@ -59,4 +58,4 @@ const scenes: Record<string, Scene> = {
   'Switchboard pane, SKILLS open': { requestId: 'switchboard', title: 'Switchboard', sizes: [[70, 70]], surfaces: ['desktop', 'terminal'], populate: populateOpen },
 }
 
-runScenes(test, 'switchboard', scenes, REQUEST, {}, TOKENS)
+runScenes(test, 'switchboard', scenes, REQUEST)

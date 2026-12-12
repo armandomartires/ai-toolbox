@@ -15,7 +15,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#3a4048",
+           "borderColor": "promptBorder",
            "borderStyle": "single",
            "height": 3,
            "left": -1,
@@ -40,7 +40,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#3a4048",
+           "borderColor": "promptBorder",
            "borderStyle": "single",
            "bottom": 0,
            "height": 3,
@@ -65,7 +65,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#3a4048",
+           "borderColor": "promptBorder",
            "borderStyle": "single",
            "bottom": -1,
            "left": 0,
@@ -90,7 +90,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#3a4048",
+           "borderColor": "promptBorder",
            "borderStyle": "single",
            "bottom": -1,
            "position": "absolute",
@@ -115,7 +115,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "height": 3,
            "left": -1,
@@ -140,7 +140,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "bottom": -1,
            "left": 0,
@@ -165,7 +165,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "height": 3,
            "position": "absolute",
@@ -190,7 +190,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "bottom": -1,
            "position": "absolute",
@@ -215,7 +215,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "bottom": 0,
            "height": 3,
@@ -240,7 +240,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "bottom": -1,
            "left": 0,
@@ -265,7 +265,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "bottom": 0,
            "height": 3,
@@ -290,7 +290,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#e8ecef",
+           "borderColor": "text",
            "borderStyle": "single",
            "bottom": -1,
            "position": "absolute",
@@ -319,7 +319,7 @@
           ],
           "props": {
            "bold": true,
-           "color": "#e8ecef",
+           "color": "text",
            "weight": "bold",
            "wrap": "truncate-end"
           },
@@ -332,7 +332,8 @@
              "3 RUNNING"
             ],
             "props": {
-             "color": "#7e8790",
+             "color": "subtle",
+             "dimColor": true,
              "size": "caption",
              "tabular": true
             },
@@ -357,7 +358,7 @@
         "children": [
          {
           "props": {
-           "borderColor": "#3a4048",
+           "borderColor": "promptBorder",
            "borderStyle": "single",
            "height": 3,
            "left": -1,
@@ -392,7 +393,8 @@
                      "PROGRESS"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -405,7 +407,7 @@
                        "33"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "size": "title",
                        "tabular": true
                       },
@@ -416,7 +418,8 @@
                        " %"
                       ],
                       "props": {
-                       "color": "#7e8790",
+                       "color": "subtle",
+                       "dimColor": true,
                        "size": "caption"
                       },
                       "type": "Text"
@@ -433,7 +436,8 @@
                      "2/6 STEPS"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -450,7 +454,7 @@
                 "props": {
                  "flexShrink": 0,
                  "paddingLeft": 0,
-                 "width": 28
+                 "width": 22
                 },
                 "type": "Box"
                },
@@ -458,7 +462,7 @@
                 "children": [
                  {
                   "props": {
-                   "borderColor": "#3a4048",
+                   "borderColor": "promptBorder",
                    "borderStyle": "single",
                    "bottom": -1,
                    "left": 0,
@@ -485,7 +489,8 @@
                      "AGENTS"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -498,7 +503,7 @@
                        "6"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "size": "title",
                        "tabular": true
                       },
@@ -516,7 +521,8 @@
                      "3 RUNNING"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -533,7 +539,7 @@
                 "props": {
                  "flexShrink": 0,
                  "paddingLeft": 1,
-                 "width": 28
+                 "width": 22
                 },
                 "type": "Box"
                },
@@ -541,7 +547,7 @@
                 "children": [
                  {
                   "props": {
-                   "borderColor": "#3a4048",
+                   "borderColor": "promptBorder",
                    "borderStyle": "single",
                    "bottom": -1,
                    "left": 0,
@@ -568,7 +574,8 @@
                      "TOKENS"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -581,7 +588,7 @@
                        "1.2k"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "size": "title",
                        "tabular": true
                       },
@@ -599,7 +606,8 @@
                      "TOK"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -616,7 +624,7 @@
                 "props": {
                  "flexShrink": 0,
                  "paddingLeft": 1,
-                 "width": 28
+                 "width": 22
                 },
                 "type": "Box"
                },
@@ -624,7 +632,92 @@
                 "children": [
                  {
                   "props": {
-                   "borderColor": "#3a4048",
+                   "borderColor": "promptBorder",
+                   "borderStyle": "single",
+                   "bottom": -1,
+                   "left": 0,
+                   "position": "absolute",
+                   "top": -1,
+                   "width": 3
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "overflow": "hidden",
+                 "width": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "COST"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "—"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "size": "title",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   },
+                   {
+                    "children": [
+                     "EST."
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "column",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "paddingLeft": 1,
+                 "width": 22
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "props": {
+                   "borderColor": "promptBorder",
                    "borderStyle": "single",
                    "bottom": -1,
                    "left": 0,
@@ -651,7 +744,8 @@
                      "FAILED"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -664,7 +758,7 @@
                        "1"
                       ],
                       "props": {
-                       "color": "#ff5a5f",
+                       "color": "error",
                        "size": "title",
                        "tabular": true
                       },
@@ -688,7 +782,7 @@
                 "props": {
                  "flexShrink": 0,
                  "paddingLeft": 1,
-                 "width": 28
+                 "width": 22
                 },
                 "type": "Box"
                }
@@ -716,7 +810,7 @@
                    "alt": "Sessions: 3 sessions, 6 agents, 3 running",
                    "height": 734,
                    "isInteractive": true,
-                   "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 734 734\" width=\"734\" height=\"734\"><path d=\"M493.44 367A126.44 126.44 0 1 1 240.56 367A126.44 126.44 0 1 1 493.44 367Z\" fill=\"#1c2026\" stroke=\"#7fe7ff\" stroke-width=\"3.67\" fill-rule=\"evenodd\"><title>THIS SESSION — RUNNING · 2/6 STEPS · 00:00:05 · 1.2k TOK</title></path><path d=\"M369.2 166.78A200.24 200.24 0 0 1 541.5 465.21L483.59 432.61A133.78 133.78 0 0 0 368.47 233.22Z\" fill=\"#7fe7ff\" fill-opacity=\"0.85\" fill-rule=\"evenodd\"><title>A01 · EXPLORE · SCAN DOCS — RUNNING · 0/1 STEPS · 00:00:04 · 0 TOK</title></path><path d=\"M539.3 469.02A200.24 200.24 0 0 1 194.7 469.02L251.88 435.16A133.78 133.78 0 0 0 482.12 435.16Z\" fill=\"#7fe7ff\" fill-opacity=\"0.85\" fill-rule=\"evenodd\"><title>S01 · ORCH BALANCED — RUNNING · 1/3 STEPS · 00:00:05 · 0 TOK</title></path><path d=\"M628.69 520.5A303.39 303.39 0 0 1 472.72 651.37L447.01 582.2A229.6 229.6 0 0 0 565.04 483.16Z\" fill=\"#7fe7ff\" fill-opacity=\"0.85\" fill-rule=\"evenodd\"><title>T1 · BUILDER · WRITE THE MODEL — RUNNING · 0/1 STEPS · 00:00:04 · 0 TOK</title></path><path d=\"M468.8 652.8A303.39 303.39 0 0 1 265.2 652.8L289.96 583.28A229.6 229.6 0 0 0 444.04 583.28Z\" fill=\"#ffc857\" fill-opacity=\"0.5\" fill-rule=\"evenodd\"><title>T2 · REVIEWER · REVIEW IT — BLOCKED · 1/1 STEPS · 00:00:00 · 0 TOK</title></path><path d=\"M261.28 651.37A303.39 303.39 0 0 1 105.31 520.5L168.96 483.16A229.6 229.6 0 0 0 286.99 582.2Z\" fill=\"#7e8790\" fill-opacity=\"0\" stroke=\"#7e8790\" stroke-width=\"3.67\" fill-rule=\"evenodd\"><title>T3 · TESTER · TEST IT — QUEUED · 0/1 STEPS · 00:00:00 · 0 TOK</title></path><path d=\"M192.5 465.21A200.24 200.24 0 0 1 364.8 166.78L365.53 233.22A133.78 133.78 0 0 0 250.41 432.61Z\" fill=\"#7fe7ff\" fill-opacity=\"0.85\" fill-rule=\"evenodd\"><title>S02 · WF REVIEW — RUNNING · 1/2 STEPS · 00:00:04 · 1.2k TOK</title></path><path d=\"M103.22 516.88A303.39 303.39 0 0 1 103.22 217.12L167.38 253.57A229.6 229.6 0 0 0 167.38 480.43Z\" fill=\"#7fe7ff\" fill-opacity=\"0.85\" fill-rule=\"evenodd\"><title>A01 · EXPLORE · REVIEW:CODE — RUNNING · 0/1 STEPS · 00:00:04 · 0 TOK</title></path><path d=\"M105.31 213.5A303.39 303.39 0 0 1 364.91 63.62L365.42 137.41A229.6 229.6 0 0 0 168.96 250.84Z\" fill=\"#ff5a5f\" fill-opacity=\"0.5\" fill-rule=\"evenodd\"><title>A02 · EXPLORE · REVIEW:TESTS — FAILED · 1/1 STEPS · 00:00:01 · 1.2k TOK</title></path><path d=\"M369.27 160.66A206.35 206.35 0 0 1 546.83 468.21\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><text x=\"511.63\" y=\"272.49\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">A01</text><text x=\"511.63\" y=\"294.51\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">0/1</text><text x=\"559.48\" y=\"255.87\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#7fe7ff\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M544.56 472.13A206.35 206.35 0 0 1 189.44 472.13\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><path d=\"M544.56 472.13A206.35 206.35 0 0 1 436.87 561.16\" fill=\"none\" stroke=\"#7fe7ff\" stroke-width=\"7.34\"/><text x=\"367\" y=\"523\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">S01</text><text x=\"367\" y=\"545.02\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">1/3</text><text x=\"367\" y=\"589.26\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#7fe7ff\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M633.97 523.59A309.5 309.5 0 0 1 474.86 657.1\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><text x=\"538.3\" y=\"560.13\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">T1</text><text x=\"538.3\" y=\"582.15\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">0/1</text><text x=\"576.17\" y=\"616.28\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#7fe7ff\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M470.85 658.56A309.5 309.5 0 0 1 263.15 658.56\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><path d=\"M470.85 658.56A309.5 309.5 0 0 1 263.15 658.56\" fill=\"none\" stroke=\"#ffc857\" stroke-width=\"7.34\"/><text x=\"367\" y=\"622.48\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#e8ecef\">T2</text><text x=\"367\" y=\"644.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#e8ecef\">1/1</text><text x=\"367\" y=\"692.41\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#ffc857\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">▲</text><path d=\"M259.14 657.1A309.5 309.5 0 0 1 100.03 523.59\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><text x=\"195.7\" y=\"560.13\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#b4bbc2\">T3</text><text x=\"195.7\" y=\"582.15\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#b4bbc2\">0/1</text><path d=\"M187.17 468.21A206.35 206.35 0 0 1 364.73 160.66\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><path d=\"M187.17 468.21A206.35 206.35 0 0 1 188.29 263.82\" fill=\"none\" stroke=\"#7fe7ff\" stroke-width=\"7.34\"/><text x=\"222.37\" y=\"272.49\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">S02</text><text x=\"222.37\" y=\"294.51\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">1/2</text><text x=\"174.52\" y=\"255.87\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#7fe7ff\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M97.9 519.9A309.5 309.5 0 0 1 97.9 214.1\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><text x=\"100.51\" y=\"355.99\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">A01</text><text x=\"100.51\" y=\"378.01\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#0e1013\">0/1</text><text x=\"41.59\" y=\"367\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#7fe7ff\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M100.03 210.41A309.5 309.5 0 0 1 364.87 57.5\" fill=\"none\" stroke=\"#3a4048\" stroke-width=\"7.34\"/><path d=\"M100.03 210.41A309.5 309.5 0 0 1 364.87 57.5\" fill=\"none\" stroke=\"#ff5a5f\" stroke-width=\"7.34\"/><text x=\"233.75\" y=\"125.2\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#e8ecef\">A02</text><text x=\"233.75\" y=\"147.22\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"#e8ecef\">1/1</text><text x=\"204.3\" y=\"85.19\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"#ff5a5f\" stroke=\"#0e1013\" stroke-width=\"4.89\" paint-order=\"stroke\">◆</text><text x=\"367\" y=\"313.89\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"16.12\" fill=\"#7e8790\" letter-spacing=\"1\">THIS SESSION</text><text x=\"367\" y=\"349.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"20.86\" fill=\"#7fe7ff\">● RUNNING</text><text x=\"367\" y=\"388.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"34.14\" fill=\"#e8ecef\">2/6<tspan font-size=\"16.12\" fill=\"#7e8790\"> STEPS</tspan></text><text x=\"367\" y=\"425.16\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"20.86\" fill=\"#b4bbc2\">00:00:05</text></svg>",
+                   "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 734 734\" width=\"734\" height=\"734\"><defs><pattern id=\"aw-hatch\" patternUnits=\"userSpaceOnUse\" width=\"9.79\" height=\"9.79\" patternTransform=\"rotate(45)\"><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"9.79\" stroke=\"currentColor\" stroke-opacity=\"0.5\" stroke-width=\"2.94\"/></pattern><pattern id=\"aw-dots\" patternUnits=\"userSpaceOnUse\" width=\"9.79\" height=\"9.79\"><circle cx=\"4.89\" cy=\"4.89\" r=\"2.2\" fill=\"currentColor\" fill-opacity=\"0.7\"/></pattern></defs><path d=\"M493.44 367A126.44 126.44 0 1 1 240.56 367A126.44 126.44 0 1 1 493.44 367Z\" fill=\"currentColor\" fill-opacity=\"0.075\" stroke=\"currentColor\" stroke-opacity=\"0.7\" stroke-width=\"3.67\" fill-rule=\"evenodd\"><title>THIS SESSION — RUNNING · 2/6 STEPS · 00:00:05 · 1.2k TOK</title></path><path d=\"M369.2 166.78A200.24 200.24 0 0 1 541.5 465.21L483.59 432.61A133.78 133.78 0 0 0 368.47 233.22Z\" fill=\"currentColor\" fill-opacity=\"0.3\" fill-rule=\"evenodd\"><title>A01 · EXPLORE · SCAN DOCS — RUNNING · 0/1 STEPS · 00:00:04 · 0 TOK</title></path><path d=\"M539.3 469.02A200.24 200.24 0 0 1 194.7 469.02L251.88 435.16A133.78 133.78 0 0 0 482.12 435.16Z\" fill=\"currentColor\" fill-opacity=\"0.3\" fill-rule=\"evenodd\"><title>S01 · ORCH BALANCED — RUNNING · 1/3 STEPS · 00:00:05 · 0 TOK</title></path><path d=\"M628.69 520.5A303.39 303.39 0 0 1 472.72 651.37L447.01 582.2A229.6 229.6 0 0 0 565.04 483.16Z\" fill=\"currentColor\" fill-opacity=\"0.3\" fill-rule=\"evenodd\"><title>T1 · BUILDER · WRITE THE MODEL — RUNNING · 0/1 STEPS · 00:00:04 · 0 TOK</title></path><path d=\"M468.8 652.8A303.39 303.39 0 0 1 265.2 652.8L289.96 583.28A229.6 229.6 0 0 0 444.04 583.28Z\" fill=\"url(#aw-dots)\" stroke=\"currentColor\" stroke-opacity=\"0.7\" stroke-width=\"2.45\" fill-rule=\"evenodd\"><title>T2 · REVIEWER · REVIEW IT — BLOCKED · 1/1 STEPS · 00:00:00 · 0 TOK</title></path><path d=\"M261.28 651.37A303.39 303.39 0 0 1 105.31 520.5L168.96 483.16A229.6 229.6 0 0 0 286.99 582.2Z\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.7\" stroke-width=\"3.67\" fill-rule=\"evenodd\"><title>T3 · TESTER · TEST IT — QUEUED · 0/1 STEPS · 00:00:00 · 0 TOK</title></path><path d=\"M192.5 465.21A200.24 200.24 0 0 1 364.8 166.78L365.53 233.22A133.78 133.78 0 0 0 250.41 432.61Z\" fill=\"currentColor\" fill-opacity=\"0.3\" fill-rule=\"evenodd\"><title>S02 · WF REVIEW — RUNNING · 1/2 STEPS · 00:00:04 · 1.2k TOK</title></path><path d=\"M103.22 516.88A303.39 303.39 0 0 1 103.22 217.12L167.38 253.57A229.6 229.6 0 0 0 167.38 480.43Z\" fill=\"currentColor\" fill-opacity=\"0.3\" fill-rule=\"evenodd\"><title>A01 · EXPLORE · REVIEW:CODE — RUNNING · 0/1 STEPS · 00:00:04 · 0 TOK</title></path><path d=\"M105.31 213.5A303.39 303.39 0 0 1 364.91 63.62L365.42 137.41A229.6 229.6 0 0 0 168.96 250.84Z\" fill=\"url(#aw-hatch)\" stroke=\"currentColor\" stroke-opacity=\"0.7\" stroke-width=\"2.45\" fill-rule=\"evenodd\"><title>A02 · EXPLORE · REVIEW:TESTS — FAILED · 1/1 STEPS · 00:00:01 · 1.2k TOK</title></path><path d=\"M369.27 160.66A206.35 206.35 0 0 1 546.83 468.21\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><text x=\"511.63\" y=\"272.49\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">A01</text><text x=\"511.63\" y=\"294.51\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">0/1</text><text x=\"559.48\" y=\"255.87\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M544.56 472.13A206.35 206.35 0 0 1 189.44 472.13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><path d=\"M544.56 472.13A206.35 206.35 0 0 1 436.87 561.16\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"7.34\"/><text x=\"367\" y=\"523\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">S01</text><text x=\"367\" y=\"545.02\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">1/3</text><text x=\"367\" y=\"589.26\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M633.97 523.59A309.5 309.5 0 0 1 474.86 657.1\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><text x=\"538.3\" y=\"560.13\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">T1</text><text x=\"538.3\" y=\"582.15\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">0/1</text><text x=\"576.17\" y=\"616.28\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M470.85 658.56A309.5 309.5 0 0 1 263.15 658.56\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><path d=\"M470.85 658.56A309.5 309.5 0 0 1 263.15 658.56\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"7.34\"/><text x=\"367\" y=\"622.48\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">T2</text><text x=\"367\" y=\"644.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">1/1</text><text x=\"367\" y=\"692.41\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">▲</text><path d=\"M259.14 657.1A309.5 309.5 0 0 1 100.03 523.59\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><text x=\"195.7\" y=\"560.13\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">T3</text><text x=\"195.7\" y=\"582.15\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">0/1</text><path d=\"M187.17 468.21A206.35 206.35 0 0 1 364.73 160.66\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><path d=\"M187.17 468.21A206.35 206.35 0 0 1 188.29 263.82\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"7.34\"/><text x=\"222.37\" y=\"272.49\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">S02</text><text x=\"222.37\" y=\"294.51\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">1/2</text><text x=\"174.52\" y=\"255.87\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M97.9 519.9A309.5 309.5 0 0 1 97.9 214.1\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><text x=\"100.51\" y=\"355.99\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">A01</text><text x=\"100.51\" y=\"378.01\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">0/1</text><text x=\"41.59\" y=\"367\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">●<animate attributeName=\"opacity\" values=\"1;0.35;1\" dur=\"1.5s\" repeatCount=\"indefinite\"/></text><path d=\"M100.03 210.41A309.5 309.5 0 0 1 364.87 57.5\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"7.34\"/><path d=\"M100.03 210.41A309.5 309.5 0 0 1 364.87 57.5\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"7.34\"/><text x=\"233.75\" y=\"125.2\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"1\">A02</text><text x=\"233.75\" y=\"147.22\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"18.35\" fill=\"currentColor\" fill-opacity=\"0.7\">1/1</text><text x=\"204.3\" y=\"85.19\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"19.57\" fill=\"currentColor\" fill-opacity=\"1\">◆</text><text x=\"367\" y=\"313.89\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"16.12\" fill=\"currentColor\" fill-opacity=\"0.5\" letter-spacing=\"1\">THIS SESSION</text><text x=\"367\" y=\"349.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"20.86\" fill=\"currentColor\" fill-opacity=\"1\">● RUNNING</text><text x=\"367\" y=\"388.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"34.14\" fill=\"currentColor\" fill-opacity=\"1\">2/6<tspan font-size=\"16.12\" fill-opacity=\"0.5\"> STEPS</tspan></text><text x=\"367\" y=\"425.16\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"ui-monospace,SFMono-Regular,Menlo,Consolas,monospace\" font-size=\"20.86\" fill=\"currentColor\" fill-opacity=\"0.7\">00:00:05</text></svg>",
                    "width": 734
                   },
                   "type": "Svg"
@@ -740,7 +834,7 @@
                    "●"
                   ],
                   "props": {
-                   "color": "#7fe7ff",
+                   "color": "suggestion",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -750,7 +844,8 @@
                    " RUNNING"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -768,7 +863,7 @@
                    "■"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -778,7 +873,8 @@
                    " DONE"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -796,7 +892,7 @@
                    "◆"
                   ],
                   "props": {
-                   "color": "#ff5a5f",
+                   "color": "error",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -806,7 +902,8 @@
                    " FAILED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -824,7 +921,7 @@
                    "▲"
                   ],
                   "props": {
-                   "color": "#ffc857",
+                   "color": "warning",
                    "size": "caption"
                   },
                   "type": "Text"
@@ -834,7 +931,8 @@
                    " BLOCKED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -852,7 +950,8 @@
                    "□"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -862,7 +961,8 @@
                    " QUEUED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -880,7 +980,8 @@
                    "○"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -890,7 +991,8 @@
                    " STOPPED"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption"
                   },
                   "type": "Text"
@@ -929,7 +1031,7 @@
                   ],
                   "props": {
                    "bold": true,
-                   "color": "#e8ecef",
+                   "color": "text",
                    "weight": "bold",
                    "wrap": "truncate-end"
                   },
@@ -947,7 +1049,7 @@
                 "children": [
                  {
                   "props": {
-                   "borderColor": "#3a4048",
+                   "borderColor": "promptBorder",
                    "borderStyle": "single",
                    "height": 3,
                    "left": -1,
@@ -974,7 +1076,7 @@
                      "⬢"
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    },
@@ -984,7 +1086,7 @@
                     ],
                     "props": {
                      "bold": true,
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "semibold",
                      "wrap": "truncate-end"
                     },
@@ -1002,7 +1104,8 @@
                    "THIS SESSION"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "wrap": "truncate-end"
                   },
@@ -1015,7 +1118,8 @@
                      "STATE"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -1026,7 +1130,7 @@
                      "●"
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    },
@@ -1035,10 +1139,103 @@
                      " RUNNING"
                     ],
                     "props": {
-                     "color": "#7fe7ff",
+                     "color": "suggestion",
                      "size": "caption"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "MODEL"
+                      ],
+                      "props": {
+                       "color": "subtle",
+                       "dimColor": true,
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "—"
+                        ],
+                        "props": {
+                         "color": "text",
+                         "tabular": true
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "flexDirection": "row",
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "columnGap": 1,
+                     "flexDirection": "row",
+                     "marginLeft": 1
+                    },
+                    "type": "Box"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "COST"
+                      ],
+                      "props": {
+                       "color": "subtle",
+                       "dimColor": true,
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "—"
+                        ],
+                        "props": {
+                         "color": "text",
+                         "tabular": true
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         " EST."
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "flexDirection": "row",
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "columnGap": 1,
+                     "flexDirection": "row",
+                     "marginLeft": 1
+                    },
+                    "type": "Box"
                    }
                   ],
                   "props": {
@@ -1054,7 +1251,8 @@
                      "PROGRESS"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "wrap": "truncate-end"
                     },
@@ -1067,7 +1265,7 @@
                        "▰▰▰▰"
                       ],
                       "props": {
-                       "color": "#7fe7ff"
+                       "color": "suggestion"
                       },
                       "type": "Text"
                      },
@@ -1076,7 +1274,7 @@
                        "▱▱▱▱▱▱▱▱"
                       ],
                       "props": {
-                       "color": "#3a4048"
+                       "color": "promptBorder"
                       },
                       "type": "Text"
                      }
@@ -1094,7 +1292,7 @@
                        "2/6"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "tabular": true
                       },
                       "type": "Text"
@@ -1104,7 +1302,8 @@
                        " STEPS"
                       ],
                       "props": {
-                       "color": "#7e8790",
+                       "color": "subtle",
+                       "dimColor": true,
                        "size": "caption"
                       },
                       "type": "Text"
@@ -1121,7 +1320,8 @@
                      "· 33%"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -1143,7 +1343,8 @@
                        "DURATION"
                       ],
                       "props": {
-                       "color": "#7e8790",
+                       "color": "subtle",
+                       "dimColor": true,
                        "size": "caption",
                        "wrap": "truncate-end"
                       },
@@ -1156,7 +1357,7 @@
                          "00:00:05"
                         ],
                         "props": {
-                         "color": "#e8ecef",
+                         "color": "text",
                          "tabular": true
                         },
                         "type": "Text"
@@ -1182,7 +1383,8 @@
                        "TOKENS"
                       ],
                       "props": {
-                       "color": "#7e8790",
+                       "color": "subtle",
+                       "dimColor": true,
                        "size": "caption",
                        "wrap": "truncate-end"
                       },
@@ -1195,7 +1397,7 @@
                          "1,200"
                         ],
                         "props": {
-                         "color": "#e8ecef",
+                         "color": "text",
                          "tabular": true
                         },
                         "type": "Text"
@@ -1205,7 +1407,8 @@
                          " TOK"
                         ],
                         "props": {
-                         "color": "#7e8790",
+                         "color": "subtle",
+                         "dimColor": true,
                          "size": "caption"
                         },
                         "type": "Text"
@@ -1231,7 +1434,8 @@
                        "CHILDREN"
                       ],
                       "props": {
-                       "color": "#7e8790",
+                       "color": "subtle",
+                       "dimColor": true,
                        "size": "caption",
                        "wrap": "truncate-end"
                       },
@@ -1244,7 +1448,7 @@
                          "3"
                         ],
                         "props": {
-                         "color": "#e8ecef",
+                         "color": "text",
                          "tabular": true
                         },
                         "type": "Text"
@@ -1299,7 +1503,8 @@
                  "SESSION"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1319,7 +1524,8 @@
                  "STATE"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1341,7 +1547,8 @@
                  "STEPS"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1363,7 +1570,8 @@
                  "TIME"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1385,7 +1593,8 @@
                  "TOK"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -1397,6 +1606,52 @@
                "flexShrink": 0,
                "justifyContent": "flex-end",
                "width": 6
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 "MODEL"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption",
+                 "wrap": "truncate-end"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "flexShrink": 0,
+               "justifyContent": "flex-end",
+               "width": 8
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 "COST"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption",
+                 "wrap": "truncate-end"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "flexShrink": 0,
+               "justifyContent": "flex-end",
+               "width": 7
               },
               "type": "Box"
              }
@@ -1418,7 +1673,7 @@
                    "⬢ "
                   ],
                   "props": {
-                   "color": "#7fe7ff"
+                   "color": "suggestion"
                   },
                   "type": "Text"
                  }
@@ -1438,22 +1693,61 @@
                     ],
                     "props": {
                      "bold": true,
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "bold",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "            "
+                          ],
+                          "props": {
+                           "color": "text"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "agent-watch"
+                        },
+                        "props": {
+                         "key": "row-main",
+                         "label": "            ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "agent-watch"
-                  },
                   "props": {
-                   "key": "row-main",
-                   "label": "THIS SESSION",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1468,26 +1762,45 @@
                   "children": [
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       "●"
+                      ],
+                      "props": {
+                       "color": "suggestion"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    },
                    {
                     "children": [
-                     " RUNNING"
+                     {
+                      "children": [
+                       "RUNNING"
+                      ],
+                      "props": {
+                       "color": "suggestion",
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff",
-                     "size": "caption"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexDirection": "column"
+                   "alignItems": "center",
+                   "columnGap": 1,
+                   "flexDirection": "row"
                   },
                   "type": "Box"
                  }
@@ -1507,7 +1820,7 @@
                    "2/6"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "tabular": true
                   },
                   "type": "Text"
@@ -1528,7 +1841,8 @@
                    "5s"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1550,7 +1864,8 @@
                    "1.2k"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1562,6 +1877,52 @@
                  "flexShrink": 0,
                  "justifyContent": "flex-end",
                  "width": 6
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 8
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "—"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 7
                 },
                 "type": "Box"
                }
@@ -1581,20 +1942,59 @@
                    "▾ HIDE"
                   ],
                   "props": {
-                   "color": "#6b737d"
+                   "color": "inactive"
                   },
                   "type": "Text"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "      "
+                        ],
+                        "props": {
+                         "color": "inactive"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "press": {
+                       "plugin": "agent-watch"
+                      },
+                      "props": {
+                       "key": "toggle-list",
+                       "label": "      ",
+                       "plain": true
+                      },
+                      "type": "Button"
+                     }
+                    ],
+                    "props": {
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "height": 1,
+                   "left": 0,
+                   "overflow": "hidden",
+                   "position": "absolute",
+                   "top": 0,
+                   "width": "100%"
+                  },
+                  "type": "Box"
                  }
                 ],
-                "press": {
-                 "plugin": "agent-watch"
-                },
                 "props": {
-                 "key": "toggle-list",
-                 "label": "▾ HIDE",
-                 "plain": true
+                 "flexDirection": "row",
+                 "flexShrink": 1
                 },
-                "type": "Button"
+                "type": "Box"
                }
               ],
               "props": {
@@ -1607,7 +2007,8 @@
                "  +1 more"
               ],
               "props": {
-               "color": "#7e8790",
+               "color": "subtle",
+               "dimColor": true,
                "size": "caption"
               },
               "type": "Text"
@@ -1631,7 +2032,7 @@
                    "  ⬢ "
                   ],
                   "props": {
-                   "color": "#7fe7ff"
+                   "color": "suggestion"
                   },
                   "type": "Text"
                  }
@@ -1648,7 +2049,8 @@
                    "S02 ·"
                   ],
                   "props": {
-                   "color": "#7e8790"
+                   "color": "subtle",
+                   "dimColor": true
                   },
                   "type": "Text"
                  }
@@ -1668,22 +2070,61 @@
                     ],
                     "props": {
                      "bold": true,
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "bold",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "         "
+                          ],
+                          "props": {
+                           "color": "text"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "agent-watch"
+                        },
+                        "props": {
+                         "key": "row-run:wf_1",
+                         "label": "         ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "agent-watch"
-                  },
                   "props": {
-                   "key": "row-run:wf_1",
-                   "label": "WF review",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1698,26 +2139,45 @@
                   "children": [
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       "●"
+                      ],
+                      "props": {
+                       "color": "suggestion"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    },
                    {
                     "children": [
-                     " RUNNING"
+                     {
+                      "children": [
+                       "RUNNING"
+                      ],
+                      "props": {
+                       "color": "suggestion",
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff",
-                     "size": "caption"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexDirection": "column"
+                   "alignItems": "center",
+                   "columnGap": 1,
+                   "flexDirection": "row"
                   },
                   "type": "Box"
                  }
@@ -1737,7 +2197,7 @@
                    "1/2"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "tabular": true
                   },
                   "type": "Text"
@@ -1758,7 +2218,8 @@
                    "4s"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1780,7 +2241,8 @@
                    "1.2k"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1792,6 +2254,52 @@
                  "flexShrink": 0,
                  "justifyContent": "flex-end",
                  "width": 6
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 8
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "—"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 7
                 },
                 "type": "Box"
                }
@@ -1807,7 +2315,8 @@
                "    +2 more"
               ],
               "props": {
-               "color": "#7e8790",
+               "color": "subtle",
+               "dimColor": true,
                "size": "caption"
               },
               "type": "Text"
@@ -1831,7 +2340,7 @@
                    "  ⬢ "
                   ],
                   "props": {
-                   "color": "#7fe7ff"
+                   "color": "suggestion"
                   },
                   "type": "Text"
                  }
@@ -1848,7 +2357,8 @@
                    "S01 ·"
                   ],
                   "props": {
-                   "color": "#7e8790"
+                   "color": "subtle",
+                   "dimColor": true
                   },
                   "type": "Text"
                  }
@@ -1868,22 +2378,61 @@
                     ],
                     "props": {
                      "bold": true,
-                     "color": "#e8ecef",
+                     "color": "text",
                      "weight": "bold",
                      "wrap": "truncate-end"
                     },
                     "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "             "
+                          ],
+                          "props": {
+                           "color": "text"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "agent-watch"
+                        },
+                        "props": {
+                         "key": "row-orch",
+                         "label": "             ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
                    }
                   ],
-                  "press": {
-                   "plugin": "agent-watch"
-                  },
                   "props": {
-                   "key": "row-orch",
-                   "label": "ORCH BALANCED",
-                   "plain": true
+                   "flexDirection": "row",
+                   "flexShrink": 1
                   },
-                  "type": "Button"
+                  "type": "Box"
                  }
                 ],
                 "props": {
@@ -1898,26 +2447,45 @@
                   "children": [
                    {
                     "children": [
-                     "●"
+                     {
+                      "children": [
+                       "●"
+                      ],
+                      "props": {
+                       "color": "suggestion"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    },
                    {
                     "children": [
-                     " RUNNING"
+                     {
+                      "children": [
+                       "RUNNING"
+                      ],
+                      "props": {
+                       "color": "suggestion",
+                       "size": "caption",
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     }
                     ],
                     "props": {
-                     "color": "#7fe7ff",
-                     "size": "caption"
+                     "flexShrink": 0
                     },
-                    "type": "Text"
+                    "type": "Box"
                    }
                   ],
                   "props": {
-                   "flexDirection": "column"
+                   "alignItems": "center",
+                   "columnGap": 1,
+                   "flexDirection": "row"
                   },
                   "type": "Box"
                  }
@@ -1937,7 +2505,7 @@
                    "1/3"
                   ],
                   "props": {
-                   "color": "#e8ecef",
+                   "color": "text",
                    "tabular": true
                   },
                   "type": "Text"
@@ -1958,7 +2526,8 @@
                    "5s"
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1980,7 +2549,8 @@
                    ""
                   ],
                   "props": {
-                   "color": "#7e8790",
+                   "color": "subtle",
+                   "dimColor": true,
                    "size": "caption",
                    "tabular": true
                   },
@@ -1992,6 +2562,52 @@
                  "flexShrink": 0,
                  "justifyContent": "flex-end",
                  "width": 6
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 8
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   ""
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "justifyContent": "flex-end",
+                 "width": 7
                 },
                 "type": "Box"
                }
@@ -2013,7 +2629,7 @@
                      "    ● "
                     ],
                     "props": {
-                     "color": "#7fe7ff"
+                     "color": "suggestion"
                     },
                     "type": "Text"
                    }
@@ -2032,21 +2648,60 @@
                        "T1 · builder · Write the model"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                              "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "agent-watch"
+                          },
+                          "props": {
+                           "key": "row-task-T1",
+                           "label": "                              ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
                      }
                     ],
-                    "press": {
-                     "plugin": "agent-watch"
-                    },
                     "props": {
-                     "key": "row-task-T1",
-                     "label": "T1 · builder · Write the model",
-                     "plain": true
+                     "flexDirection": "row",
+                     "flexShrink": 1
                     },
-                    "type": "Button"
+                    "type": "Box"
                    }
                   ],
                   "props": {
@@ -2061,26 +2716,45 @@
                     "children": [
                      {
                       "children": [
-                       "●"
+                       {
+                        "children": [
+                         "●"
+                        ],
+                        "props": {
+                         "color": "suggestion"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " RUNNING"
+                       {
+                        "children": [
+                         "RUNNING"
+                        ],
+                        "props": {
+                         "color": "suggestion",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7fe7ff",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -2100,7 +2774,7 @@
                      "0/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -2121,7 +2795,8 @@
                      "4s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2143,7 +2818,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2155,6 +2831,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "m"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     ""
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -2170,7 +2892,8 @@
                  "      claude-sonnet-5-5/high"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -2194,7 +2917,8 @@
                      "    □ "
                     ],
                     "props": {
-                     "color": "#7e8790"
+                     "color": "subtle",
+                     "dimColor": true
                     },
                     "type": "Text"
                    }
@@ -2213,21 +2937,60 @@
                        "T3 · tester · Test it"
                       ],
                       "props": {
-                       "color": "#e8ecef",
+                       "color": "text",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                     "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "agent-watch"
+                          },
+                          "props": {
+                           "key": "row-task-T3",
+                           "label": "                     ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
                      }
                     ],
-                    "press": {
-                     "plugin": "agent-watch"
-                    },
                     "props": {
-                     "key": "row-task-T3",
-                     "label": "T3 · tester · Test it",
-                     "plain": true
+                     "flexDirection": "row",
+                     "flexShrink": 1
                     },
-                    "type": "Button"
+                    "type": "Box"
                    }
                   ],
                   "props": {
@@ -2242,26 +3005,47 @@
                     "children": [
                      {
                       "children": [
-                       "□"
+                       {
+                        "children": [
+                         "□"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7e8790"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " QUEUED"
+                       {
+                        "children": [
+                         "QUEUED"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#7e8790",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -2281,7 +3065,7 @@
                      "0/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -2302,7 +3086,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2324,7 +3109,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2336,6 +3122,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -2351,7 +3183,8 @@
                  "      WAITS ON T1, T2"
                 ],
                 "props": {
-                 "color": "#7e8790",
+                 "color": "subtle",
+                 "dimColor": true,
                  "size": "caption",
                  "wrap": "truncate-end"
                 },
@@ -2375,7 +3208,7 @@
                      "    ▲ "
                     ],
                     "props": {
-                     "color": "#ffc857"
+                     "color": "warning"
                     },
                     "type": "Text"
                    }
@@ -2394,21 +3227,60 @@
                        "T2 · reviewer · Review it"
                       ],
                       "props": {
-                       "color": "#b4bbc2",
+                       "color": "inactive",
                        "wrap": "truncate-end"
                       },
                       "type": "Text"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                         "
+                            ],
+                            "props": {
+                             "color": "inactive"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "agent-watch"
+                          },
+                          "props": {
+                           "key": "row-task-T2",
+                           "label": "                         ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
                      }
                     ],
-                    "press": {
-                     "plugin": "agent-watch"
-                    },
                     "props": {
-                     "key": "row-task-T2",
-                     "label": "T2 · reviewer · Review it",
-                     "plain": true
+                     "flexDirection": "row",
+                     "flexShrink": 1
                     },
-                    "type": "Button"
+                    "type": "Box"
                    }
                   ],
                   "props": {
@@ -2423,26 +3295,45 @@
                     "children": [
                      {
                       "children": [
-                       "▲"
+                       {
+                        "children": [
+                         "▲"
+                        ],
+                        "props": {
+                         "color": "warning"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#ffc857"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      },
                      {
                       "children": [
-                       " BLOCKED"
+                       {
+                        "children": [
+                         "BLOCKED"
+                        ],
+                        "props": {
+                         "color": "warning",
+                         "size": "caption",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       }
                       ],
                       "props": {
-                       "color": "#ffc857",
-                       "size": "caption"
+                       "flexShrink": 0
                       },
-                      "type": "Text"
+                      "type": "Box"
                      }
                     ],
                     "props": {
-                     "flexDirection": "column"
+                     "alignItems": "center",
+                     "columnGap": 1,
+                     "flexDirection": "row"
                     },
                     "type": "Box"
                    }
@@ -2462,7 +3353,7 @@
                      "1/1"
                     ],
                     "props": {
-                     "color": "#e8ecef",
+                     "color": "text",
                      "tabular": true
                     },
                     "type": "Text"
@@ -2483,7 +3374,8 @@
                      "0s"
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2505,7 +3397,8 @@
                      ""
                     ],
                     "props": {
-                     "color": "#7e8790",
+                     "color": "subtle",
+                     "dimColor": true,
                      "size": "caption",
                      "tabular": true
                     },
@@ -2517,6 +3410,52 @@
                    "flexShrink": 0,
                    "justifyContent": "flex-end",
                    "width": 6
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 8
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "—"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 0,
+                   "justifyContent": "flex-end",
+                   "width": 7
                   },
                   "type": "Box"
                  }
@@ -2546,10 +3485,81 @@
             "children": [
              {
               "children": [
-               "AGENT-WATCH 0.10.0"
+               {
+                "children": [
+                 "▸ AGENT TYPES · 2"
+                ],
+                "props": {
+                 "color": "inactive"
+                },
+                "type": "Text"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "                 "
+                      ],
+                      "props": {
+                       "color": "inactive"
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "press": {
+                     "plugin": "agent-watch"
+                    },
+                    "props": {
+                     "key": "toggle-types",
+                     "label": "                 ",
+                     "plain": true
+                    },
+                    "type": "Button"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "height": 1,
+                 "left": 0,
+                 "overflow": "hidden",
+                 "position": "absolute",
+                 "top": 0,
+                 "width": "100%"
+                },
+                "type": "Box"
+               }
               ],
               "props": {
-               "color": "#7e8790",
+               "flexDirection": "row",
+               "flexShrink": 1
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "flexDirection": "column",
+             "marginTop": 1
+            },
+            "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               "AGENT-WATCH 0.15.0"
+              ],
+              "props": {
+               "color": "subtle",
+               "dimColor": true,
                "size": "caption"
               },
               "type": "Text"
@@ -2576,7 +3586,6 @@
        }
       ],
       "props": {
-       "backgroundColor": "#15181c",
        "flexDirection": "column",
        "paddingX": 2,
        "paddingY": 1,
@@ -2592,7 +3601,7 @@
           "props": {
            "alt": "Resize handle",
            "height": 3,
-           "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"3\" viewBox=\"0 0 64 3\"><rect width=\"64\" height=\"3\" fill=\"#6b737d\"/></svg>",
+           "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"3\" viewBox=\"0 0 64 3\"><rect width=\"64\" height=\"3\" fill=\"currentColor\" fill-opacity=\"0.7\"/></svg>",
            "width": 64
           },
           "type": "Svg"
@@ -2618,16 +3627,14 @@
              "DRAG ↕ TO SIZE"
             ],
             "props": {
-             "backgroundColor": "#1c2026",
-             "color": "#e8ecef",
+             "color": "text",
              "size": "caption"
             },
             "type": "Text"
            }
           ],
           "props": {
-           "backgroundColor": "#1c2026",
-           "borderColor": "#3a4048",
+           "borderColor": "promptBorder",
            "borderStyle": "single",
            "paddingX": 1
           },
@@ -2657,16 +3664,16 @@
          "key": "sessions-handle",
          "module": "hooks/handle.tsx",
          "props": {
-          "bracket": "#e8ecef",
-          "edge": "#3a4048",
-          "hot": "#7fe7ff",
+          "bracket": "text",
+          "edge": "promptBorder",
+          "hot": "suggestion",
           "isAuto": true,
           "isFramed": true,
-          "line": "#6b737d",
+          "line": "inactive",
           "min": 8,
-          "rows": 67,
+          "rows": 69,
           "surface": "desktop",
-          "text": "#7e8790"
+          "text": "subtle"
          },
          "width": "100%"
         },

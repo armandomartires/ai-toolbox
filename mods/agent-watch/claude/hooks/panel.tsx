@@ -7,8 +7,8 @@ import { drawnBackground, memberCaption, sessionTree, tokensText } from './sessi
 import { shortModel, spendText } from './price'
 import { typeEntry, typeStats } from './stats'
 import type { Member, SessionNode } from './sessions'
-import { color, controlToken, hms, kit, theme } from './sigma'
-import type { Token } from './sigma'
+import { CONTROL, PEAK, hms, kit, paint } from './design'
+import type { Role } from './design'
 import { arcs, chartAgents, chartFailed, chartRunning, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
 
 // The Sessions panel (ADR-0046, ADR-0047): the KPI row, the sunburst, the
@@ -73,7 +73,7 @@ export const tableColumns = (body: number) => {
 /** The rows the KPI row (a label, a value and a caption, and the margin above) and the selected-element panel take. */
 const KPI_ROWS = 4
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it under the table, so the person sees which copy draws the panel. */
-export const VERSION = '0.14.2'
+export const VERSION = '0.15.0'
 const PANEL_ROWS = 9
 /** The compact strip's rows: its margin and its line. */
 const STRIP_ROWS = 2
@@ -308,10 +308,10 @@ export async function renderSessions(
   })
   const { hasChart, hasKpi, hasSelected, chartGap, headGap, chartPx, chartColumns, chartWidth } = layout
 
-  // A fold toggle (`▾ HIDE` open, `▸ SHOW …` folded) in the control token, with its hotkey on the terminal only.
+  // A fold toggle (`▾ HIDE` open, `▸ SHOW …` folded) in the control role, with its hotkey on the terminal only.
   // Every press here is a `pressable`: a desktop draws a Button's words in its own colour, so there they are a Text beside it (TASK-0241).
   const foldButton = (key: string, hotkey: string | undefined, text: string, flip: () => void) =>
-    pressable({ key, label: text, token: controlToken(), hotkey: isTerminal ? hotkey : undefined, onPress: flip }, <Text color={color(controlToken())}>{text}</Text>)
+    pressable({ key, label: text, role: CONTROL, hotkey: isTerminal ? hotkey : undefined, onPress: flip }, <Text {...paint(CONTROL)}>{text}</Text>)
   const flipList = () => void update($, listCollapsed, now => !now)
   const flipTypes = () => void update($, typesCollapsed, now => !now)
 
@@ -336,10 +336,11 @@ export async function renderSessions(
     const indent = '  '.repeat(Math.min(4, one.depth))
     const fixedCols = COL.state + COL.steps + COL.time + COL.tok + 4 + (hasCost ? COL.cost + 1 : 0) + (hasModel ? COL.model + 1 : 0)
     const code = shownCode(arc?.code ?? '', one.name)
-    const name = fit(`${isViewed ? '▸' : ''}${one.name}`, Math.max(8, body - indent.length - 2 - fixedCols - 1 - (code === '' ? 0 : code.length + 3)))
-    const fill = isSelected ? { backgroundColor: color('raised') } : {}
+    const name = fit(`${isSelected ? '›' : ''}${isViewed ? '▸' : ''}${one.name}`, Math.max(8, body - indent.length - 2 - fixedCols - 1 - (code === '' ? 0 : code.length + 3)))
+    // The selected row is the one peak of the panel: primary and bold, never a fill (ADR-0071).
+    const peak = isSelected ? PEAK : {}
     const press = () => void update($, selected, now => (now === one.key ? null : one.key))
-    const nameToken: Token = one.isActive || isViewed || isSelected ? 'text-1' : 'text-2'
+    const nameRole: Role = one.isActive || isViewed || isSelected ? 'primary' : 'body'
     const steps = arc !== undefined && arc.progress.total > 0 ? `${arc.progress.done}/${arc.progress.total}` : ''
     const time = arc !== undefined && arc.duration > 0 ? elapsed(arc.duration) : ''
     const tokens = arc !== undefined && arc.tokens > 0 ? tokensText(arc.tokens) : ''
@@ -347,19 +348,19 @@ export async function renderSessions(
     const model = one.isUnrun ? '—' : shortModel(arc?.model, COL.model)
     const cost = one.isUnrun ? '—' : arc === undefined ? '' : spendText(arc.spend)
     return (
-      <Box flexDirection="row" columnGap={1} {...fill}>
+      <Box flexDirection="row" columnGap={1}>
         <Box flexShrink={0}>
-          <Text color={color(tone)} {...fill}>{`${indent}${one.kind === 'session' ? '⬢' : stateGlyph(one.status, one.badge)} `}</Text>
+          <Text {...paint(tone)} {...peak}>{`${indent}${one.kind === 'session' ? '⬢' : stateGlyph(one.status, one.badge)} `}</Text>
         </Box>
         {code !== '' && (
           <Box flexShrink={0}>
-            <Text color={color('text-3')} {...fill}>{`${code} ·`}</Text>
+            <Text {...paint('label')}>{`${code} ·`}</Text>
           </Box>
         )}
         <Box flexGrow={1} flexShrink={1}>
           {pressable(
-            { key: `row-${one.key}`, label: name, token: nameToken, onPress: press },
-            <Text color={color(nameToken)} weight={one.kind === 'session' ? 'bold' : undefined} wrap="truncate-end" {...fill}>{name}</Text>,
+            { key: `row-${one.key}`, label: name, role: nameRole, onPress: press },
+            <Text {...paint(nameRole)} {...(one.kind === 'session' ? PEAK : peak)} wrap="truncate-end">{name}</Text>,
           )}
         </Box>
         {column(
@@ -367,18 +368,18 @@ export async function renderSessions(
           // The glyph and its word on one line, as the SESSION column draws its glyph and name: each part a box that does not shrink, a gap between them and no leading space for a desktop to wrap at.
           <Box flexDirection="row" columnGap={1} alignItems="center">
             <Box flexShrink={0}>
-              <Text color={color(tone)} {...fill}>{stateGlyph(one.status, one.badge)}</Text>
+              <Text {...paint(tone)} {...peak}>{stateGlyph(one.status, one.badge)}</Text>
             </Box>
             <Box flexShrink={0}>
-              <Text color={color(tone)} size="caption" wrap="truncate-end" {...fill}>{stateWord(one.status, one.badge)}</Text>
+              <Text {...paint(tone)} size="caption" wrap="truncate-end">{stateWord(one.status, one.badge)}</Text>
             </Box>
           </Box>,
         )}
-        {column(COL.steps, <Text color={color('text-1')} tabular {...fill}>{steps}</Text>)}
-        {column(COL.time, <Text color={color('text-3')} tabular size="caption" {...fill}>{time}</Text>)}
-        {column(COL.tok, <Text color={color('text-3')} tabular size="caption" {...fill}>{tokens}</Text>)}
-        {hasModel && column(COL.model, <Text color={color('text-3')} size="caption" wrap="truncate-end" {...fill}>{model}</Text>)}
-        {hasCost && column(COL.cost, <Text color={color('text-3')} tabular size="caption" {...fill}>{cost}</Text>)}
+        {column(COL.steps, <Text {...paint('primary')} tabular>{steps}</Text>)}
+        {column(COL.time, <Text {...paint('label')} tabular size="caption">{time}</Text>)}
+        {column(COL.tok, <Text {...paint('label')} tabular size="caption">{tokens}</Text>)}
+        {hasModel && column(COL.model, <Text {...paint('label')} size="caption" wrap="truncate-end">{model}</Text>)}
+        {hasCost && column(COL.cost, <Text {...paint('label')} tabular size="caption">{cost}</Text>)}
       </Box>
     )
   }
@@ -389,7 +390,7 @@ export async function renderSessions(
     return (
       <Box key={`member-${member.key}`} flexDirection="column">
         {tableRow({ key: member.key, depth, kind: 'member', name: member.label, agentId: member.agentId, status: member.status, badge: member.badge, isActive: member.isActive, isUnrun: member.taskId !== undefined && member.row === undefined })}
-        {caption !== '' && <Text color={color('text-3')} size="caption" wrap="truncate-end">{`${indent}  ${caption}`}</Text>}
+        {caption !== '' && <Text {...paint('label')} size="caption" wrap="truncate-end">{`${indent}  ${caption}`}</Text>}
       </Box>
     )
   }
@@ -409,13 +410,13 @@ export async function renderSessions(
       <Box key={`head-${node.key}`} flexDirection="column" marginTop={node === tree[0] ? headGap : 1}>
         {tableRow({ key: node.key, depth: node.depth, kind: 'session', name: node.name, agentId: node.agentId, status: node.status, badge: node.badge, isActive: node.isActive })}
         {fold}
-        {!isListFoldedNow && caption !== '' && <Text color={color('text-3')} size="caption" wrap="truncate-end">{`${indent}  ${caption}`}</Text>}
+        {!isListFoldedNow && caption !== '' && <Text {...paint('label')} size="caption" wrap="truncate-end">{`${indent}  ${caption}`}</Text>}
         {!isListFoldedNow && (cut?.members ?? []).map(member => treeMember(member, node.depth + 1))}
         {!isListFoldedNow && cut !== undefined && cut.hidden > 0 && (
-          <Text color={color('text-3')} size="caption">{`${indent}  +${cut.hidden} more`}</Text>
+          <Text {...paint('label')} size="caption">{`${indent}  +${cut.hidden} more`}</Text>
         )}
         {node.kind === 'main' && node.running.length + node.completed.length === 0 && tree.length === 1 && (
-          <Text color={color('text-3')}>{`${indent}  No subagent yet.`}</Text>
+          <Text {...paint('label')}>{`${indent}  No subagent yet.`}</Text>
         )}
       </Box>
     )
@@ -435,7 +436,7 @@ export async function renderSessions(
         { label: 'Tokens', value: tokensText(main?.tokens ?? 0), caption: 'TOK' },
         // At list prices on a date, not the bill (README); `—` when nothing spent could be priced.
         { label: 'Cost', value: main === undefined ? '$0.00' : spendText(main.spend) || '$0.00', caption: 'est.' },
-        { label: 'Failed', value: String(failed), status: failed > 0 ? 'red' : undefined },
+        { label: 'Failed', value: String(failed), status: failed > 0 ? 'critical' : undefined },
       ])}
     </Box>
   )
@@ -445,8 +446,8 @@ export async function renderSessions(
     <Box flexDirection="row" flexWrap="wrap" columnGap={2} justifyContent="center">
       {(['running', 'completed', 'failed', 'blocked', 'queued', 'stopped'] as const).map(status => (
         <Box flexDirection="row">
-          <Text color={color(stateTone(status))} size="caption">{stateGlyph(status)}</Text>
-          <Text color={color('text-3')} size="caption">{` ${stateWord(status)}`}</Text>
+          <Text {...paint(stateTone(status))} size="caption">{stateGlyph(status)}</Text>
+          <Text {...paint('label')} size="caption">{` ${stateWord(status)}`}</Text>
         </Box>
       ))}
     </Box>
@@ -460,7 +461,7 @@ export async function renderSessions(
   const isOneViewed = oneAgent !== undefined && oneAgent === viewing
   const openOne = () => void $.ui.view(isOneViewed ? {} : { agentId: oneAgent })
   const transcriptWords = isOneViewed ? 'CLOSE TRANSCRIPT' : 'OPEN TRANSCRIPT'
-  const transcript = pressable({ key: 'transcript', label: transcriptWords, token: 'text-1', onPress: openOne }, <Text color={color('text-1')} weight="semibold">{transcriptWords}</Text>)
+  const transcript = pressable({ key: 'transcript', label: transcriptWords, role: 'primary', onPress: openOne }, <Text {...paint('primary')} weight="semibold">{transcriptWords}</Text>)
   const oneWord = one === undefined || oneArc === undefined ? '' : stateWord(one.status, oneArc.badge)
   const oneModel = one === undefined ? '—' : shortModel(one.model) || '—'
   const oneCost = one === undefined ? '—' : spendText(one.spend) || '—'
@@ -472,23 +473,23 @@ export async function renderSessions(
           { title: 'Selected', width: body },
           <Box flexDirection="column">
             <Box flexDirection="row" columnGap={1}>
-              <Text color={color(one.tone)}>{oneArc.kind === 'session' ? '⬢' : one.glyph}</Text>
-              {shownCode(one.code, one.name) !== '' && <Text color={color('text-3')}>{`${one.code} ·`}</Text>}
-              <Text color={color('text-1')} weight="semibold" wrap="truncate-end">{one.name}</Text>
+              <Text {...paint(one.tone)}>{oneArc.kind === 'session' ? '⬢' : one.glyph}</Text>
+              {shownCode(one.code, one.name) !== '' && <Text {...paint('label')}>{`${one.code} ·`}</Text>}
+              <Text {...paint('primary')} weight="semibold" wrap="truncate-end">{one.name}</Text>
             </Box>
-            <Text color={color('text-3')} size="caption" wrap="truncate-end">{one.path}</Text>
+            <Text {...paint('label')} size="caption" wrap="truncate-end">{one.path}</Text>
             <Box flexDirection="row" columnGap={1}>
               {label('State')}
-              <Text color={color(one.tone)}>{one.glyph}</Text>
-              <Text color={color(one.tone)} size="caption">{` ${oneWord}`}</Text>
+              <Text {...paint(one.tone)}>{one.glyph}</Text>
+              <Text {...paint(one.tone)} size="caption">{` ${oneWord}`}</Text>
               {oneFields.hasModel && <Box flexDirection="row" columnGap={1} marginLeft={1}>{label('Model')}{value(oneModel)}</Box>}
               <Box flexDirection="row" columnGap={1} marginLeft={1}>{label('Cost')}{value(oneCost, oneFields.hasEst ? 'est.' : undefined)}</Box>
             </Box>
             <Box flexDirection="row" columnGap={1}>
               {label('Progress')}
-              {meter(one.done, one.total, 12, one.tone as Token)}
+              {meter(one.done, one.total, 12, one.tone)}
               {value(`${one.done}/${one.total}`, 'STEPS')}
-              <Text color={color('text-3')} size="caption" tabular>{`· ${one.total > 0 ? Math.round((one.done / one.total) * 100) : 0}%`}</Text>
+              <Text {...paint('label')} size="caption" tabular>{`· ${one.total > 0 ? Math.round((one.done / one.total) * 100) : 0}%`}</Text>
             </Box>
             <Box flexDirection="row" columnGap={2}>
               <Box flexDirection="row" columnGap={1}>{label('Duration')}{value(hms(one.duration))}</Box>
@@ -507,14 +508,14 @@ export async function renderSessions(
       ? null
       : (
           <Box flexDirection="row" columnGap={1} marginTop={1}>
-            <Text color={color(one.tone)}>{oneArc.kind === 'session' ? '⬢' : one.glyph}</Text>
-            {shownCode(one.code, one.name) !== '' && <Text color={color('text-3')}>{`${one.code} ·`}</Text>}
+            <Text {...paint(one.tone)}>{oneArc.kind === 'session' ? '⬢' : one.glyph}</Text>
+            {shownCode(one.code, one.name) !== '' && <Text {...paint('label')}>{`${one.code} ·`}</Text>}
             <Box flexShrink={1}>
-              <Text color={color('text-1')} weight="semibold" wrap="truncate-end">{one.name}</Text>
+              <Text {...paint('primary')} weight="semibold" wrap="truncate-end">{one.name}</Text>
             </Box>
             <Box flexShrink={0} flexDirection="row">
-              <Text color={color(one.tone)} size="caption">{`· ${one.glyph} ${stateWord(one.status, oneArc.badge)}`}</Text>
-              <Text color={color('text-3')} size="caption" tabular>{` · ${one.done}/${one.total} · ${tokensText(one.tokens)} TOK${one.spend.priced > 0 ? ` · ${spendText(one.spend)}` : ''}`}</Text>
+              <Text {...paint(one.tone)} size="caption">{`· ${one.glyph} ${stateWord(one.status, oneArc.badge)}`}</Text>
+              <Text {...paint('label')} size="caption" tabular>{` · ${one.done}/${one.total} · ${tokensText(one.tokens)} TOK${one.spend.priced > 0 ? ` · ${spendText(one.spend)}` : ''}`}</Text>
             </Box>
             {oneAgent !== undefined && (
               transcript
@@ -535,11 +536,11 @@ export async function renderSessions(
         <Box flexDirection="column" marginTop={chartGap}>
           <Box flexDirection="row" justifyContent="center">
             {isTerminal ? (
-              <Raster key="sunburst" columns={chartColumns} rows={Math.floor(chartColumns / 2)} cells={sunburstCells(chart, chartColumns, Math.floor(chartColumns / 2), theme(), chartOpts)} />
+              <Raster key="sunburst" columns={chartColumns} rows={Math.floor(chartColumns / 2)} cells={sunburstCells(chart, chartColumns, Math.floor(chartColumns / 2), chartOpts)} />
             ) : (
               <Box>
                 <Svg
-                  source={sunburstSvg(chart, chartPx, theme(), chartOpts)}
+                  source={sunburstSvg(chart, chartPx, chartOpts)}
                   width={chartWidth}
                   height={chartWidth}
                   alt={`Sessions: ${tree.length} sessions, ${chartAgents(chart)} agents, ${chartRunning(chart)} running`}
@@ -566,14 +567,14 @@ export async function renderSessions(
         <Box flexDirection="column" marginTop={1}>
           {foldButton('toggle-types', 't', isTypesFolded ? `▸ AGENT TYPES · ${types.length}` : '▾ AGENT TYPES', flipTypes)}
           {!isTypesFolded && types.slice(0, TYPES_MAX).map(one => (
-            <Text key={`type-${one.type}`} color={color('text-2')} size="caption" wrap="truncate-end">{`  ${typeEntry(one)}`}</Text>
+            <Text key={`type-${one.type}`} {...paint('body')} size="caption" wrap="truncate-end">{`  ${typeEntry(one)}`}</Text>
           ))}
-          {!isTypesFolded && types.length > TYPES_MAX && <Text color={color('text-3')} size="caption">{`  +${types.length - TYPES_MAX} more`}</Text>}
+          {!isTypesFolded && types.length > TYPES_MAX && <Text {...paint('label')} size="caption">{`  +${types.length - TYPES_MAX} more`}</Text>}
         </Box>
       )}
       {!isTerminal && (
         <Box marginTop={1} justifyContent="flex-end">
-          <Text key="agent-watch-version" color={color('text-3')} size="caption">{`AGENT-WATCH ${VERSION}`}</Text>
+          <Text key="agent-watch-version" {...paint('label')} size="caption">{`AGENT-WATCH ${VERSION}`}</Text>
         </Box>
       )}
     </Box>
