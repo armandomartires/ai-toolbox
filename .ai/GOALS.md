@@ -736,6 +736,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T027_CompassCodexBundleLayout.md
 - [?] S019.T028 — task-compass 0.14.0: at most 3 columns, a start and completion date per sprint, a done sprint starts folded
   .ai/tasks/S019.T028_CompassThreeColumnsDatesFold.md
+- [x] S019.T029 — mcp-tool-lock.py: a bounded read and the whole server tree ended (B-077)
+  .ai/tasks/S019.T029_ToolLockBoundedServer.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

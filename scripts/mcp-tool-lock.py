@@ -36,14 +36,74 @@ def tool_hash(tool: dict) -> str:
     return hashlib.sha256(canon({k: tool[k] for k in FIELDS if k in tool}).encode()).hexdigest()
 
 
+def stop_tree(proc: subprocess.Popen) -> None:
+    """End the server and everything it started, each step bounded (S019.T029).
+    On Windows kill() ends only a launcher such as uv, leaving the venv launcher
+    and interpreter running, so the tree goes by taskkill, as in
+    tests/smoke-mcp.sh (S018.T005); elsewhere the server leads its own process
+    group, which is signalled whole."""
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        except (subprocess.TimeoutExpired, OSError):
+            proc.kill()
+    else:
+        import signal
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(proc.pid, sig)
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=5)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        # The leader may be gone while a child that ignored TERM is not.
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def list_tools(argv: list[str], cwd: str, env: dict, timeout: int = 120) -> list[dict]:
+    """The server's tools, the whole exchange bounded by `timeout` seconds."""
+    import queue
+    import threading
+    import time
     proc = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                            encoding="utf-8")
+                            encoding="utf-8", start_new_session=os.name != "nt")
+    lines: queue.Queue = queue.Queue()
+
+    def read():
+        try:
+            for line in proc.stdout:
+                lines.put(line)
+        except (ValueError, OSError):
+            pass
+        finally:
+            lines.put(None)
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    deadline = time.monotonic() + timeout
+
     def send(msg):
         proc.stdin.write(json.dumps(msg) + "\n"); proc.stdin.flush()
     def recv(want):
-        for line in proc.stdout:
+        while True:
+            left = deadline - time.monotonic()
+            try:
+                line = lines.get(timeout=max(left, 0)) if left > 0 else lines.get_nowait()
+            except queue.Empty:
+                raise RuntimeError("no reply to request %d within %ss" % (want, timeout)) from None
+            if line is None:
+                raise RuntimeError("server closed stdout before answering request %d" % want)
             line = line.strip()
             if not line.startswith("{"):
                 continue
@@ -52,7 +112,6 @@ def list_tools(argv: list[str], cwd: str, env: dict, timeout: int = 120) -> list
                 if "error" in msg:
                     raise RuntimeError("server error: %s" % msg["error"])
                 return msg["result"]
-        raise RuntimeError("server closed stdout before answering request %d" % want)
     try:
         send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-06-18", "capabilities": {},
@@ -70,8 +129,15 @@ def list_tools(argv: list[str], cwd: str, env: dict, timeout: int = 120) -> list
             if not cursor:
                 return tools
     finally:
-        proc.kill()
-        proc.wait(timeout=10)
+        # No server process outlives the call; a pipe is closed only once its
+        # reader is done, since closing it under a blocked read waits on its lock.
+        stop_tree(proc)
+        reader.join(5)
+        for pipe in ([proc.stdin] + ([] if reader.is_alive() else [proc.stdout])):
+            try:
+                pipe.close()
+            except (ValueError, OSError):
+                pass
 
 
 def load_manifest(server_dir: Path) -> dict:
@@ -154,6 +220,71 @@ for line in sys.stdin:
 '''
 
 
+SILENT = r'''
+import sys, time
+sys.stdin.readline()
+time.sleep(600)
+'''
+
+# A launcher like uv: it starts the real server as a child and relays its pipes.
+LAUNCHER = r'''
+import subprocess, sys
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+open(sys.argv[1], "w").write(str(child.pid))
+exec(open(sys.argv[2]).read())
+'''
+
+
+def alive(pid: int) -> bool:
+    if os.name == "nt":
+        out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid], capture_output=True, text=True).stdout
+        return str(pid) in out
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:  # a zombie (reaped later by init) is not running
+        with open("/proc/%d/stat" % pid) as f:
+            return f.read().split(")")[-1].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+def bounded_and_reaped(d: Path) -> bool:
+    """S019.T029: a silent server times out, and a launcher's child does not outlive list_tools."""
+    import time
+    env = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}
+    (d / "silent.py").write_text(SILENT)
+    (d / "launcher.py").write_text(LAUNCHER)
+    started = time.monotonic()
+    try:
+        list_tools([sys.executable, "silent.py"], str(d), env, timeout=2)
+        print("self-test: a silent server answered")
+        return False
+    except RuntimeError as e:
+        if "within 2s" not in str(e):
+            print("self-test: a silent server raised %r, not a timeout" % e)
+            return False
+    if time.monotonic() - started > 30:
+        print("self-test: a silent server held list_tools for %.0fs" % (time.monotonic() - started))
+        return False
+    pidfile = d / "child.pid"
+    list_tools([sys.executable, "launcher.py", str(pidfile), "fake.py"], str(d), env, timeout=30)
+    pid = int(pidfile.read_text())
+    for _ in range(50):
+        if not alive(pid):
+            return True
+        time.sleep(0.1)
+    print("self-test: the server's child process %d outlived list_tools" % pid)
+    try:
+        os.kill(pid, 9)
+    except OSError:
+        pass
+    return False
+
+
 def self_test() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
@@ -184,7 +315,10 @@ def self_test() -> int:
                 return 1
         finally:
             os.environ.pop("MCP_LOCK_SELFTEST_SECRET", None)
-    print("mcp-tool-lock self-test: OK (a changed description is detected; host env is not passed)")
+        if not bounded_and_reaped(d):
+            return 1
+    print("mcp-tool-lock self-test: OK (a changed description is detected; host env is not passed; "
+          "a silent server times out; no server process outlives the call)")
     return 0
 
 
