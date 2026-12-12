@@ -621,6 +621,29 @@ const UNREADABLE = (...rows: string[]) =>
   `# Roadmap\n\n## Sprint history\n\n| Sprint | Dates | Commits | Theme |\n|---|---|---|---|\n${rows.join('\n')}\n`
 const BRIEF = (status: string) => `# Task\n**Status**: ${status}\n`
 
+test('a roadmap with no entry point beside it names the missing file, in the pane and the tools, and writes nothing', async ($, on) => {
+  const clock = mock.clock(on)
+  const { put, log } = project(on, { '/q/.ai/30.ROADMAP.md': ROADMAP, ...Object.fromEntries(Object.entries(BRIEFS).map(([name, text]) => [`/q/.ai/tasks/${name}`, text])) }, false)
+  await $.session.start({ cwd: '/q', surface: 'terminal', isInteractive: true })
+
+  const said = /\/q\/\.ai\/00\.CONVENTIONS\.md is missing, so \/q\/\.ai is not read as a plan layer/
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ text: said })).toBeDefined()
+  expect(await ui.find({ text: /No sprints in|has no rows/ })).toBeUndefined()
+  await ui.unmount()
+  expect(String((await $.tool.call({ tool: 'mcp__task-compass__story' })).result)).toMatch(said)
+  expect((await $.command.run(GOALS())).text).toMatch(said)
+  expect((await $.command.run(GOALS('init'))).text).toMatch(said)
+  expect(log.writes).toEqual([])
+
+  put('/q/.ai/00.CONVENTIONS.md', '# C\n')
+  await clock.advance(6_000)
+  ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ text: said })).toBeUndefined()
+  expect(await ui.find({ text: /S087/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('a roadmap of rows with no S### and a name says so, in the pane and in the story tool', async ($, on) => {
   mock.clock(on)
   project(on, { '/q/.ai/00.CONVENTIONS.md': '# C\n', '/q/.ai/30.ROADMAP.md': UNREADABLE('| Alpha | | | |', '| Beta | | | |', '| 3 | | | |', '| Delta | | | |') }, false)

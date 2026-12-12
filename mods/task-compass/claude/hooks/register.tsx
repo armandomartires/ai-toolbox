@@ -211,6 +211,17 @@ const findLayer = async ($: EngineInterface, layout: { root: string; entrypoint:
     : undefined
 
 /**
+ * A roadmap with no entry point beside it: `hasBoard` finds the project by the
+ * roadmap alone, but `findLayer` reads a layer only with both, so without this
+ * the pane opened empty and said nothing (seen live 2026-12-12, S019.T026).
+ * The entry point stays required: it declares the convention (ADR-0017).
+ */
+const missingEntrypoint = async ($: EngineInterface, layout: { root: string; entrypoint: string }) =>
+  (await isFile($, join(layout.root, ROADMAP_FILE))) && !(await isFile($, join(layout.root, layout.entrypoint)))
+    ? `${join(layout.root, layout.entrypoint)} is missing, so ${layout.root} is not read as a plan layer (the entry point beside ${ROADMAP_FILE}; .ai-layout.json can name another)`
+    : ''
+
+/**
  * The `.ai/` board, rebuilt only when the roadmap or a brief changed: each
  * tick lists `tasks/` once and reads only the briefs whose mtime or size
  * moved. Nothing here writes.
@@ -331,6 +342,15 @@ const loadGoals = async ($: EngineInterface, force = false) => {
     }
     const layer = await findLayer($, layout)
     if (layer) return loadLayer($, layer.root, force)
+    const missing = await missingEntrypoint($, layout)
+    if (missing) {
+      if (!force && boardSource === 'ai' && layerError === missing) return
+      layerKey = ''
+      goalsMtime = -1
+      aiRoot = ''
+      layerError = missing
+      return publish($, [], 'ai', missing)
+    }
   }
   const mtime = stat?.mtimeMs ?? 0
   if (!force && boardSource === 'goals' && mtime === goalsMtime && path === goalsAt) return

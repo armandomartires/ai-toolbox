@@ -1,5 +1,8 @@
 # Changelog
 
+## task-compass 0.13.6
+- A `.ai/` with a roadmap but no entry point says so (`S019.T026`). Seen live on 2026-12-12 during `S019.T006`'s check: a fixture with `30.ROADMAP.md` and briefs but no `00.CONVENTIONS.md` opened the pane at "0 sprints, 0 stories", and the story tool answered `No story "1.1" in GOALS.md`. The roadmap alone finds the project, but a layer is read only with its entry point. The pane, the story tool and `/goals` now name `<root>/<entry point>` as missing and the layer as not read; the entry point stays required (ADR-0017). Tested in the mod test kit, the new test failing first.
+
 ## project-workflow 12.0.1
 - The forge export runs with glab's token in the environment (`S019.T001`). Seen live on 2026-12-12 against a real GitLab project with glab 1.119: `glab auth status` reads only glab's config, so a token handed over by `vault_secrets.py exec` (`GITLAB_TOKEN`, `GITLAB_HOST`) failed it and the export refused, although every read worked. When `auth status` fails, one GET of `api user` now decides. `tracker.md`'s *Access* says the same.
 - A closing note that holds its own code fence is carried as one block: the export fences it with more backticks than the note uses. Seen live in the same export.

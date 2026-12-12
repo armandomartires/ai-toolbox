@@ -149,7 +149,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.13.5'
+export const VERSION = '0.13.6'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -490,7 +490,7 @@ export const registerPane = (on: On) => {
             {sprintList.length === 0 ? (
               <Text color={color('text-3')}>
                 {from === 'ai'
-                  ? /\.ai-layout\.json: /.test(where)
+                  ? /\.ai-layout\.json: | is not read as a plan layer /.test(where)
                     ? where
                     : `No sprints in ${place || '.ai/'}: ${note || "its roadmap's Sprint history has no rows"}`
                   : `No sprints in ${where || GOALS_FILE} — run /goals init`}
