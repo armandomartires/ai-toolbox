@@ -675,7 +675,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T006_CompassRoadmapSpellings.md
 - [?] S019.T007 — task-orchestrator 0.8.0: worktree base, reviewer reports, fence, cancel, integration
   .ai/tasks/S019.T007_OrchestratorRunDefects.md
-- [?] S019.T008 — Worktrees start at the spawning checkout's HEAD, not master
+- [x] S019.T008 — Worktrees start at the spawning checkout's HEAD, not master
   .ai/tasks/S019.T008_WorktreeBaseFromCaller.md
 - [x] S019.T009 — The runbook says why mods need `/reload-plugins --force`
   .ai/tasks/S019.T009_RunbookForcedReload.md
@@ -699,7 +699,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T018_UnattendedRunDeadline.md
 - [x] S019.T019 — The nightly xai eval runs 2 trials, so every task finishes inside the hour
   .ai/tasks/S019.T019_XaiTwoTrials.md
-- [?] S019.T020 — The plan and roadmap summaries are generated from the briefs, so parallel MRs stop conflicting on them
+- [x] S019.T020 — The plan and roadmap summaries are generated from the briefs, so parallel MRs stop conflicting on them
   .ai/tasks/S019.T020_GeneratedPlanSections.md
 - [x] S019.T022 — task-compass 0.13.2: an open story card spans the board, every field in full
   .ai/tasks/S019.T022_CompassCardFullWidth.md
