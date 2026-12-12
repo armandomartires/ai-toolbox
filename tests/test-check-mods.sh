@@ -242,5 +242,14 @@ r="$(root codex-root)"; cx "$r"; printf '{"mcpServers": {"pane": {"command": "no
 run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *'.mcp.json: names ${PLUGIN_ROOT}'*"rule 11"* ]]
 check "X4 \${PLUGIN_ROOT} in .mcp.json fails" $? "$out"
 
+# Rule 3's length: the organization plugin library refuses a description over 500 characters.
+long() { printf '{"name": "pane", "description": "%s"}\n' "$(printf 'x%.0s' $(seq "$2"))" > "$1/mods/pane/claude/.claude-plugin/plugin.json"; }
+r="$(root desc-max)"; mod "$r" pane; long "$r" 500
+run "$r"; [ "$rc" -eq 0 ]
+check "D1 a 500-character description passes" $? "$out"
+r="$(root desc-long)"; mod "$r" pane; long "$r" 501
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane: plugin.json description is 501 characters; the organization plugin library refuses more than 500"* ]]
+check "D2 a 501-character description fails, naming the limit" $? "$out"
+
 echo "test-check-mods.sh: $((cases - fails))/$cases passed"
 [ "$fails" -eq 0 ]

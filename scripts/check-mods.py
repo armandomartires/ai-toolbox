@@ -15,7 +15,8 @@ README is read from mods/<dir>/claude/. For each directory mods/<dir>/:
   2. its `name` is lowercase kebab-case and equals <dir>, except in a
      `_template*` directory, which cannot match its own name;
   3. its `description` is a non-empty single line (the registry renders it
-     into one cell);
+     into one cell) of at most 500 characters, the most the organization
+     plugin library accepts;
   4. a `types` path it declares exists inside the mod;
   5. hooks/hooks.json parses, and its `modules` is a non-empty list of files
      that exist inside the mod's hooks/ folder;
@@ -90,6 +91,9 @@ PANE = re.compile(r"""component:\s*['"]Pane['"]""")
 RESIZE = re.compile(r"\bresize:")
 
 
+# The organization plugin library refuses a longer description (seen 2026-12-12).
+DESC_MAX = 500
+
 def load(path, bad, what):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -134,6 +138,10 @@ def check(mod, bad):
         elif "\n" in desc:
             bad.append("%s: plugin.json description must be one line, so the "
                        "registry renders it into one cell" % mod)
+        elif len(desc) > DESC_MAX:
+            bad.append("%s: plugin.json description is %d characters; the "
+                       "organization plugin library refuses more than %d"
+                       % (mod, len(desc), DESC_MAX))
         if "category" in manifest:
             cat = manifest["category"]
             if not isinstance(cat, str) or not NAME.match(cat):
