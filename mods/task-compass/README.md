@@ -115,7 +115,7 @@ The OpenCode and Codex ports read `tracker.conf` too, and on a forge they declin
 
 ## Not yet verified
 
-Version 0.13.5 (`S019.T025`): a story in its own sprint's column drops that sprint's `S###.` prefix and the dash after the task id (`T023 agent-watch …`); the open card under the columns keeps the full title. Tested in the mod test kit; 0.13.4's shorter titles were seen live on 2026-12-12, the dash not yet gone.
+Version 0.13.5 (`S019.T025`, verified, kept here for 0.13.3 and 0.13.2 below): a story in its own sprint's column drops that sprint's `S###.` prefix and the dash after the task id (`T023 agent-watch …`); the open card under the columns keeps the full title. Seen live on 2026-12-12.
 
 Version 0.13.3 (`S019.T021`): a view-mode roadmap, one with no sprint row, naming its sprints from the briefs is tested in the core tests and has not been seen in a live session.
 
