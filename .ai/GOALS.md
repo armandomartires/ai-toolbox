@@ -734,7 +734,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T026_CompassLayerNoEntrypoint.md
 - [x] S019.T027 — task-compass Codex bundle 0.2.0: the layout Codex loads, and a story tool told its project (B-076)
   .ai/tasks/S019.T027_CompassCodexBundleLayout.md
-- [?] S019.T028 — task-compass 0.14.0: at most 3 columns, a start and completion date per sprint, a done sprint starts folded
+- [x] S019.T028 — task-compass 0.14.0: at most 3 columns, a start and completion date per sprint, a done sprint starts folded
   .ai/tasks/S019.T028_CompassThreeColumnsDatesFold.md
 - [x] S019.T029 — mcp-tool-lock.py: a bounded read and the whole server tree ended (B-077)
   .ai/tasks/S019.T029_ToolLockBoundedServer.md
