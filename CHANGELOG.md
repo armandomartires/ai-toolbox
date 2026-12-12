@@ -1,5 +1,8 @@
 # Changelog
 
+## task-compass 0.13.5
+- The dash after a story's task id goes too, in its sprint's column (`S019.T025`): `T011 The xai and openai …`, not `T011 — The xai…`, as the human asked on seeing 0.13.4 live on 2026-12-12; the long dash took cells a column of ~20 cannot spare. The open card keeps the full title. Tested in the mod test kit, the changed test failing first.
+
 ## task-compass 0.13.4
 - A story's title in its sprint's column drops the sprint's own prefix (`S019.T025`): `S019.T023 — agent-watch 0.14.0: …` reads `T023 — agent-watch 0.14.0: …` under the column headed `S019`, in the rows and the folded done stories. A story from another sprint (`S018.T009`) and a backlog item (`B-057`) keep their titles; the open card, drawn at the board's width, keeps the full title. The sprint's number comes from its label or heading (`S019 — …`, `Sprint 19 — …`), not its place in the file. Tested in the mod test kit, the new test failing first; not yet seen live.
 

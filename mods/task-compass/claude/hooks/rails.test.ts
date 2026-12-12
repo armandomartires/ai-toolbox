@@ -67,15 +67,15 @@ test("a story in its own sprint's column drops the sprint's S###. prefix; the op
 - [ ] S020.T001 — Named by its heading
 - [ ] S002.T001 — Its place, not its name
 `)
-  expect(columnRows(named!, context()).map(row => row.text)).toEqual(expect.arrayContaining(['T001 — Named by its heading', 'S002.T001 — Its place, not its name']))
+  expect(columnRows(named!, context()).map(row => row.text)).toEqual(expect.arrayContaining(['T001 Named by its heading', 'S002.T001 — Its place, not its name']))
   const rows = columnRows(post!, context({ room: 40, inner: 40 }))
   const texts = rows.map(row => row.text)
-  expect(texts).toContain('T001 — First')
-  expect(texts).toContain('T002 — Second')
-  expect(texts).toContain('T003 — Short label')
+  expect(texts).toContain('T001 First')
+  expect(texts).toContain('T002 Second')
+  expect(texts).toContain('T003 Short label')
   expect(texts).toContain('S018.T009 — Carried')
   expect(texts).toContain('B-057 Item')
-  expect(rows.find(row => row.text === 'T002 — Second')?.card?.lines[0]?.text).toBe('S019.T002 — Second')
+  expect(rows.find(row => row.text === 'T002 Second')?.card?.lines[0]?.text).toBe('S019.T002 — Second')
 })
 
 test('a long column folds its leading done stories; an open card, drawn under the columns, changes none', () => {

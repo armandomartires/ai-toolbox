@@ -127,13 +127,14 @@ export const sprintEnd = (sprint: Sprint): string | undefined => {
 export const sprintLabel = (sprint: Sprint) => sprint.label ?? `S${sprint.n}`
 
 /**
- * A story's title in its sprint's column: a leading `S019.` before a task id
- * is dropped when it names this sprint, which the column already shows
+ * A story's title in its sprint's column: a leading `S019.` before a task id,
+ * and the dash after the id, are dropped when it names this sprint, which the column already shows
  * (S019.T025). A story carried from another sprint keeps its prefix.
  */
 export const columnTitle = (title: string, sprint: Sprint) => {
   const m = /^S(\d+)\.(?=T\d)/.exec(title)
-  return m && Number(m[1]) === sprintNumber(sprint) ? title.slice(m[0].length) : title
+  // The dash after the task id goes too: `T023 agent-watch …` (S019.T025).
+  return m && Number(m[1]) === sprintNumber(sprint) ? title.slice(m[0].length).replace(/^(T\d+)\s+[—–-]\s+/, '$1 ') : title
 }
 
 /** The number a sprint names itself by: its label (`S019`), its heading (`S019 — …`, `Sprint 19 — …`), else its place. */
