@@ -695,7 +695,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T016_EvalsOneSchedule.md
 - [x] S019.T017 — A live eval stops at a deadline and keeps its scores, inside the runner's 1-hour limit
   .ai/tasks/S019.T017_EvalDeadline.md
-- [?] S019.T018 — An unattended CI run stops itself before the runner's 1-hour cap, so its artifacts are scrubbed and kept
+- [x] S019.T018 — An unattended CI run stops itself before the runner's 1-hour cap, so its artifacts are scrubbed and kept
   .ai/tasks/S019.T018_UnattendedRunDeadline.md
 - [x] S019.T019 — The nightly xai eval runs 2 trials, so every task finishes inside the hour
   .ai/tasks/S019.T019_XaiTwoTrials.md
