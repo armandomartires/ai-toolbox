@@ -673,7 +673,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T005_DesignFlowP1.md
 - [?] S019.T006 — task-compass 0.13.1: the roadmap reads hand-written sprint cells and says what it skipped
   .ai/tasks/S019.T006_CompassRoadmapSpellings.md
-- [?] S019.T007 — task-orchestrator 0.8.0: worktree base, reviewer reports, fence, cancel, integration
+- [x] S019.T007 — task-orchestrator 0.8.0: worktree base, reviewer reports, fence, cancel, integration
   .ai/tasks/S019.T007_OrchestratorRunDefects.md
 - [x] S019.T008 — Worktrees start at the spawning checkout's HEAD, not master
   .ai/tasks/S019.T008_WorktreeBaseFromCaller.md
