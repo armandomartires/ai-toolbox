@@ -268,9 +268,15 @@ expect 0 "gitlab --state all: every file conforms (exit 0)" "report   EXPORT.md"
 O="$TMP/x-gl"
 expect 0 "status::review becomes review" -- grep -qx '\*\*Status\*\*: review' "$O/tasks/S003.T001_WireTheExport.md"
 expect 0 "a system note is skipped; the report note is carried" -- grep -q '^Result:   done' "$O/tasks/S003.T002_CacheHeaders.md"
+expect 0 "a report holding its own \`\`\` block is fenced with four backticks" -- grep -qx '````' "$O/tasks/S003.T002_CacheHeaders.md"
 expect 0 "a phase label is noted, not carried" -- grep -q '#10: phase label 2 is not carried' "$O/EXPORT.md"
 expect 0 "a milestone that is not S###_Name is noted" -- grep -q "milestone 'v1.0' is not S###_Name" "$O/EXPORT.md"
 expect 1 "the gitlab export made only GET calls" -- grep -vE '^glab (auth status|api (--paginate )?projects/group%2Fsub%2Fname/)' "$LOG"
+: > "$LOG"
+expect 0 "glab with its token in the environment (auth status fails, api user reads): the export runs" "report   EXPORT.md" -- env TRACKER_GLAB="$FAKE glab" FAKE_FORGE_AUTH=env "$TRK" export --state all --out "$TMP/x-gl-env" --repo "$R"
+expect 0 "  ... checking access with one GET of api user" -- grep -qx 'glab api user' "$LOG"
+expect 1 "  ... and making only GET calls" -- grep -vE '^glab (auth status|api user|api (--paginate )?projects/group%2Fsub%2Fname/)' "$LOG"
+expect 2 "glab that cannot read the forge stops the export" '`auth status` failed' -- env TRACKER_GLAB="$FAKE glab" FAKE_FORGE_AUTH=fail "$TRK" export --out "$TMP/x-gl-auth" --repo "$R"
 
 echo
 if [ "$fails" -ne 0 ]; then

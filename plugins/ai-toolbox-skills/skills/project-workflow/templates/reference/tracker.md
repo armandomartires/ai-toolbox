@@ -61,7 +61,7 @@ The forge is the only owner of the work, so going back means writing its issues 
 1. Record the ADR that moves the project back to files.
 2. Tag the last commit before the change, annotated, and push it: `git tag -a pre-files-migration -m "Forge tracker before the move back to files"`. Never move or delete it.
 3. If the tag `pre-forge-migration` exists, restore the files the move removed: `git checkout pre-forge-migration -- .ai/`. Keep the forge `20.PLAN.md` aside first; the restored files-tracker `20.PLAN.md` replaces it once it holds the current state.
-4. Export into an empty directory outside the repository: `tracker.sh export --out /tmp/forge-export --state all` (`--state open`, the default, leaves closed issues out; choose with the person, as for the move to the forge). Run it through `vault_secrets.py exec` as under *Access*. It only reads: `auth status`, `issue list` and GET calls.
+4. Export into an empty directory outside the repository: `tracker.sh export --out /tmp/forge-export --state all` (`--state open`, the default, leaves closed issues out; choose with the person, as for the move to the forge). Run it through `vault_secrets.py exec` as under *Access*. It only reads: `auth status` (then `api user` when glab's token is in the environment), `issue list` and GET calls.
 5. Read `EXPORT.md`. It lists what was written, what was carried with a change (a `status::ready` or `deferred` label has no files status and becomes `not started`; `phase::` labels are not carried) and every file the artifact schemas reject. Fix those by hand.
 6. Merge: `tasks/` and `reviews/` into `.ai/`, the rows of `30.ROADMAP.fragment.md` and the entries of `35.AD_HOC_TASKS.fragment.md` into their files, and the rows of `id-map.tsv` into `.ai/id-map.tsv`, so a commit that says `(#123)` still resolves. An issue that named an `S###.T###` id keeps it; any other gets the next number after the highest in use for its sprint, in the repository or the export.
 7. Switch the declaration: `tracker.sh init --tracker files --replace --adr ADR-NNNN`. It refuses unless that ADR is in `.ai/decisions/`, and the rewritten conf names it.
@@ -100,7 +100,7 @@ The wiki is a separate git repository, `<project>.wiki.git`. Clone it beside the
 ## Access
 
 1. `command -v glab` (GitLab) or `command -v gh` (GitHub). If it is absent, stop and say so; do not fall back to the web UI on the human's behalf.
-2. `glab auth status` or `gh auth status`.
+2. `glab auth status` or `gh auth status`. `glab auth status` reads only glab's own config, so with the token in the environment (step 3) it fails although calls work: check with `glab api user` instead.
 3. The token is a secret like any other (`reference/environments-and-secrets.md`). Name it and never print it: `GITLAB_TOKEN` for `glab`, `GH_TOKEN` for `gh`. With a `local` or `vault` secrets backend, run each call through `vault_secrets.py exec GITLAB_TOKEN -- glab …`. With a `gitlab` or `github` backend, values are CI-only, so the human exports the token for the session.
 4. A self-hosted GitLab: `glab` reads `GITLAB_HOST`. Set it in the shell from the instance's URL. It never goes in a tracked file.
 

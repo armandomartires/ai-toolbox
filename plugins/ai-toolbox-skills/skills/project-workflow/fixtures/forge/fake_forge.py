@@ -5,7 +5,9 @@ FIXTURE, not a client. `fake_forge.py gh|glab ARGS...` answers the read calls
 forge_export.py makes, as the real CLIs shape them, and refuses anything else
 with exit 3, so a write call is a test failure, not a silent pass. Each call
 is appended to $FAKE_FORGE_LOG when it is set. FAKE_FORGE_AUTH=fail makes
-`auth status` fail, as an unauthenticated CLI does.
+`auth status` and `api user` fail, as an unauthenticated CLI does;
+FAKE_FORGE_AUTH=env fails only `auth status`, as glab does when its token is
+in the environment and not in its config.
 
 The data is invented. Bodies come from this directory and from
 ../complete-task.md, the fixture check-artifact.sh passes.
@@ -78,7 +80,7 @@ GL_ISSUES = [
     gl_issue(11, "Cache headers", DONE, "closed", milestone="S003_Gamma"),
 ]
 GL_NOTES = {11: [{"body": "changed milestone to %S003_Gamma", "system": True},
-                 {"body": REPORT, "system": False}]}
+                 {"body": "```\n" + REPORT + "```\n", "system": False}]}
 GL_MILESTONES = [{"title": "S003_Gamma", "due_date": "2026-12-01", "state": "active"},
                  {"title": "v1.0", "due_date": None, "state": "active"}]
 
@@ -99,9 +101,15 @@ def main(argv):
             fh.write(" ".join(argv) + "\n")
     tool, args = argv[0], argv[1:]
     if args[:2] == ["auth", "status"]:
-        if os.environ.get("FAKE_FORGE_AUTH") == "fail":
+        if os.environ.get("FAKE_FORGE_AUTH") in ("fail", "env"):
             sys.stderr.write("You are not logged into any hosts\n")
             return 1
+        return 0
+    if tool == "glab" and args == ["api", "user"]:
+        if os.environ.get("FAKE_FORGE_AUTH") == "fail":
+            sys.stderr.write("401 Unauthorized\n")
+            return 1
+        out({"username": "fixture"})
         return 0
     if tool == "gh" and args[:2] == ["issue", "list"]:
         if arg(args, "--repo") != "owner/name":

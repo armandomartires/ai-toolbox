@@ -1,5 +1,9 @@
 # Changelog
 
+## project-workflow 12.0.1
+- The forge export runs with glab's token in the environment (`S019.T001`). Seen live on 2026-12-12 against a real GitLab project with glab 1.119: `glab auth status` reads only glab's config, so a token handed over by `vault_secrets.py exec` (`GITLAB_TOKEN`, `GITLAB_HOST`) failed it and the export refused, although every read worked. When `auth status` fails, one GET of `api user` now decides. `tracker.md`'s *Access* says the same.
+- A closing note that holds its own code fence is carried as one block: the export fences it with more backticks than the note uses. Seen live in the same export.
+
 ## task-compass 0.13.5
 - The dash after a story's task id goes too, in its sprint's column (`S019.T025`): `T011 The xai and openai …`, not `T011 — The xai…`, as the human asked on seeing 0.13.4 live on 2026-12-12; the long dash took cells a column of ~20 cannot spare. The open card keeps the full title. Tested in the mod test kit, the changed test failing first.
 

@@ -12,6 +12,7 @@ templates/reference/tracker.md's mapping table run backwards, into a fresh
 directory a person merges by hand.
 
 IT ONLY READS THE FORGE. Every call is `auth status`, `issue list` or a GET
+(`api user` when glab's token comes from the environment)
 through `api`; nothing is closed, labelled or edited. Closing the forge's
 issues afterwards is the human's step (tracker.md, *Changing the tracker back
 to files*).
@@ -134,8 +135,23 @@ def fetch_github(cmd, repo, state):
     return issues, milestones
 
 
+def gitlab_auth(cmd):
+    """Stop unless glab can read the forge. `glab auth status` reads only
+    glab's own config, so a token given in the environment (GITLAB_TOKEN with
+    GITLAB_HOST, as Vault or CI hand it over) fails it although every call
+    would work: seen live on 2026-12-12 with glab 1.119 (S019.T001). Then one
+    read-only GET of the token's own user decides."""
+    try:
+        run(cmd, ["auth", "status"])
+    except Refusal as first:
+        try:
+            run(cmd, ["api", "user"])
+        except Refusal:
+            raise first
+
+
 def fetch_gitlab(cmd, project, state):
-    run(cmd, ["auth", "status"])
+    gitlab_auth(cmd)
     base = "projects/%s" % urllib.parse.quote(project, safe="")
     want = {"open": "opened", "all": "all"}[state]
     raw = json_values(run(cmd, ["api", "--paginate", "%s/issues?state=%s&per_page=100"
@@ -258,8 +274,12 @@ def brief(issue, tid, sprint_name, status, source):
     set_field(lines, "Forge issue", "#%d (%s)" % (issue["number"], source), at)
     report = task_report(issue) if issue["closed"] else None
     if report and not any(l.strip() == "## Task report" for l in lines):
+        # A fence longer than any backtick run in the report, so a report that
+        # holds its own ``` block (seen live, S019.T001) stays one block.
+        runs = [len(r) for r in re.findall(r"`{3,}", report)]
+        fence = "`" * max([3] + [n + 1 for n in runs])
         lines += ["", "## Task report", "", "Closing comment of #%d:" % issue["number"],
-                  "", "```", report, "```"]
+                  "", fence, report, fence]
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
