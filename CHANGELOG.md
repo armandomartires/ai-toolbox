@@ -1,5 +1,9 @@
 # Changelog
 
+## task-compass 0.15.1
+- The Sprints frame counts every row its status legend wraps to (`S019.T032`). The legend is about 65 cells, 81 on the desktop with `COMPASS <version>`, and on a narrower pane it wraps; the frame counted one row, so its bottom border cut through the legend. `legendRows(innerCols, withVersion)` lays the legend out as its wrapping Box does, a cell narrower on the desktop, and its rows count in the frame's height, the room left to the columns, and the drag handle's floor.
+- Tested in the mod test kit (the rows the handle is told and the height held; the kit does not measure drawn layout); not yet seen live.
+
 ## agent-watch 0.15.0, task-compass 0.15.0, switchboard 0.10.0, task-orchestrator 0.9.0
 - The mods paint with the host's theme keys instead of fixed hex, so they follow the person's Claude Code theme: light, dark, the desktop app's light/dark switch, and a custom theme a mod sets (`S019.T031`, `ADR-0071`, closes ad-hoc 072). The shared module `hooks/sigma.tsx` is now `hooks/design.tsx`, with no brand: roles (`primary`, `body`, `label`, `accent`, `caution`, `critical`, `positive`, `line`, `series`) resolve to theme keys, and no mod draws a background fill, since the host has no key for a surface.
 - The `theme dark|light|auto` argument of `/agent-watch`, `/compass` and `/orchestrate`, and switchboard's, is gone; a `theme …` argument is now an unknown argument.

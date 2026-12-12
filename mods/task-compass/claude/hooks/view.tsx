@@ -30,24 +30,46 @@ const GOALS_FILE = 'GOALS.md'
 /** The cells a bracketed panel's border and padding take across: two each side. */
 const FRAME_COLS = 4
 /**
- * The rows the board's own parts take around its columns, seven: the title bar (1) and its rule (1), the frame
- * above and below (2), the carousel's header (1), the legend's `marginTop` (1) and the legend (1). The legend
- * is about 65 cells, so on a pane under about 69 columns it wraps to a second row, which this does not
- * count: the pane then scrolls one row. The columns get what is left of the pane (`room`), and fold their done
+ * The rows the board's own parts take around its columns, six plus the legend's rows (`legendRows`, one on a
+ * wide pane): the title bar (1) and its rule (1), the frame above and below (2), the carousel's header (1) and
+ * the legend's `marginTop` (1). The columns get what is left of the pane (`room`), and fold their done
  * stories into one dot past it; a pane shorter than this plus `BOARD_FLOOR` scrolls.
  */
-const BOARD_CHROME_ROWS = 7
+const BOARD_CHROME_ROWS = 6
 const BOARD_FLOOR = 6
 /** The resize handle's `Client` key on the Sprints panel's bottom edge: what `ui.message` names when it posts. */
 export const SPRINTS_HANDLE = 'sprints-handle'
-/** The Sprints body's rows beside its columns: the carousel header, the legend's margin and the legend. */
-const BODY_EXTRA_ROWS = 3
+/** The Sprints body's rows beside its columns and its legend: the carousel header and the legend's margin. */
+const BODY_EXTRA_ROWS = 2
+/** The legend's columnGap, in cells. */
+const LEGEND_GAP = 2
+/**
+ * The rows the status legend takes at a frame inner width: its items laid out as the flex-wrap Box lays them,
+ * left to right with `LEGEND_GAP` between, an item that does not fit starting the next row. An item is its glyph,
+ * a space and its upper-cased label; on a desktop the version (`COMPASS <version>`) is a last item. At least 1.
+ */
+export const legendRows = (innerCols: number, withVersion: boolean) => {
+  const items = [...STATUSES.map(status => 2 + STATUS[status].label.length), ...(withVersion ? [`COMPASS ${VERSION}`.length] : [])]
+  let rows = 1
+  let used = 0
+  for (const width of items) {
+    if (used > 0 && used + LEGEND_GAP + width > innerCols) {
+      rows += 1
+      used = 0
+    }
+    used += (used > 0 ? LEGEND_GAP : 0) + width
+  }
+
+  return rows
+}
 /** The Plan panel's handle, under a forge project's state card. */
 export const PLAN_HANDLE = 'plan-handle'
 /** The fewest rows a drag holds the Plan body at. */
 const PLAN_FLOOR = 6
 /** Each of this pane's handles with the fewest rows a drag holds its panel's body at. */
-const MINS = { [SPRINTS_HANDLE]: BOARD_FLOOR + BODY_EXTRA_ROWS, [PLAN_HANDLE]: PLAN_FLOOR }
+// The Sprints floor here is for one legend row: `ui.message` carries no pane width, so the hook cannot know how many rows the legend wraps to.
+// The render raises it by the legend's extra rows (`sprintsMin`) for the handle, and clamps a held height to it, so the legend is never cut.
+const MINS = { [SPRINTS_HANDLE]: BOARD_FLOOR + BODY_EXTRA_ROWS + 1, [PLAN_HANDLE]: PLAN_FLOOR }
 
 /**
  * What a forge card says when it has no state to show: the plan file is
@@ -155,7 +177,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.15.0'
+export const VERSION = '0.15.1'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -282,8 +304,13 @@ export const registerPane = (on: On) => {
     // fold their done stories past it. A pane shorter than that scrolls.
     const rows = Math.max(16, e.props.scroll.bodyRows)
     // A drag on the handle on the board's edge holds its body at a height (ADR-0053): the columns take what the header and legend leave.
-    const held = heldOf(heldRowsMap, e, SPRINTS_HANDLE)
-    const room = held !== undefined ? Math.max(BOARD_FLOOR, held - BODY_EXTRA_ROWS) : Math.max(BOARD_FLOOR, rows - BOARD_CHROME_ROWS)
+    // The legend wraps to the frame's inner width: its rows count in the body, the held floor and the room. A desktop's
+    // content box can measure a cell short of the count (as the columns' `inner` below), so the legend is laid out a cell narrower there.
+    const legend = legendRows(Math.max(1, cols - FRAME_COLS - (isTerminal ? 0 : 1)), !isTerminal)
+    const sprintsMin = MINS[SPRINTS_HANDLE] - 1 + legend
+    const heldRaw = heldOf(heldRowsMap, e, SPRINTS_HANDLE)
+    const held = heldRaw === undefined ? undefined : Math.max(sprintsMin, heldRaw)
+    const room = held !== undefined ? Math.max(BOARD_FLOOR, held - BODY_EXTRA_ROWS - legend) : Math.max(BOARD_FLOOR, rows - BOARD_CHROME_ROWS - legend)
 
     const { cur, focusId, isGuess } = focusOf(sprintList, declared, taskList)
     // The Sprints panel is a bracketed frame: what it holds is four cells narrower than the pane.
@@ -450,7 +477,7 @@ export const registerPane = (on: On) => {
     ))
     // What the body takes as drawn when it sizes itself: the longest column, the header and the legend.
     const openedCard = laid.flat().find(isOpenRow)?.card
-    const bodyRows = Math.max(1, ...laid.map(list => drawnRows(list))) + (openedCard ? 1 + cardHeight(openedCard) : 0) + BODY_EXTRA_ROWS
+    const bodyRows = Math.max(1, ...laid.map(list => drawnRows(list))) + (openedCard ? 1 + cardHeight(openedCard) : 0) + BODY_EXTRA_ROWS + legend
 
     // The carousel's controls; on the terminal, with the pane focused, h and
     // l scroll it and c goes back to the current sprint.
@@ -482,7 +509,7 @@ export const registerPane = (on: On) => {
             code: sprintList.length === 0 ? undefined : `${sprintList.length} sprint${sprintList.length === 1 ? '' : 's'}${from === 'ai' && note ? ` · ${skippedOf(note)}` : ''}`,
             width: cols,
             bracketed: true,
-            resize: { key: SPRINTS_HANDLE, rows: bodyRows, held, min: MINS[SPRINTS_HANDLE] },
+            resize: { key: SPRINTS_HANDLE, rows: bodyRows, held, min: sprintsMin },
           },
           <Box flexDirection="column" flexGrow={1}>
             {sprintList.length === 0 ? (

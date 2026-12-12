@@ -2049,7 +2049,7 @@
               "children": [
                {
                 "children": [
-                 "COMPASS 0.15.0"
+                 "COMPASS 0.15.1"
                 ],
                 "props": {
                  "color": "subtle",
@@ -2174,8 +2174,8 @@
           "isAuto": true,
           "isFramed": true,
           "line": "inactive",
-          "min": 9,
-          "rows": 19,
+          "min": 10,
+          "rows": 20,
           "surface": "desktop",
           "text": "subtle"
          },

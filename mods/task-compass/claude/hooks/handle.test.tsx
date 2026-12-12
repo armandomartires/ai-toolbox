@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { EngineInterface, On } from 'claude-code'
+import { legendRows } from './view'
 
 // The resize handle under the Sprints panel (ADR-0052): a `Client` the board
 // draws where the surface's table has one, whose drags hold the board's
@@ -88,18 +89,20 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await ui.unmount()
   })
 
-  test(`a drag never holds the board's body under 9 rows (6 for its columns), and up and down nudge it a row (${surface})`, async ($, on) => {
+  test(`a drag never holds the board's body under 9 rows (6 for its columns), a row more where the legend wraps, and up and down nudge it a row (${surface})`, async ($, on) => {
     engine(on)
     await $.session.start({ cwd: '/p', surface, isInteractive: true })
     const ui = await $.ui.mount({ ...PANE, surface })
     await ui.pointer({ type: 'down', x: 10, y: 0, button: 'left', in: HANDLE })
     await ui.pointer({ type: 'move', x: 10, y: -40, button: 'left', in: HANDLE })
     await ui.pointer({ type: 'up', x: 10, y: -40, button: 'left', in: HANDLE })
-    expect(await heldAt(ui)).toBe(9)
+    // The desktop's legend (with the version) wraps to a second row at 76 columns, so its floor is a row higher (S019.T032).
+    const floor = surface === 'desktop' ? 10 : 9
+    expect(await heldAt(ui)).toBe(floor)
     await ui.key({ key: 'down', in: HANDLE })
     await ui.key({ key: 'down', in: HANDLE })
     await ui.key({ key: 'up', in: HANDLE })
-    expect(await heldAt(ui)).toBe(10)
+    expect(await heldAt(ui)).toBe(floor + 1)
     await ui.key({ key: 'r', in: HANDLE })
     expect(await heldAt(ui)).toBeUndefined()
     await ui.unmount()
@@ -243,4 +246,64 @@ test('a drag on the plan handle resizes the Plan panel of a forge project', asyn
     expect(((await ui.find({ key: `${key}-body` }))?.props as { height?: number } | undefined)?.height).toBe(auto + 7)
     await ui.unmount()
   }
+})
+
+// The status legend wraps to the frame's inner width, and the frame counts every row it takes (S019.T032).
+const withColumns = (bodyColumns: number, surface: 'terminal' | 'desktop') => ({ ...PANE, surface, props: { ...PANE.props, bodyColumns } })
+
+test('a narrow desktop pane counts the legend rows it wraps to: the frame is as many rows taller, so no row of it falls under the bottom border', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  const wide = await $.ui.mount(withColumns(120, 'desktop'))
+  const wideRows = (await handleRows(wide))!
+  await wide.unmount()
+  // 85 columns is the boundary: 81 inner cells hold the whole legend by count, but a desktop's content box can be a cell short.
+  for (const columns of [85, 76, 60, 40]) {
+    const narrow = await $.ui.mount(withColumns(columns, 'desktop'))
+    const extra = legendRows(columns - 5, true) - 1
+    expect(extra).toBeGreaterThan(0)
+    expect(await handleRows(narrow)).toBe(wideRows + extra)
+    await narrow.unmount()
+  }
+})
+
+test('a held board keeps the whole wrapped legend inside its frame: a drag cannot hold it under the legend, and the columns give up the extra row', async ($, on) => {
+  engine(on, DONE_FIRST)
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  const hold = async (columns: number, rows: number) => {
+    const ui = await $.ui.mount(withColumns(columns, 'desktop'))
+    const auto = (await handleRows(ui))!
+    await ui.pointer({ type: 'down', x: 10, y: 0, button: 'left', in: HANDLE })
+    await ui.pointer({ type: 'move', x: 10, y: rows - auto, button: 'left', in: HANDLE })
+    await ui.pointer({ type: 'up', x: 10, y: rows - auto, button: 'left', in: HANDLE })
+    const held = await heldAt(ui)
+    const folded = (await ui.find({ key: 's1-done' })) !== undefined
+    await ui.unmount()
+
+    return { held, folded }
+  }
+  // Dragged to the floor: the body is held at the header, the margin, the columns' floor and every legend row.
+  expect((await hold(120, 1)).held).toBe(9)
+  expect((await hold(76, 1)).held).toBe(2 + 6 + legendRows(71, true))
+  expect((await hold(40, 1)).held).toBe(2 + 6 + legendRows(35, true))
+  // Held at 13 rows: a wide pane's 10 column rows show every story, a wrapped legend leaves 9 and the leading done stories fold.
+  expect((await hold(120, 13)).folded).toBe(false)
+  expect((await hold(76, 13)).folded).toBe(true)
+})
+
+test('legendRows lays the status legend out as the wrapping Box does, the version a last item on a desktop only', () => {
+  // The six items are 9, 7, 13, 11, 9 and 6 cells with a gap of 2: 65 cells in a row; the version adds 2 + 14.
+  expect(legendRows(200, false)).toBe(1)
+  expect(legendRows(65, false)).toBe(1)
+  expect(legendRows(64, false)).toBe(2)
+  expect(legendRows(200, true)).toBe(1)
+  expect(legendRows(81, true)).toBe(1)
+  expect(legendRows(80, true)).toBe(2)
+  expect(legendRows(72, true)).toBe(2)
+  expect(legendRows(30, false)).toBe(3)
+  expect(legendRows(30, true)).toBe(4)
+  // Never under one row, however narrow the frame: each item takes a row of its own at worst.
+  expect(legendRows(1, false)).toBe(6)
+  expect(legendRows(1, true)).toBe(7)
+  expect(legendRows(0, true)).toBe(7)
 })

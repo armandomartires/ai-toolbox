@@ -1304,8 +1304,8 @@
           "isAuto": true,
           "isFramed": true,
           "line": "inactive",
-          "min": 9,
-          "rows": 19,
+          "min": 10,
+          "rows": 20,
           "surface": "terminal",
           "text": "subtle"
          },

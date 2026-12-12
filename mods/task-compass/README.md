@@ -117,6 +117,8 @@ The OpenCode and Codex ports read `tracker.conf` too, and on a forge they declin
 
 ## Not yet verified
 
+Version 0.15.1 (`S019.T032`): the Sprints frame counts every row the status legend wraps to (`legendRows`: the six statuses, and on the desktop `COMPASS <version>`, about 65 and 81 cells), so on a narrow pane the frame's bottom border no longer cuts through the legend; a held board gives its columns the room under the whole legend and a drag cannot hold it shorter. Tested in the mod test kit (props, not layout), not yet seen live on a narrow desktop pane.
+
 Version 0.15.0 (`S019.T031`): the pane, its cards, the `/compass` and `/goals` panels and the resize handle paint with theme keys and no hex, and follow the light/dark theme, the desktop's switch and a custom theme; `/compass theme dark|light|auto` is gone. Tested in the mod test kit (a walk of every drawn tree for a hex colour), not yet seen live in a light or custom theme, on the desktop or in a terminal.
 
 Version 0.14.0 (`S019.T028`): at most three columns, the dim dates row under each sprint's progress line, the dates the `story` tool stamps on every harness, and a done sprint folded by default (with its toggle) are tested in the mod test kit and on node, and have not been seen in a live session, on the desktop or in a terminal. A pane that had folded sprints under 0.13.x starts with no choices: they were kept under another key.
