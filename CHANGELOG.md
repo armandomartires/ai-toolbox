@@ -1,5 +1,8 @@
 # Changelog
 
+## task-orchestrator 0.8.2
+- `/orchestrate trace` records each session start, a `/reload-plugins` included, instead of clearing at it (`S019.T030`). The first live trace showed the gate open for a prompt sent with slash commands, and a reload's start landing after a later command, so whether such a start can close the gate after the prompt is the remaining question for ad-hoc 073.
+
 ## task-orchestrator 0.8.1
 - `/orchestrate trace` prints the session's last 40 turn events (`S019.T030`, ad-hoc 073): each prompt and command with its origin kind and the start of its text, each coordinator turn end, and whether the person's-turn gate is open after it. A probe for why a prompt sent in the same message as slash commands waited for the person's turn; kept in memory, never stored. Tested in the mod test kit, the new test failing first.
 

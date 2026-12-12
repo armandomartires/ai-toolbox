@@ -1352,7 +1352,8 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     personTurn = false
-    turnTrace.length = 0
+    // Recorded, not cleared: a reload's start can land inside the person's turn, after their prompt (B-073).
+    await traced($, 'session.start')
     coordinatorEffort = undefined
     protocolSent = false
     noVerdictSeen = false
