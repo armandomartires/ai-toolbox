@@ -709,6 +709,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T023_AgentModelCost.md
 - [x] S019.T024 — project-workflow 11.0.0: the dashboard shows estimated cost per task, and wears AMcarbon by default
   .ai/tasks/S019.T024_DashboardCostAmcarbon.md
+- [?] S019.T025 — task-compass 0.13.4: a story in its sprint's column drops the sprint's S###. prefix
+  .ai/tasks/S019.T025_CompassTitleNoSprint.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

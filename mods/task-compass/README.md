@@ -115,6 +115,8 @@ The OpenCode and Codex ports read `tracker.conf` too, and on a forge they declin
 
 ## Not yet verified
 
+Version 0.13.4 (`S019.T025`): a story in its own sprint's column drops that sprint's `S###.` prefix (`T023 — …`); the open card under the columns keeps the full title. Tested in the mod test kit; not yet seen live.
+
 Version 0.13.3 (`S019.T021`): a view-mode roadmap, one with no sprint row, naming its sprints from the briefs is tested in the core tests and has not been seen in a live session.
 
 Version 0.13.2 (`S019.T022`): the open card under the columns, as wide as the board, is tested in the mod test kit and drawn by the preview on both surfaces, and has not been seen in a live session, nor have `/goals init`'s answer to a refused write, the held board making room for the card, and the wrap-up that leaves a pending plan unticked. In a desktop app the card's lines are wrapped a cell short of its width, as the 0.13.1 card was cut by about that much; that margin is a reading of the reported screen, not a measurement.

@@ -127,6 +127,22 @@ export const sprintEnd = (sprint: Sprint): string | undefined => {
 export const sprintLabel = (sprint: Sprint) => sprint.label ?? `S${sprint.n}`
 
 /**
+ * A story's title in its sprint's column: a leading `S019.` before a task id
+ * is dropped when it names this sprint, which the column already shows
+ * (S019.T025). A story carried from another sprint keeps its prefix.
+ */
+export const columnTitle = (title: string, sprint: Sprint) => {
+  const m = /^S(\d+)\.(?=T\d)/.exec(title)
+  return m && Number(m[1]) === sprintNumber(sprint) ? title.slice(m[0].length) : title
+}
+
+/** The number a sprint names itself by: its label (`S019`), its heading (`S019 — …`, `Sprint 19 — …`), else its place. */
+const sprintNumber = (sprint: Sprint) => {
+  const named = /^S(\d+)\b/.exec(sprint.label ?? '') ?? /^(?:S|sprint\s*)(\d+)\b/i.exec(sprint.title)
+  return named ? Number(named[1]) : sprint.n
+}
+
+/**
  * The carousel's caption: `S2/5`, or for a `.ai/` board the open
  * sprints and how many there are, `S087–S089 open · 88 sprints`.
  */
@@ -317,7 +333,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
       prefix: '',
       glyph: STATUS[story.status].glyph,
       color: STATUS[story.status].color,
-      text: `${story.id === focusId ? (isGuess ? '~' : '▸') : ''}${story.title}`,
+      text: `${story.id === focusId ? (isGuess ? '~' : '▸') : ''}${columnTitle(story.title, one)}`,
       bold: story.id === focusId,
       dim: story.status === 'done' || story.status === 'backlog',
       card: storyCard(story),
@@ -358,7 +374,7 @@ export const columnRows = (one: Sprint, ctx: ColumnContext): Row[] => {
         dim: true,
         card: {
           color: STATUS.done.color,
-          lines: doneStories.flatMap(story => wrapped(`✓ ${story.id} ${story.title}`, inner)),
+          lines: doneStories.flatMap(story => wrapped(`✓ ${story.id} ${columnTitle(story.title, one)}`, inner)),
         },
       })
     }
