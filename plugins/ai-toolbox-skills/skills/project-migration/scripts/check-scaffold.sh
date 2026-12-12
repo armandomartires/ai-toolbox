@@ -69,6 +69,22 @@ check "a fresh files scaffold passes ai_index.py check" $? "$(head -3 "$T/idx")"
 grep -q 'GENERATED' "$F/AGENTS.md"
 check "AGENTS.md says never to edit between the GENERATED markers" $?
 
+# --summaries view (S019.T021): the plan and roadmap are project-workflow's
+# view templates, carry no marker, and check validates the briefs instead.
+V="$T/view"
+bash "$SCAFFOLD" "$V" --no-git --summaries view >/dev/null 2>&1
+check "the scaffold runs with --summaries view" $?
+cmp -s "$TPL/view/20.PLAN.md" "$V/.ai/20.PLAN.md" && cmp -s "$TPL/view/30.ROADMAP.md" "$V/.ai/30.ROADMAP.md"
+check "  ... and writes project-workflow's view templates, byte for byte" $?
+! grep -q 'GENERATED' "$V/.ai/20.PLAN.md" "$V/.ai/30.ROADMAP.md"
+check "  ... which carry no GENERATED marker" $?
+python3 "$PW/scripts/ai_index.py" check --repo "$V" >"$T/idxv" 2>&1
+check "  ... and pass ai_index.py check" $? "$(head -3 "$T/idxv")"
+grep -q 'ai_index.py show' "$V/AGENTS.md"
+check "  ... and AGENTS.md points at ai_index.py show" $?
+bash "$SCAFFOLD" "$T/bad" --no-git --summaries view --tracker gitlab --gitlab-project g/p >/dev/null 2>&1
+[ $? -ne 0 ]; check "--summaries view is refused on a forge tracker" $?
+
 # The decision it writes meets the schema project-workflow owns.
 bash "$PW/scripts/check-artifact.sh" "$F/.ai/decisions/ADR-0001-repo-structure.md" --kind adr >"$T/adr" 2>&1
 check "ADR-0001 passes project-workflow's adr schema" $? "$(head -3 "$T/adr")"

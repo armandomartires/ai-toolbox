@@ -8,9 +8,19 @@ Read this when scaffolding or adopting the layer, changing a brief's header fiel
 
 Every MR that closed a task used to edit the same hand-written lines of `20.PLAN.md` and `30.ROADMAP.md` (a "Currently N bytes" figure, a "Last updated" line, a table row). Open MRs then conflicted on those lines whatever they changed, and each conflict needed a person to rebase. Status now has one home, the task's own brief; the summaries are derived, so an MR edits only its own files.
 
+## Two modes, and when each fits
+
+| Mode | What is committed | Two open MRs that change different briefs | Fits |
+|---|---|---|---|
+| **View** | the briefs only; the plan and roadmap hold a pointer line per section | share no line: each rebases cleanly and its diff is unchanged | more than one MR open at a time, or an approval tied to the diff (recommended) |
+| **Committed blocks** | the summaries too, between GENERATED markers | conflict in the blocks; `repair` resolves it but rewrites the MR's diff (size, current sprint), which voids an approval tied to it, and a Status-only commit fails `check` until it also commits the plan | one author at a time, or readers who need the summary in the file itself |
+| **Hand-written** | whatever the people write | conflict wherever both edit | a project that keeps its own prose; `check` still validates the briefs |
+
+The view was added in project-workflow 12.0.0 (S019.T021, replayed on `fixtures/index` and `fixtures/index-view` by `check-index.sh`). A project with no marker in its plan, roadmap or archive is in the view (or hand-written) mode; one marker anywhere puts it in committed-block mode.
+
 ## The generator
 
-`scripts/ai_index.py`, Python 3.8+, standard library only. It reads `tasks/S###.T###_Name.md` and rewrites only the text between GENERATED markers. A block exists only where its markers do: adding the markers is the opt-in, so a project that has none is untouched.
+`scripts/ai_index.py`, Python 3.8+, standard library only. It reads `tasks/S###.T###_Name.md`. `show` prints the blocks and writes nothing; `generate` rewrites only the text between GENERATED markers. A block is written only where its markers exist: adding the markers is the opt-in, so a project that has none is never written to.
 
 | Block | File | Content |
 |---|---|---|
@@ -32,17 +42,25 @@ Output is deterministic (sprint order from `sprint_order`, then task number), so
 ## Commands
 
 ```
+python3 scripts/ai_index.py show [BLOCK...] [--format md|json]   # print the blocks; writes nothing
 python3 scripts/ai_index.py generate [--dry-run]   # write the blocks
 python3 scripts/ai_index.py check                  # CI gate: exit 1 and print the diff when stale
 python3 scripts/ai_index.py repair [FILE...]       # resolve generated-block conflicts during a rebase
 python3 scripts/ai_index.py adopt [--write]        # add the markers to a hand-written plan and roadmap
+python3 scripts/ai_index.py adopt --view [--write] # or: pointer lines, no markers
 ```
+
+**`show`** prints the blocks `generate` would write for the same briefs, byte for byte, in the order `plan-current-sprint`, `plan-in-flight`, `plan-recently-completed`, `plan-attention`, `roadmap-sprint-history`, `last-updated` (name some to print only those; one name prints it bare). Its sprint table holds every sprint: a view has no size budget, so nothing rolls off. `--format json` is one object keyed by block id.
+
+**`check` in view mode** (no marker in the plan, roadmap or archive) validates the briefs instead of comparing text: each must have a readable `**Status**:`, a `**Summary**:` within `summary_max_chars`, and an `**Owner attention**:` that is `none` or starts with one of its four words. Any failure exits 1. In 11.0.0 and earlier it passed a project with no markers silently.
+
+**`adopt --view`** replaces the bodies of `## Current sprint`, `## In flight`, `## Needs your attention`, `## Recently completed` and `## Sprint history` with a pointer line to `show`, removes a hand-written `Last updated:` line, adds no marker, and moves every sprint row no brief covers to `archive/30.ROADMAP.archive.md` (*Hand-written rows*). It refuses a file that already carries markers.
 
 `--repo DIR` and `--root DIR` locate the project and its `.ai/` (default from `.ai-layout.json`). Exit codes: 0 ok; 1 stale, over budget, or an unreadable brief under `strict`; 2 usage, malformed config or marker, or not applicable; 3 `repair` needs judgement.
 
 **`repair`** takes the conflict hunks in the files git marks unmerged (or the files you name). A hunk is resolved only when it lies wholly inside a generated block (or differs only inside an inline one); it keeps one side and regenerates, so the result is the same whichever side was kept. If any hunk lies outside a block, or contains a marker line, it exits 3 and changes nothing. A conflict in a brief is real overlapping work and is never "repaired".
 
-**`adopt`** is a dry run unless `--write`. It adds markers under the standard headings (`## Current sprint`, `## In flight`, `## Needs your attention`, `## Recently completed`, `## Sprint history`), says which hand-written text the generator replaces (git keeps it), and moves any hand-written sprint row that no brief covers to `archive/30.ROADMAP.archive.md`, under *Hand-written rows*, so nothing is dropped. It then runs `generate`.
+**`adopt`** (committed blocks) is a dry run unless `--write`. It adds markers under the standard headings (`## Current sprint`, `## In flight`, `## Needs your attention`, `## Recently completed`, `## Sprint history`), says which hand-written text the generator replaces (git keeps it), and moves any hand-written sprint row that no brief covers to `archive/30.ROADMAP.archive.md`, under *Hand-written rows*, so nothing is dropped. It then runs `generate`.
 
 ## Size budget and roll-off
 
@@ -68,16 +86,16 @@ Optional, at the repository root, with the defaults below. An unknown section or
   "fast_lane": {
     "enabled": false, "allow": ["<root>/**"], "deny": ["<root>/decisions/**"],
     "protected": [], "plan_mrs": "excluded",
-    "blocking_labels": ["risk::high", "hold"], "claim_label": "docs-only"
+    "blocking_labels": [], "claim_label": "docs-only"
   },
   "author_repair": {
     "enabled": false, "authorized_by": "", "max_rebases": 3,
-    "max_bot_exchanges_per_hour": 5, "pause_label": "agents::paused", "max_job_retries": 1
+    "max_bot_exchanges_per_hour": 5, "pause_label": "", "max_job_retries": 1
   }
 }
 ```
 
-`fast_lane` and `author_repair` are specified in `agent-mr-flow.md`. Both are off by default, and `author_repair.enabled` is refused without `authorized_by`.
+`fast_lane` and `author_repair` are specified in `agent-mr-flow.md`. Both are off by default, and `author_repair.enabled` is refused without `authorized_by` and a `pause_label`. The label lists are empty by default: the project names its own.
 
 ## Wiring it into CI
 
@@ -85,4 +103,4 @@ Copy `assets/ci/ai-index.gitlab-ci.yml` or `assets/ci/ai-index.github-actions.ym
 
 ## What it does not do
 
-It does not decide a task's status, check that a brief is accurate, or merge anything. It does not read git (so no commit counts: they would change on every merge and make every block stale). It does not touch the dashboard's inputs: the generated sprint table keeps `Sprint | Dates | … | Theme` and the dashboard's parser reads it (`check-index.sh` proves it).
+It does not decide a task's status, check that a brief is accurate, or merge anything. It does not read git (so no commit counts: they would change on every merge and make every block stale). It does not touch the dashboard's inputs: the generated sprint table keeps `Sprint | Dates | … | Theme` and the dashboard's parser reads it; in view mode, where the roadmap has no table, the parser takes the same rows from `ai_index.py` (`check-index.sh` proves both). The Compass board (task-compass 0.13.3) names each sprint from its briefs' `**Sprint**:` field when the roadmap has no row.

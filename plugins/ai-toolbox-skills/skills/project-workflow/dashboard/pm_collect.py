@@ -687,8 +687,32 @@ def parse_sprint_table(workflow_dir):
     rows, defects = {}, []
     if not path.is_file():
         return rows, defects
+    lines = _read(path).splitlines()
+    if not any(line.startswith("|") and SPRINT_LABEL_RE.search(line.split("|")[1] if
+               line.count("|") > 1 else "") for line in lines):
+        # View mode (S019.T021): the table is not committed. Build it from the
+        # briefs with ai_index.py's own code, then read it like any other.
+        lines = _view_sprint_table(workflow_dir) or lines
+    _sprint_rows(lines, rows, defects)
+    return rows, defects
 
-    for line in _read(path).splitlines():
+
+def _view_sprint_table(workflow_dir):
+    """The sprint-history lines `ai_index.py show` prints, or [] without it."""
+    scripts = Path(__file__).resolve().parent.parent / "scripts"
+    if not (scripts / "ai_index.py").is_file():
+        return []
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ai_index", scripts / "ai_index.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cfg = {k: dict(v) for k, v in mod.CONFIG_DEFAULTS.items()}
+    blocks, _ = mod.view_blocks(str(workflow_dir), cfg)
+    return blocks["roadmap-sprint-history"]
+
+
+def _sprint_rows(lines, rows, defects):
+    for line in lines:
         if not line.startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -729,7 +753,6 @@ def parse_sprint_table(workflow_dir):
             "end": None if ongoing else end,
             "ongoing": ongoing,
         }
-    return rows, defects
 
 
 # ---------------------------------------------------------------------------

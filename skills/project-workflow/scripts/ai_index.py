@@ -10,6 +10,12 @@ same few lines, and two open MRs always conflicted on them. Here those
 summaries are GENERATED between markers, so an MR touches only its own brief
 and the summaries follow from it.
 
+TWO MODES. With COMMITTED BLOCKS the summaries are written into the files
+between markers and committed. In VIEW mode the files carry no markers: `show`
+prints the same blocks on demand and nothing generated is committed, so MRs
+that change different briefs share no line at all (committed blocks still
+conflict in the blocks, and `repair` then changes the MR's diff).
+
 THE MARKERS. A block is generated only where its markers exist (adding them is
 the opt-in; `project-migration` adds them):
 
@@ -27,14 +33,24 @@ markers; edit the brief and run `generate`. Block ids:
     last-updated, size                    inline (same line), in either file
 
 COMMANDS
+    show [BLOCK...] [--format md|json]
+                          print the blocks from the briefs; needs no markers
+                          and writes nothing (the view)
     generate [--dry-run]  rewrite the blocks (a second run changes nothing)
     check                 exit 1 and print the diff if any block is stale; this
-                          is the CI gate (no bot commit on main is needed)
+                          is the CI gate (no bot commit on main is needed).
+                          With no markers in either file (view mode) it checks
+                          the briefs instead: a readable status, a summary
+                          within its length, a known Owner attention word
     repair [FILE...]      during a rebase or merge, resolve conflict hunks that
                           lie only inside generated blocks, then regenerate;
                           exit 3 and change nothing if a hunk needs judgement
     adopt [--write]       put the markers into a hand-written plan and roadmap
                           (a dry run by default; nothing is dropped)
+    adopt --view [--write]
+                          replace the generated sections with pointer lines to
+                          `show`, add no markers; sprint rows no brief covers
+                          move to the archive (a dry run by default)
 
 Options: --repo DIR (default: the current directory), --root DIR (the .ai
 layer, default from .ai-layout.json, else `.ai/`).
@@ -42,7 +58,8 @@ layer, default from .ai-layout.json, else `.ai/`).
 CONFIG (`.ai-workflow.json`, optional; absent means the defaults; an unknown
 key is an error): see references/generated-sections.md.
 
-EXIT: 0 ok; 1 stale, over budget or unparseable under `strict`; 2 usage or not
+EXIT: 0 ok; 1 stale, over budget, unparseable under `strict`, or (view mode)
+a brief that fails its check; 2 usage or not
 applicable (a forge tracker keeps no files); 3 `repair` needs judgement.
 """
 import argparse
@@ -104,7 +121,7 @@ FAST_LANE_DEFAULTS = {
     "deny": ["<root>/decisions/**"],
     "protected": [],
     "plan_mrs": "excluded",       # excluded | included
-    "blocking_labels": ["risk::high", "hold"],
+    "blocking_labels": [],         # the project's own labels; see agent-mr-flow.md
     "claim_label": "docs-only",   # what an author sets to ask for the lane
 }
 AUTHOR_REPAIR_DEFAULTS = {
@@ -112,7 +129,7 @@ AUTHOR_REPAIR_DEFAULTS = {
     "authorized_by": "",          # the ADR or task that authorizes it
     "max_rebases": 3,
     "max_bot_exchanges_per_hour": 5,
-    "pause_label": "agents::paused",
+    "pause_label": "",            # required once enabled: the label that stops it
     "max_job_retries": 1,
 }
 CONFIG_DEFAULTS = {"index": INDEX_DEFAULTS, "fast_lane": FAST_LANE_DEFAULTS,
@@ -200,6 +217,9 @@ def load_config(repo):
         raise Refusal("%s: author_repair.enabled needs author_repair.authorized_by "
                       "(the ADR or task that authorizes force-pushing a rebased "
                       "branch; AGENTS.md rules forbid it otherwise)" % CONFIG)
+    if cfg["author_repair"]["enabled"] and not cfg["author_repair"]["pause_label"]:
+        raise Refusal("%s: author_repair.enabled needs author_repair.pause_label (the "
+                      "project's label that stops a repair on one MR)" % CONFIG)
     return cfg
 
 
@@ -590,7 +610,102 @@ def cmd_generate(repo, root, cfg, dry):
     return 1 if notes["error"] else 0
 
 
+SHOW_IDS = ("plan-current-sprint", "plan-in-flight", "plan-recently-completed",
+            "plan-attention", "roadmap-sprint-history", "last-updated")
+ATTENTION_WORDS = ("plan approval", "close sign-off", "decision", "credential")
+
+
+def view_blocks(root, cfg_all):
+    """{block id: lines} for every block `show` prints, from the briefs alone.
+
+    The same functions `generate` uses; the history table carries every
+    sprint (a view has no size budget, so nothing rolls off)."""
+    cfg = cfg_all["index"]
+    tasks, warnings = read_briefs(root, cfg)
+    sprints = build_sprints(tasks)
+    blocks = plan_blocks(sprints, tasks, cfg)
+    blocks["roadmap-sprint-history"] = history_lines(sprints, set(), cfg, False)
+    stamps = sorted(t["updated"] for t in tasks if t["updated"])
+    blocks["last-updated"] = [stamps[-1] if stamps else "none yet"]
+    return blocks, warnings
+
+
+def cmd_show(root, cfg, wanted, fmt):
+    unknown = [b for b in wanted if b not in SHOW_IDS]
+    if unknown:
+        raise Refusal("unknown block %s; show prints: %s" % (", ".join(unknown), ", ".join(SHOW_IDS)))
+    blocks, warnings = view_blocks(root, cfg)
+    ids = list(wanted) or list(SHOW_IDS)
+    for w in warnings:
+        say("warning: " + w)
+    if fmt == "json":
+        print(json.dumps({b: "\n".join(blocks[b]) for b in ids}, indent=2, ensure_ascii=False))
+    elif len(ids) == 1:
+        print("\n".join(blocks[ids[0]]))
+    else:
+        out = []
+        for b in ids:
+            out += ["<!-- %s -->" % b, ""] + blocks[b] + [""]
+        print("\n".join(out).rstrip("\n"))
+    return 0
+
+
+def has_markers(root):
+    """True when the plan, the roadmap or the archive carries any marker."""
+    for name in (PLAN, ROADMAP, ARCHIVE):
+        text = read(os.path.join(root, name))
+        if text and ANY_MARKER.search(text):
+            return True
+    return False
+
+
+def check_briefs(root, cfg):
+    """View-mode check: every brief readable, its summary within the limit,
+    its Owner attention a known word. Returns the error lines."""
+    errors = []
+    tdir = os.path.join(root, "tasks")
+    if not os.path.isdir(tdir):
+        return errors
+    limit = cfg["summary_max_chars"]
+    for name in sorted(os.listdir(tdir)):
+        if not BRIEF_RE.match(name) or any(fnmatch.fnmatch(name, p) for p in cfg["ignore"]):
+            continue
+        path = os.path.join(tdir, name)
+        brief, why = parse_brief(path, name, cfg)
+        if brief is None:
+            errors.append("%s: %s" % (name, why))
+            continue
+        fields = {}
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh.read().splitlines()[:60]:
+                if line.startswith("## "):
+                    break
+                fm = FIELD_RE.match(line)
+                if fm and fm.group(1) not in fields:
+                    fields[fm.group(1)] = fm.group(2)
+        summary = fields.get("Summary", "").strip()
+        if summary and not summary.startswith("<!--") and len(summary) > limit:
+            errors.append("%s: **Summary** is %d characters, over %d" % (name, len(summary), limit))
+        attn = re.sub(r"[*`]", "", fields.get("Owner attention", "")).strip().lower()
+        if attn and not attn.startswith("<!--") and not attn.startswith("none") \
+                and not any(attn.startswith(w) for w in ATTENTION_WORDS):
+            errors.append("%s: **Owner attention** %r starts with none or one of: %s"
+                          % (name, fields.get("Owner attention"), ", ".join(ATTENTION_WORDS)))
+    return errors
+
+
 def cmd_check(repo, root, cfg):
+    if not has_markers(root):
+        # View mode (or hand-written): nothing generated is committed, so the
+        # briefs are what can be wrong. A missing status no longer passes.
+        errors = check_briefs(root, cfg["index"])
+        for e in errors:
+            say("error: " + e)
+        if errors:
+            say("view mode (no GENERATED markers): %d brief(s) fail; fix the brief" % len(errors))
+            return 1
+        print("ai_index: view mode, every brief is readable (`ai_index.py show` prints the summaries)")
+        return 0
     files, notes = generate_all(repo, root, cfg)
     stale = []
     for path, new in sorted(files.items()):
@@ -807,16 +922,118 @@ def cmd_adopt(repo, root, cfg, write):
     return cmd_generate(repo, root, cfg, False)
 
 
+POINTER = "Not committed: `python3 scripts/ai_index.py show %s` prints it from the briefs."
+
+
+def point_section(text, heading, bid, notes):
+    """Replace a section's body with the pointer line. (new text, old body)."""
+    m = re.search(r"^%s[ \t]*\r?\n" % re.escape(heading), text, re.M)
+    if not m:
+        notes.append("no %r heading: no pointer for %s" % (heading, bid))
+        return text, None
+    start = m.end()
+    nxt = re.search(r"^## ", text[start:], re.M)
+    end = start + nxt.start() if nxt else len(text)
+    old = text[start:end]
+    nl = "\r\n" if "\r\n" in text else "\n"
+    new = nl + (POINTER % bid) + nl + nl
+    if old.strip() == (POINTER % bid):
+        return text, None
+    return text[:start] + new + text[end:], old
+
+
+def cmd_adopt_view(repo, root, cfg, write):
+    """Move a hand-written plan and roadmap to view mode: pointer lines, no markers."""
+    plan_path, road_path, arch_path = (os.path.join(root, x) for x in (PLAN, ROADMAP, ARCHIVE))
+    plan, road = read(plan_path), read(road_path)
+    for text, name in ((plan, PLAN), (road, ROADMAP)):
+        if text and ANY_MARKER.search(text):
+            raise Refusal("%s carries GENERATED markers (committed blocks); remove them by "
+                          "hand first, then run adopt --view" % name)
+    tasks, _ = read_briefs(root, cfg["index"])
+    sprints = build_sprints(tasks)
+    notes, report, changed, legacy = [], [], {}, []
+    if plan is not None:
+        new = plan
+        for heading, bid in PLAN_SECTIONS:
+            new, old = point_section(new, heading, bid, notes)
+            if old is not None and old.strip():
+                report.append("%s: section %r had hand-written text; `show %s` replaces it "
+                              "(git keeps it):\n%s" % (PLAN, heading, bid, old.rstrip()))
+        lu = re.search(r"^Last updated:.*\r?\n", new, re.M)
+        if lu:
+            report.append("%s: removed the hand-written line %r (a view has no date to "
+                          "keep current)" % (PLAN, lu.group(0).strip()))
+            new = new[:lu.start()] + new[lu.end():]
+        if new != plan:
+            changed[plan_path] = new
+    if road is not None:
+        m = re.search(r"^## Sprint history[ \t]*\r?\n", road, re.M)
+        if not m:
+            notes.append("no '## Sprint history' heading: roadmap left as it is")
+        else:
+            start = m.end()
+            nxt = re.search(r"^## ", road[start:], re.M)
+            end = start + nxt.start() if nxt else len(road)
+            keep, rows = [], 0
+            for line in road[start:end].splitlines():
+                rm = re.match(r"^\|\s*`?S(\d{3})_", line)
+                if rm:
+                    if int(rm.group(1)) in sprints:
+                        rows += 1
+                    else:
+                        legacy.append(line)
+                elif re.match(r"^\|[\s:|-]+\|\s*$", line) or re.match(r"^\|\s*Sprint\b", line):
+                    continue
+                elif line.strip() != POINTER % "roadmap-sprint-history":
+                    keep.append(line)
+            nl = "\r\n" if "\r\n" in road else "\n"
+            intro = nl.join(keep).strip()
+            new = road[:start] + nl + (intro + nl + nl if intro else "") + \
+                (POINTER % "roadmap-sprint-history") + nl + nl + road[end:]
+            if new != road:
+                report.append("%s: the sprint table is now shown, not committed; %d row(s) "
+                              "match briefs, %d row(s) have no brief and move to %s"
+                              % (ROADMAP, rows, len(legacy), ARCHIVE))
+                changed[road_path] = new
+    if legacy:
+        if read(arch_path) is None:
+            changed[arch_path] = ("# Roadmap archive\n\nSprint rows written by hand before the "
+                                  "view, kept as they were.\n\n## Hand-written rows\n\n"
+                                  + "\n".join(["| Sprint | Dates | Commits | Theme |",
+                                               "|---|---|---|---|"] + legacy) + "\n")
+        else:
+            notes.append("%s exists: add these rows to it by hand:\n%s" % (ARCHIVE, "\n".join(legacy)))
+    for r in report:
+        print(r)
+    for n in notes:
+        say("note: " + n)
+    if not changed:
+        print("nothing to adopt")
+        return 0
+    if not write:
+        print("dry run: %d file(s) would change; run `adopt --view --write`" % len(changed))
+        return 0
+    for path, text in changed.items():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        print("wrote %s" % os.path.relpath(path, repo))
+    return cmd_check(repo, root, cfg)
+
+
 # ---------------------------------------------------------------------------
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ai_index.py", description=__doc__.split("\n\n")[0])
-    ap.add_argument("command", choices=("generate", "check", "repair", "adopt"))
-    ap.add_argument("files", nargs="*", help="repair: the files to resolve")
+    ap.add_argument("command", choices=("show", "generate", "check", "repair", "adopt"))
+    ap.add_argument("files", nargs="*", help="repair: the files to resolve; show: the blocks")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--root")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--view", action="store_true", help="adopt: view mode, no markers")
+    ap.add_argument("--format", choices=("md", "json"), default="md", help="show: output")
     args = ap.parse_args(argv)
     try:
         repo = os.path.abspath(args.repo)
@@ -828,12 +1045,16 @@ def main(argv=None):
         if not os.path.isdir(root):
             raise Refusal("no .ai layer at %s" % root)
         cfg = load_config(repo)
+        if args.command == "show":
+            return cmd_show(root, cfg, args.files, args.format)
         if args.command == "generate":
             return cmd_generate(repo, root, cfg, args.dry_run)
         if args.command == "check":
             return cmd_check(repo, root, cfg)
         if args.command == "repair":
             return cmd_repair(repo, root, cfg, args.files)
+        if args.view:
+            return cmd_adopt_view(repo, root, cfg, args.write)
         return cmd_adopt(repo, root, cfg, args.write)
     except Refusal as exc:
         say(str(exc))

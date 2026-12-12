@@ -11,7 +11,8 @@ A change qualifies when ALL of these hold:
     listed in full is never docs-only);
   - every changed path matches `allow` and none matches `deny` or `protected`
     (defaults: the whole `.ai/` layer except `decisions/`);
-  - none of `blocking_labels` is on the change (default `risk::high`, `hold`);
+  - none of `blocking_labels` is on the change (default none: the project
+    lists its own, for example a high-risk or a hold label);
   - it is not a plan MR when `plan_mrs` is `excluded` (the default): a change
     that ADDS a task brief that is not done yet, because a plan often signs off
     a later live change and the owner may want to see it.

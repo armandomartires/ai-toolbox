@@ -20,6 +20,11 @@
 #                                20.PLAN.md (ADR-0037)
 #   --gitlab-project group/name  Required with --tracker gitlab
 #   --github-repo owner/name     Required with --tracker github
+#   --summaries blocks|view      Files tracker: the plan and roadmap summaries
+#                                are committed between GENERATED markers
+#                                (blocks, the default) or shown on demand by
+#                                ai_index.py show and never committed (view:
+#                                parallel MRs then share no line; S019.T021)
 #
 # Principles applied from the spec:
 #   - Only create files that provide immediate value; the rest are templates.
@@ -49,7 +54,7 @@ TEMPLATE_DIR="$PW_DIR/templates"
 # half a repository has been scaffolded.
 for _t in 00.CONVENTIONS.md 10.CURRENT_STATE.md 20.PLAN.md 30.ROADMAP.md \
           35.AD_HOC_TASKS.md 40.RISK_REGISTER.md forge/20.PLAN.md \
-          reference/tracker.md; do
+          view/20.PLAN.md view/30.ROADMAP.md reference/tracker.md; do
   [ -r "$TEMPLATE_DIR/$_t" ] || {
     echo "ai-project-scaffold.sh: missing template $TEMPLATE_DIR/$_t" >&2
     echo "  This skill writes project-workflow's convention from that skill's" >&2
@@ -68,19 +73,23 @@ usage() { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 PROJECT="$1"; shift || true
 TYPE="generic"; DO_GIT="yes"; FORCE="no"
-TRACKER="files"; GITLAB_PROJECT=""; GITHUB_REPO=""
+TRACKER="files"; GITLAB_PROJECT=""; GITHUB_REPO=""; SUMMARIES="blocks"
 while [ $# -gt 0 ]; do
   case "$1" in
     --type)   TYPE="$2"; shift 2 ;;
     --tracker)        TRACKER="$2"; shift 2 ;;
     --gitlab-project) GITLAB_PROJECT="$2"; shift 2 ;;
     --github-repo)    GITHUB_REPO="$2"; shift 2 ;;
+    --summaries)      SUMMARIES="$2"; shift 2 ;;
     --no-git) DO_GIT="no"; shift ;;
     --force)  FORCE="yes"; shift ;;
     *) echo "Unknown option: $1" >&2; usage ;;
   esac
 done
 case "$TYPE" in python|node|generic) ;; *) echo "Invalid --type: $TYPE" >&2; exit 1 ;; esac
+case "$SUMMARIES" in blocks|view) ;; *) echo "Invalid --summaries: $SUMMARIES (blocks | view)" >&2; exit 1 ;; esac
+[ "$SUMMARIES" = blocks ] || [ "$TRACKER" = files ] || {
+  echo "--summaries belongs to --tracker files (a forge holds the plan)" >&2; exit 1; }
 
 # The work tracker (ADR-0037). Same rules as project-workflow's tracker.sh,
 # which reads the tracker.conf written below; ai-toolbox's tests/validate.sh
@@ -288,10 +297,23 @@ cat >> AGENTS.md <<'EOF'
 ## Planning references
 - Convention: `.ai/00.CONVENTIONS.md`; detail on demand in `.ai/reference/`
 - Current state: `.ai/10.CURRENT_STATE.md`; risks: `.ai/40.RISK_REGISTER.md`
-- Plan in flight: `.ai/20.PLAN.md`; roadmap: `.ai/30.ROADMAP.md`. Text between
-  `GENERATED` markers in those two files is written by project-workflow's
-  `scripts/ai_index.py` from the task briefs: never edit it, run `generate`
-  (`.ai/reference/generated-sections.md`).
+- Plan in flight: `.ai/20.PLAN.md`; roadmap: `.ai/30.ROADMAP.md`.
+EOF
+if [ "$SUMMARIES" = view ]; then
+cat >> AGENTS.md <<'EOF'
+- The plan and roadmap summaries (in flight, attention, sprint history) are
+  not committed: `python3 scripts/ai_index.py show` prints them from the task
+  briefs, and `check` validates the briefs. A task's status lives only in its
+  brief (`.ai/reference/generated-sections.md`).
+EOF
+else
+cat >> AGENTS.md <<'EOF'
+- Text between `GENERATED` markers in those two files is written by
+  project-workflow's `scripts/ai_index.py` from the task briefs: never edit
+  it, run `generate` (`.ai/reference/generated-sections.md`).
+EOF
+fi
+cat >> AGENTS.md <<'EOF'
 - Ad-hoc findings: `.ai/35.AD_HOC_TASKS.md`
 - Tasks: `.ai/tasks/S###.T###_Name.md`; decisions: `.ai/decisions/ADR-NNNN-*.md`
 EOF
@@ -342,8 +364,10 @@ fi
 mkfile .ai/00.CONVENTIONS.md < "$TEMPLATE_DIR/00.CONVENTIONS.md"
 mkfile .ai/10.CURRENT_STATE.md < "$TEMPLATE_DIR/10.CURRENT_STATE.md"
 if [ "$TRACKER" = files ]; then
-  mkfile .ai/20.PLAN.md < "$TEMPLATE_DIR/20.PLAN.md"
-  mkfile .ai/30.ROADMAP.md < "$TEMPLATE_DIR/30.ROADMAP.md"
+  # view: the summaries are shown by ai_index.py show, never committed.
+  _sum=""; [ "$SUMMARIES" = view ] && _sum="view/"
+  mkfile .ai/20.PLAN.md < "$TEMPLATE_DIR/${_sum}20.PLAN.md"
+  mkfile .ai/30.ROADMAP.md < "$TEMPLATE_DIR/${_sum}30.ROADMAP.md"
   mkfile .ai/35.AD_HOC_TASKS.md < "$TEMPLATE_DIR/35.AD_HOC_TASKS.md"
 else
   mkfile .ai/20.PLAN.md < "$TEMPLATE_DIR/forge/20.PLAN.md"

@@ -4,7 +4,7 @@ description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/d
 license: MIT
 metadata:
   author: armando.martires
-  version: "11.0.0"
+  version: "12.0.0"
 ---
 
 # project-workflow
@@ -27,7 +27,7 @@ Both skills share one convention (ADR-0066): this skill's numbered layout, with 
 - **A brief is hybrid (ADR-0066).** Bold header fields, Goal, Inputs, Plan, a required `## Acceptance criteria`, Verification, Outputs / handover. Statuses: not started, in progress, review, blocked, completed, cancelled. Briefs written to the earlier shape check against `tests/legacy-schemas/workflow-task-v1.md` in ai-toolbox.
 - **Budgets are gated.** A schema's `max_lines` is enforced by `check-artifact.sh`: 80 lines for a brief, an ADR or a review.
 - **Live files hold state, not history.** `20.PLAN.md` and `30.ROADMAP.md` say where things are now; git keeps how they got there.
-- **Status has one home: the brief.** The summaries in `20.PLAN.md` and `30.ROADMAP.md` are generated from it between `GENERATED` markers. Never edit between them (see *Generated summaries*).
+- **Status has one home: the brief.** The summaries of `20.PLAN.md` and `30.ROADMAP.md` are derived from it: shown on demand (view mode) or committed between `GENERATED` markers. Never edit between them (see *Generated summaries*).
 - **Every task ends with a short report:**
 
   ```
@@ -90,13 +90,16 @@ An accepted brief (`docs/design/<slug>-brief.md`, `--kind design`; `ADR-0069` in
 
 ## Generated summaries
 
-**Files tracker only.** A task's state is written once, in its brief's `**Status**:` line. `20.PLAN.md` (current sprint, in flight, needs attention, recently completed, last updated) and `30.ROADMAP.md` (the sprint table) hold generated copies of it between `<!-- GENERATED:<id> START -->` and `END` markers, so two MRs that close different tasks edit different files and no longer conflict.
+**Files tracker only.** A task's state is written once, in its brief's `**Status**:` line. The summaries of it (current sprint, in flight, needs attention, recently completed, the sprint table) come in two modes:
+
+- **View** (recommended where more than one MR is open at a time): the plan and roadmap carry a pointer line per section and no markers; `python3 scripts/ai_index.py show [BLOCK...] [--format md|json]` prints the summaries from the briefs, and nothing generated is committed. An MR touches only its own brief, so MRs that change different briefs share no line and an approval tied to the diff stands after a rebase. `check` validates the briefs (readable status, summary length, a known **Owner attention** word). Templates: `templates/view/`.
+- **Committed blocks** (one author at a time, or no approval tied to a diff): the summaries are written into the files between `<!-- GENERATED:<id> START -->` and `END` markers. Every MR that changes a brief also rewrites the blocks, so two open MRs conflict in them; `repair` resolves that, but it changes the MR's diff. The rules below apply to this mode.
 
 - **Never edit between the markers.** Edit the brief, then `python3 scripts/ai_index.py generate`. A second run changes nothing; text outside the markers is never touched.
 - **CI runs `ai_index.py check`** (`assets/ci/`) and fails a stale block. No bot commits to the default branch.
 - **A rebase conflict inside a generated block is resolved by regenerating:** `ai_index.py repair`, then `git add` and continue. A conflict anywhere else (a brief, code) is real work and is escalated, never guessed.
 - **A size budget rolls off by itself:** the oldest closed sprint rows move to `archive/30.ROADMAP.archive.md` (or are shortened in place); open sprints never do.
-- **Adopting it** in a project whose plan and roadmap are hand-written is `ai_index.py adopt` (a dry run first), which `project-migration` drives. Config is the optional `.ai-workflow.json`; every key and default is in `references/generated-sections.md`. A forge tracker has no files to generate: the script exits 2 `not applicable`.
+- **Adopting it** in a project whose plan and roadmap are hand-written is `ai_index.py adopt --view` for the view, or `adopt` for committed blocks (each a dry run until `--write`), which `project-migration` drives. Config is the optional `.ai-workflow.json`; every key and default is in `references/generated-sections.md`. A forge tracker has no files to generate: the script exits 2 `not applicable`.
 - **Agent MRs.** `references/agent-mr-flow.md` specifies two opt-in rules, off by default and each needing a recorded decision: the author rebases and repairs its own refused MR within loop limits, and a docs-only fast lane (`scripts/check_docs_only.py`) lets a change that touches only `.ai/` documents, never decision records, skip `hold` and approval, with the human gates kept for everything else.
 
 Proved offline by `scripts/check-index.sh` (fixtures `index/`, `index-handwritten/`), which `tests/validate.sh` runs in ai-toolbox.

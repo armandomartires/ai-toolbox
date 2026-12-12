@@ -1,5 +1,15 @@
 # Changelog
 
+## project-workflow 12.0.0
+- The plan and roadmap summaries can be shown, never committed (`S019.T021`). Replayed on 2026-12-11, committed blocks still made two plan MRs conflict in `20.PLAN.md` and `30.ROADMAP.md`; `repair` resolved it but rewrote the MR's diff, and a Status-only commit failed `check` until it also committed the plan. `ai_index.py show [BLOCK...] [--format md|json]` prints the blocks from the briefs, byte for byte what `generate` writes, and writes nothing. In view mode (no marker in the plan, roadmap or archive) `check` validates the briefs: a readable status, a summary within its length, a known Owner attention word. Before, it passed such a project silently (major). `adopt --view [--write]` replaces the sections with pointer lines and adds no marker. `templates/view/` holds the view's plan and roadmap. The dashboard's `parse_sprint_table` takes the rows from `ai_index` when the roadmap has no table. `check-index.sh` replays the two-branch rebase on `fixtures/index-view`: no conflict, an unchanged diff, and the committed fixture conflicting (115 cases, the 88 before unchanged).
+- The agent-MR labels are the project's own (major): `fast_lane.blocking_labels` defaults to `[]` and `author_repair.pause_label` to `""`, and enabling author repair is refused without a `pause_label`. `references/agent-mr-flow.md` writes them as placeholders.
+
+## project-migration 6.2.0
+- Phase 1 offers three ways to keep the summaries: view (recommended where more than one MR is open at a time), committed blocks, or hand-written (`S019.T021`). `ai-project-scaffold.sh --summaries view` writes project-workflow's view templates and an AGENTS.md line pointing at `ai_index.py show`; the default stays `blocks`, and a forge tracker refuses the option. The view also has its own adoption path, `adopt --view`.
+
+## task-compass 0.13.3
+- A view-mode roadmap names its sprints (`S019.T021`). Where `30.ROADMAP.md` has no sprint row at all, a sprint derived from briefs takes its title from their `**Sprint**:` field, and its goal is empty instead of "missing from the roadmap's Sprint history". A table that lacks a row still says so.
+
 ## agent-watch 0.14.2
 - The pane's COST reads `$x+` when an agent's tokens could not be priced (`S019.T023`). Seen live on 2026-12-12: with five agents counted before 0.14 (tokens, no model record), the session's COST read a plain `$1.23`, its own turns only. A row whose tokens its model record does not account for now counts as unpriced in the roll-up, as 0.14.1 made `/agent-watch cost` do. Tested in the mod test kit, the new test failing first.
 

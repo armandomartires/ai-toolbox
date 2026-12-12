@@ -701,6 +701,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T019_XaiTwoTrials.md
 - [x] S019.T020 — The plan and roadmap summaries are generated from the briefs, so parallel MRs stop conflicting on them
   .ai/tasks/S019.T020_GeneratedPlanSections.md
+- [x] S019.T021 — ai_index.py shows the plan and roadmap summaries without committing them, so parallel MRs share no line
+  .ai/tasks/S019.T021_IndexViewMode.md
 - [x] S019.T022 — task-compass 0.13.2: an open story card spans the board, every field in full
   .ai/tasks/S019.T022_CompassCardFullWidth.md
 - [x] S019.T023 — agent-watch 0.14.0: each agent's model and estimated cost, and the total at the top

@@ -229,6 +229,16 @@ export const briefStory = (brief: BriefFile, tasksDir: string): BriefEntry | und
 /** The goal of a sprint derived from briefs alone. */
 export const MISSING_GOAL = "missing from the roadmap's Sprint history"
 
+/**
+ * The sprint's name a brief states, `**Sprint**: \`S002_Performance\`` read as
+ * "Performance"; '' when it states none, or another sprint's.
+ */
+export const briefSprintName = (text: string, n: number) => {
+  const m = text.match(/^\*\*Sprint\*\*:[ \t]*`?S(\d{3})_([A-Za-z0-9-]+)/m)
+
+  return m && Number(m[1]) === n ? spaced(m[2] ?? '') : ''
+}
+
 /** Whether a Dates cell names no end: empty, or `start →`. */
 const hasNoEnd = (cell: string) => {
   const dates = datesOf(cell)
@@ -243,6 +253,10 @@ const hasNoEnd = (cell: string) => {
  * a Dates cell with no end date is enough (rule A of the design brief,
  * relaxed). A brief whose sprint has no roadmap row gets a derived sprint,
  * labelled `S###`, with no title or dates, its goal saying it is missing.
+ * A roadmap with no row at all is project-workflow's view mode (ai_index.py
+ * show prints the table, nothing commits it): there a derived sprint takes
+ * its title from its briefs' `**Sprint**:` field and has no goal, since
+ * nothing is missing.
  */
 export const planSprints = (rows: RoadmapRow[], briefs: BriefFile[], tasksDir: string): Sprint[] => {
   const entries = briefs
@@ -252,9 +266,13 @@ export const planSprints = (rows: RoadmapRow[], briefs: BriefFile[], tasksDir: s
   const byNumber = new Map<number, RoadmapRow>()
   for (const row of rows) if (!byNumber.has(row.n)) byNumber.set(row.n, row)
   const derived = new Set<number>()
+  const viewMode = rows.length === 0
   for (const entry of entries) {
     if (byNumber.has(entry.sprint)) continue
-    byNumber.set(entry.sprint, { n: entry.sprint, name: '', title: '', dates: '', theme: '', isMarkedOpen: false })
+    const title = viewMode
+      ? briefs.map(brief => briefSprintName(brief.text, entry.sprint)).find(name => name !== '') ?? ''
+      : ''
+    byNumber.set(entry.sprint, { n: entry.sprint, name: '', title, dates: '', theme: '', isMarkedOpen: false })
     derived.add(entry.sprint)
   }
   const anyMarked = rows.some(row => row.isMarkedOpen)
@@ -271,7 +289,7 @@ export const planSprints = (rows: RoadmapRow[], briefs: BriefFile[], tasksDir: s
         label: `S${pad3(row.n)}`,
         title: row.title,
         // A theme that only points to a review is no goal.
-        goal: derived.has(row.n) ? MISSING_GOAL : /^→/.test(row.theme) ? '' : row.theme,
+        goal: derived.has(row.n) ? (viewMode ? '' : MISSING_GOAL) : /^→/.test(row.theme) ? '' : row.theme,
         dates: datesOf(row.dates),
         status: deriveStatus(stories),
         stories,

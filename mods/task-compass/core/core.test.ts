@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { boardFolders, currentSprint, MARKER, parseSprints, projectFolder, setStoryStatus, STATUSES, statusFromWords } from './board.ts'
-import { layoutOf, parseRoadmap, planSprints } from './plan.ts'
+import { layoutOf, MISSING_GOAL, parseRoadmap, planSprints } from './plan.ts'
 import { answerStory, boardText, openStoriesText, sprintNow, storyFolder } from './story.ts'
 import { CONF_UNREADABLE, confProblem, forgeDecline, forgeState, forgeText, isForge, SECTION_LINES, trackerOf } from './tracker.ts'
 
@@ -70,6 +70,19 @@ test('plan reading: layout, roadmap rows and a brief as a story', () => {
   assert.equal(sprints[0]?.stories[0]?.id, 'S001.T001')
   assert.equal(sprints[0]?.stories[0]?.status, 'in_progress')
   assert.equal(sprints[0]?.isOpen, true)
+})
+
+test('a roadmap with no table (view mode) names the sprints from the briefs and calls none missing', () => {
+  const brief = { file: 'S002.T001_Cache.md', text: '# T\n**Status**: in progress\n**Sprint**: `S002_Performance`\n' }
+  const [view] = planSprints(parseRoadmap('## Sprint history\n\nNot committed: `ai_index.py show`.\n'), [brief], '/p/.ai/tasks')
+  assert.equal(view?.title, 'Performance')
+  assert.equal(view?.goal, '')
+  assert.equal(view?.isOpen, true)
+  // A table that lacks the sprint's row still says it is missing.
+  const rows = parseRoadmap('## Sprint history\n| Sprint | Dates | x | Theme |\n|---|---|---|---|\n| `S001_Base` | 2026-11-01 | | Build it |\n')
+  const missing = planSprints(rows, [brief], '/p/.ai/tasks').find(sprint => sprint.n === 2)
+  assert.equal(missing?.goal, MISSING_GOAL)
+  assert.equal(missing?.title, '')
 })
 
 test('answerStory sets a status and returns the new text', () => {

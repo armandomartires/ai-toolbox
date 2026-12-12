@@ -12,6 +12,10 @@
 # "not applicable"; a malformed config or marker is refused, never guessed past;
 # the generated sprint table is read by the dashboard's own parser; the fast
 # lane qualifies only docs-only, non-plan, unlabelled changes, and only when on.
+# View mode (no markers): `show` prints what `generate` writes, writes
+# nothing; `check` then fails an unreadable brief; two sprint-adding branches
+# rebase with no conflict (they do conflict with committed blocks); the
+# dashboard reads the same rows; `adopt --view` adds no marker.
 # WHAT IT DOES NOT PROVE: any project's real corpus (run `check` there), the CI
 # snippets on a real runner, or a merge service's own copy of the path rule.
 set -uo pipefail
@@ -115,6 +119,8 @@ exits "an unknown config key is refused" 2 idx check --repo "$P"
 printf '{"author_repair": {"enabled": true}}\n' > "$P/.ai-workflow.json"
 exits "author repair without an authorizing ADR is refused" 2 idx check --repo "$P"
 printf '{"author_repair": {"enabled": true, "authorized_by": "ADR-0099"}}\n' > "$P/.ai-workflow.json"
+exits "author repair with an ADR but no pause_label is refused" 2 idx check --repo "$P"
+printf '{"author_repair": {"enabled": true, "authorized_by": "ADR-0099", "pause_label": "bots::stop"}}\n' > "$P/.ai-workflow.json"
 exits "author repair with one is accepted" 0 idx generate --repo "$P"
 rm "$P/.ai-workflow.json"
 sed -i 's/<!-- GENERATED:plan-in-flight END -->//' "$P/.ai/20.PLAN.md"
@@ -242,7 +248,7 @@ D() { python3 "$DOCS" "$@"; }
 printf '.ai/tasks/S002.T001_Cache.md\n.ai/20.PLAN.md\n' > "$TMP/docs"
 exits "the lane is off by default: a docs-only change does not qualify" 1 bash -c "D() { python3 '$DOCS' \"\$@\"; }; D verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 exits "the guard is silent while the lane is off" 0 bash -c "python3 '$DOCS' guard --repo '$P' --paths-from-stdin --claims-docs-only < <(printf 'src/x.py\n')"
-printf '{"fast_lane": {"enabled": true}}\n' > "$P/.ai-workflow.json"
+printf '{"fast_lane": {"enabled": true, "blocking_labels": ["risk::high", "hold"]}}\n' > "$P/.ai-workflow.json"
 v() { python3 "$DOCS" "$@"; }
 exits ".ai-only paths qualify" 0 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 exits "a code path disqualifies" 1 bash -c "printf '.ai/20.PLAN.md\nsrc/app.py\n' | python3 '$DOCS' verdict --repo '$P' --paths-from-stdin"
@@ -254,7 +260,7 @@ exits "risk::high blocks it" 1 bash -c "python3 '$DOCS' verdict --repo '$P' --pa
 exits "hold blocks it" 1 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin --labels hold < '$TMP/docs'"
 exits "the guard fails a change that claims the lane with a code path" 1 bash -c "printf 'src/app.py\n' | python3 '$DOCS' guard --repo '$P' --paths-from-stdin --labels docs-only"
 exits "the guard ignores a change that does not claim it" 0 bash -c "printf 'src/app.py\n' | python3 '$DOCS' guard --repo '$P' --paths-from-stdin"
-printf '{"fast_lane": {"enabled": true, "protected": [".ai/20.PLAN.md"]}}\n' > "$P/.ai-workflow.json"
+printf '{"fast_lane": {"enabled": true, "blocking_labels": ["risk::high", "hold"], "protected": [".ai/20.PLAN.md"]}}\n' > "$P/.ai-workflow.json"
 exits "a configured protected path disqualifies" 1 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 printf '{"fast_lane": {"enabled": true, "bogus": 1}}\n' > "$P/.ai-workflow.json"
 exits "an unknown fast_lane key is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
@@ -274,6 +280,103 @@ sed -i 's/^\*\*Status\*\*: not started/**Status**: completed/' "$P/.ai/tasks/S00
 printf '{"fast_lane": {"enabled": true}}\n' > "$P/.ai-workflow.json"
 idx generate --repo "$P" >/dev/null; git -C "$P" add .ai && git -C "$P" commit -qm close
 exits "a closing MR (edits a brief) qualifies under the default" 0 python3 "$DOCS" verdict --repo "$P" --base main --head HEAD
+
+echo "== view mode: the summaries are shown, never committed (S019.T021)"
+# show prints, block by block, exactly what generate writes between the markers
+fresh
+idx generate --repo "$P" >/dev/null
+python3 - "$P" "$IDX" >"$TMP/eq" 2>&1 <<'PY' && ok "show prints what generate writes, block by block" || { bad "show prints what generate writes, block by block"; cat "$TMP/eq"; }
+import re, subprocess, sys
+repo, idx = sys.argv[1], sys.argv[2]
+ids = ("plan-current-sprint", "plan-in-flight", "plan-recently-completed",
+       "plan-attention", "roadmap-sprint-history", "last-updated")
+text = open(repo + "/.ai/20.PLAN.md").read() + open(repo + "/.ai/30.ROADMAP.md").read()
+for bid in ids:
+    m = re.search(r"<!-- GENERATED:%s START -->(.*?)<!-- GENERATED:%s END -->" % (bid, bid), text, re.S)
+    assert m, "no %s block in the generated fixture" % bid
+    shown = subprocess.run([sys.executable, idx, "show", bid, "--repo", repo],
+                           capture_output=True, text=True, check=True).stdout
+    assert m.group(1).strip("\n") == shown.rstrip("\n"), (bid, m.group(1), shown)
+PY
+cp -R "$P" "$TMP/p0"; idx show --repo "$P" >/dev/null 2>&1
+check "show writes nothing" diff -r "$P" "$TMP/p0"; rm -rf "$TMP/p0"
+exits "show refuses an unknown block (exit 2)" 2 idx show plan-nothing --repo "$P"
+python3 "$IDX" show --format json --repo "$P" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert set(d) >= {"plan-in-flight","roadmap-sprint-history"}' \
+  && ok "show --format json prints every block" || bad "show --format json prints every block"
+
+vfresh() { rm -rf "$TMP/v"; cp -R "$FIX/index-view" "$TMP/v"; V="$TMP/v"; }
+vfresh
+lacks "$V/.ai/20.PLAN.md" "GENERATED" && lacks "$V/.ai/30.ROADMAP.md" "GENERATED" \
+  && ok "the view fixture carries no marker" || bad "the view fixture carries no marker"
+exits "check passes a view project whose briefs are readable" 0 idx check --repo "$V"
+cp "$V/.ai/tasks/S003.T001_Docs.md" "$TMP/docs.bak"
+sed -i 's/^\*\*Status\*\*:.*/**Status**: someday/' "$V/.ai/tasks/S003.T001_Docs.md"
+exits "check fails a brief with no readable status when no file has markers" 1 idx check --repo "$V"
+cp "$TMP/docs.bak" "$V/.ai/tasks/S003.T001_Docs.md"
+printf '**Summary**: %0170d\n' 0 > "$TMP/long"; sed -i "/^\*\*Depends on\*\*/r $TMP/long" "$V/.ai/tasks/S003.T001_Docs.md"
+exits "check fails a summary over its length" 1 idx check --repo "$V"
+cp "$TMP/docs.bak" "$V/.ai/tasks/S003.T001_Docs.md"
+sed -i '/^\*\*Depends on\*\*/a **Owner attention**: whenever you like' "$V/.ai/tasks/S003.T001_Docs.md"
+exits "check fails an unknown Owner attention word" 1 idx check --repo "$V"
+cp "$TMP/docs.bak" "$V/.ai/tasks/S003.T001_Docs.md"
+
+# the replay: two sprint-adding branches rebase onto each other with no conflict
+newbrief() { # repo, sprint number, task name
+  printf '# S%s.T001_%s\n\n**Status**: not started\n**Sprint**: `S%s_%s`\n**Created**: 2026-02-0%s\n**Updated**: 2026-02-0%s\n**Applies to**: fixture\n**Depends on**: none\n\n## Goal\n\nAdd %s.\n' \
+    "$2" "$3" "$2" "$3" "${2: -1}" "${2: -1}" "$3" > "$1/.ai/tasks/S$2.T001_$3.md"
+}
+git -C "$V" init -q -b main && git -C "$V" config user.email t@t.invalid && git -C "$V" config user.name t
+git -C "$V" add -A && git -C "$V" commit -qm base
+git -C "$V" checkout -qb agent/a && newbrief "$V" 004 Search && git -C "$V" add -A && git -C "$V" commit -qm "a: plan S004"
+git -C "$V" checkout -q main && git -C "$V" checkout -qb agent/b && newbrief "$V" 005 Export && git -C "$V" add -A && git -C "$V" commit -qm "b: plan S005"
+git -C "$V" show --format= agent/b > "$TMP/b.before"
+git -C "$V" rebase agent/a >/dev/null 2>&1
+check "two sprint-adding branches rebase with no conflict" test -z "$(git -C "$V" diff --name-only --diff-filter=U)"
+check "  ... and the rebase finished" test -z "$(git -C "$V" status --porcelain)"
+git -C "$V" show --format= agent/b > "$TMP/b.after"
+check "  ... and the second branch's own diff is identical before and after" cmp -s "$TMP/b.before" "$TMP/b.after"
+python3 "$IDX" show roadmap-sprint-history --repo "$V" > "$TMP/hist"
+has "$TMP/hist" 'S004_Search' && has "$TMP/hist" 'S005_Export' \
+  && ok "  ... and show lists both new sprints" || bad "  ... and show lists both new sprints"
+sed -i 's/^\*\*Status\*\*: not started/**Status**: in progress/' "$V/.ai/tasks/S005.T001_Export.md"
+git -C "$V" commit -qam "b: start S005"
+check "a commit that changes only a **Status** line changes one file" test "$(git -C "$V" show --name-only --format= HEAD | wc -l)" -eq 1
+exits "  ... and check passes on it" 0 idx check --repo "$V"
+
+# the same replay with committed blocks conflicts (the reason for the view)
+fresh
+git -C "$P" init -q -b main && git -C "$P" config user.email t@t.invalid && git -C "$P" config user.name t
+idx generate --repo "$P" >/dev/null && git -C "$P" add -A && git -C "$P" commit -qm base
+git -C "$P" checkout -qb agent/a && newbrief "$P" 004 Search && idx generate --repo "$P" >/dev/null && git -C "$P" add -A && git -C "$P" commit -qm a
+git -C "$P" checkout -q main && git -C "$P" checkout -qb agent/b && newbrief "$P" 005 Export && idx generate --repo "$P" >/dev/null && git -C "$P" add -A && git -C "$P" commit -qm b
+git -C "$P" rebase agent/a >/dev/null 2>&1
+fails "with committed blocks the same two branches conflict" test -z "$(git -C "$P" diff --name-only --diff-filter=U)"
+git -C "$P" rebase --abort >/dev/null 2>&1
+
+# the dashboard builds the same sprint rows from a view project as a committed one
+fresh; idx generate --repo "$P" >/dev/null; vfresh
+python3 - "$SKILL/dashboard" "$P/.ai" "$V/.ai" >"$TMP/dv" 2>&1 <<'PY' && ok "pm_collect reads the same sprint rows in view mode" || { bad "pm_collect reads the same sprint rows in view mode"; cat "$TMP/dv"; }
+import sys
+sys.path.insert(0, sys.argv[1])
+import pm_collect
+a, b = pm_collect.parse_sprint_table(sys.argv[2]), pm_collect.parse_sprint_table(sys.argv[3])
+assert a[0] and a == b, (a, b)
+PY
+
+# adopt --view: a hand-written plan and roadmap move to pointer lines, no markers
+rm -rf "$TMP/hv"; cp -R "$FIX/index-handwritten" "$TMP/hv"; HV="$TMP/hv"
+cp -R "$HV" "$TMP/hv0"
+exits "adopt --view is a dry run by default" 0 idx adopt --view --repo "$HV"
+check "  ... and changed nothing" diff -r "$HV" "$TMP/hv0"
+exits "adopt --view --write" 0 idx adopt --view --write --repo "$HV"
+lacks "$HV/.ai/20.PLAN.md" "GENERATED" && lacks "$HV/.ai/30.ROADMAP.md" "GENERATED" \
+  && ok "  ... adds no marker" || bad "  ... adds no marker"
+has "$HV/.ai/20.PLAN.md" 'ai_index.py show plan-in-flight' && ok "  ... points In flight at show" || bad "  ... points In flight at show"
+has "$HV/.ai/20.PLAN.md" 'Nothing currently blocked.' && ok "  ... leaves an unlisted section (Blocked) alone" || bad "  ... leaves an unlisted section (Blocked) alone"
+grep -q '^| `S0' "$HV/.ai/30.ROADMAP.md" && bad "  ... the roadmap keeps no sprint row" || ok "  ... the roadmap keeps no sprint row"
+exits "a second adopt --view has nothing to do" 0 idx adopt --view --write --repo "$HV"
+fresh; idx generate --repo "$P" >/dev/null
+exits "adopt --view refuses a file with markers (exit 2)" 2 idx adopt --view --repo "$P"
 
 echo "check-index.sh: $PASS passed, $FAIL FAILED"
 [ "$FAIL" -eq 0 ]

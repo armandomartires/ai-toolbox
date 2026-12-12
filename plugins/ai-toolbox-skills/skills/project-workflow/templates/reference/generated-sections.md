@@ -2,7 +2,11 @@
 
 Read this before editing `20.PLAN.md` or `30.ROADMAP.md`, or before closing a task. Files tracker only; on a forge the board holds this state.
 
-**A task's status has one home: its own brief.** Parts of `20.PLAN.md` and `30.ROADMAP.md` summarize it, and those parts are written by `ai_index.py` (in project-workflow's `scripts/`) between markers:
+**A task's status has one home: its own brief.** The summaries of it are derived by `ai_index.py` (in project-workflow's `scripts/`), in one of two modes.
+
+**View** (no `GENERATED` marker in the plan or roadmap): the summaries are never committed. `python3 <skill dir>/scripts/ai_index.py show` prints them; `show plan-in-flight` prints one. Close a task in its brief only, and never paste `show`'s output into the files. `check` validates the briefs: a readable status, a short summary, a known `**Owner attention**:` word. The rules below that name markers do not apply.
+
+**Committed blocks**: those parts are written into the files between markers:
 
 ```
 <!-- GENERATED:plan-in-flight START -->
