@@ -663,7 +663,7 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
 - [?] S019.T001 — A forge tracker changes back to files: a read-only export, and a switch that names its ADR
   .ai/tasks/S019.T001_ForgeTrackerBackToFiles.md
   branch: agent/workflow-export-files-d4c478
-- [?] S019.T002 — task-compass 0.12.6: the board is found from the project root, never inside a .ai/
+- [x] S019.T002 — task-compass 0.12.6: the board is found from the project root, never inside a .ai/
   .ai/tasks/S019.T002_CompassBoardFromProjectRoot.md
 - [x] S019.T003 — repo-inventory's description says consolidating clones, not a repository migration
   .ai/tasks/S019.T003_RepoInventoryDescription.md
