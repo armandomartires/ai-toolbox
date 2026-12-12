@@ -31,8 +31,9 @@ fold done sprints to one line.
 
 ## Changing a status
 
-Call the `story` tool of the task-compass MCP server with the story id and
-the new status (`backlog`, `todo`, `in_progress`, `review`, `blocked`,
+Call the `story` tool of the task-compass MCP server with the story id,
+`cwd` (the session's working folder, as an absolute path: the server runs in
+the plugin's folder and cannot see it) and the new status (`backlog`, `todo`, `in_progress`, `review`, `blocked`,
 `done`). Do it unprompted as you work: `in_progress` when you start a
 story, `review` when you hand it over, `done` when it is finished,
 `blocked` when stuck.

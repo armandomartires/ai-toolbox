@@ -1,5 +1,8 @@
 # Changelog
 
+## task-compass Codex bundle 0.2.0
+- Laid out as Codex 0.154 loads it (`S019.T027`, ad-hoc 076): `.codex-plugin/plugin.json` and `.mcp.json`, not `plugin.json` and `mcp.json` at the root. The server starts with `"cwd": "."` and a relative script, since Codex leaves `${PLUGIN_ROOT}` literal in `.mcp.json` and installs into a versioned cache. Started there, the server is told no project, so the `story` tool takes `cwd`, the session's folder, and without it asks and writes nothing. `check-mods.py` rule 11 gates the layout; `install.sh` refuses to copy a Codex port with no `.codex-plugin/plugin.json`. Probed through `codex app-server` from a local marketplace; no model turn, no workspace import yet.
+
 ## task-compass 0.13.6
 - A `.ai/` with a roadmap but no entry point says so (`S019.T026`). Seen live on 2026-12-12 during `S019.T006`'s check: a fixture with `30.ROADMAP.md` and briefs but no `00.CONVENTIONS.md` opened the pane at "0 sprints, 0 stories", and the story tool answered `No story "1.1" in GOALS.md`. The roadmap alone finds the project, but a layer is read only with its entry point. The pane, the story tool and `/goals` now name `<root>/<entry point>` as missing and the layer as not read; the entry point stays required (ADR-0017). Tested in the mod test kit, the new test failing first.
 

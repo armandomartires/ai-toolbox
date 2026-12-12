@@ -12,6 +12,8 @@ import { answerLine, handle, STORY_TOOL } from './mcp-server.ts'
 import { folderOf, sessionStart } from './session-start.ts'
 import { isMain } from './main.ts'
 
+const bundle = join(dirname(fileURLToPath(import.meta.url)), '..')
+
 const here = dirname(fileURLToPath(import.meta.url))
 const dirs: string[] = []
 after(() => dirs.forEach(dir => rmSync(dir, { recursive: true, force: true })))
@@ -32,7 +34,7 @@ test('initialize answers with the client protocol, tools capability and server i
   assert.deepEqual(reply, {
     jsonrpc: '2.0',
     id: 1,
-    result: { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'task-compass', version: '0.1.1' } },
+    result: { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'task-compass', version: '0.2.0' } },
   })
 })
 
@@ -187,4 +189,79 @@ test('a tracker.conf error carries the file name once, and a byte order mark is 
   writeFileSync(join(bom, 'tracker.conf'), '\uFEFFtracker = files\n')
   assert.match(textOf(storyCall(bom)), /tracker\.conf:1: the file starts with a byte-order mark; save it as UTF-8 without one/)
   assert.equal(readFileSync(join(bom, '.ai', 'GOALS.md'), 'utf8'), GOALS)
+})
+
+// S019.T027 (ad-hoc 076): Codex 0.154 reads .codex-plugin/plugin.json and .mcp.json, leaves
+// ${PLUGIN_ROOT} literal in .mcp.json, and starts the server with "cwd": "." in the plugin's
+// own folder, telling it no project. The story tool is told the session's folder instead.
+const pluginFolder = () => {
+  const dir = folder()
+  mkdirSync(join(dir, '.codex-plugin'))
+  writeFileSync(join(dir, '.codex-plugin', 'plugin.json'), '{}')
+  return dir
+}
+const call = (dir: string, args: Record<string, unknown>) =>
+  handle({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'story', arguments: args } }, dir)?.result as {
+    content: { text: string }[]
+    isError: boolean
+  }
+
+test('the bundle is laid out as Codex loads it: .codex-plugin/plugin.json, and a .mcp.json that starts from the plugin folder', () => {
+  assert.equal(existsSync(join(bundle, 'plugin.json')), false)
+  assert.equal(existsSync(join(bundle, 'mcp.json')), false)
+  const manifest = JSON.parse(readFileSync(join(bundle, '.codex-plugin', 'plugin.json'), 'utf8'))
+  assert.equal(manifest.version, '0.2.0')
+  for (const key of ['hooks', 'skills', 'mcpServers']) assert.ok(existsSync(join(bundle, manifest[key])), `${key}: ${manifest[key]}`)
+  assert.equal(manifest.mcpServers, './.mcp.json')
+  const mcp = readFileSync(join(bundle, '.mcp.json'), 'utf8')
+  assert.doesNotMatch(mcp, /PLUGIN_ROOT/)
+  const server = JSON.parse(mcp).mcpServers['task-compass']
+  assert.equal(server.cwd, '.')
+  assert.ok(existsSync(join(bundle, server.args[0])), server.args[0])
+})
+
+test('tools/list offers cwd, the session folder, and still requires only story', () => {
+  const schema = STORY_TOOL.inputSchema as { properties: Record<string, { type: string }>; required: string[] }
+  assert.equal(schema.properties.cwd?.type, 'string')
+  assert.deepEqual(schema.required, ['story'])
+})
+
+test('a story call with cwd uses that project, wherever the server runs', () => {
+  const project = folder(GOALS)
+  const reply = call(pluginFolder(), { story: '1.3', status: 'review', cwd: project })
+  assert.deepEqual(reply, { content: [{ type: 'text', text: 'Story 1.3 "Marketplace entry" is now In review.' }], isError: false })
+  assert.match(readFileSync(join(project, '.ai', 'GOALS.md'), 'utf8'), /- \[\?\] Marketplace entry/)
+})
+
+test('in its own plugin folder with no cwd the story call asks for it and writes nothing', () => {
+  const plugin = pluginFolder()
+  const reply = call(plugin, { story: '1.1', status: 'done' })
+  assert.match(reply.content[0]!.text, /^Pass cwd, the session's working folder/)
+  assert.equal(reply.isError, true)
+  assert.equal(existsSync(join(plugin, '.ai')), false)
+})
+
+test('a cwd that is not an absolute path to a folder is refused and nothing is written', () => {
+  const project = folder(GOALS)
+  for (const cwd of ['relative/path', join(project, 'missing'), 3]) {
+    const reply = call(project, { story: '1.3', status: 'done', cwd })
+    assert.equal(reply.isError, true, String(cwd))
+    assert.match(reply.content[0]!.text, /cwd must be the absolute path of an existing folder/)
+  }
+  assert.equal(readFileSync(join(project, '.ai', 'GOALS.md'), 'utf8'), GOALS)
+})
+
+test('started as Codex starts it, from the bundle with the .mcp.json command, the server sets a box in the project named by cwd', () => {
+  const project = folder(GOALS)
+  const server = JSON.parse(readFileSync(join(bundle, '.mcp.json'), 'utf8')).mcpServers['task-compass']
+  const input = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'story', arguments: { story: '1.3', status: 'done', cwd: project } } },
+  ].map(line => JSON.stringify(line)).join('\n') + '\n'
+  const env = { ...process.env }
+  delete env.TASK_COMPASS_DIR
+  const run = spawnSync(process.execPath, server.args, { cwd: join(bundle, server.cwd), input, encoding: 'utf8', env })
+  const lines = run.stdout.trim().split('\n').map(line => JSON.parse(line))
+  assert.match(lines[1].result.content[0].text, /Story 1\.3 "Marketplace entry" is now Done\./, run.stderr)
+  assert.match(readFileSync(join(project, '.ai', 'GOALS.md'), 'utf8'), /- \[x\] Marketplace entry/)
 })

@@ -47,6 +47,10 @@ README is read from mods/<dir>/claude/. For each directory mods/<dir>/:
      A copy, not an import: Claude Code's loader refuses an import from
      outside the plugin folder, and dev-mods.py and an install copy a
      harness folder alone, so each carries the core modules it uses.
+ 11. a codex/ port is a bundle Codex loads (S019.T027): its manifest is
+     codex/.codex-plugin/plugin.json, no plugin.json or mcp.json sits at the
+     bundle root, and its .mcp.json names no ${PLUGIN_ROOT}, which Codex
+     0.154 leaves unexpanded there ("cwd": "." starts from the plugin folder).
 
 WHAT THIS PROVES: Claude Code can find the mod's manifest, hooks modules and
 contract, and the registry can index it; every mod draws from one copy of
@@ -157,6 +161,26 @@ def check(mod, bad):
     check_mirror(mod, bad)
     check_core(mod, bad)
     check_copies(mod, bad)
+    check_codex(mod, bad)
+
+
+def check_codex(mod, bad):
+    """Rule 11: a codex/ port is laid out as Codex loads it."""
+    port = os.path.join(mod, "codex")
+    if not os.path.isdir(port):
+        return
+    if not os.path.isfile(os.path.join(port, ".codex-plugin", "plugin.json")):
+        bad.append("%s: missing .codex-plugin/plugin.json, the manifest Codex "
+                   "reads (rule 11)" % port)
+    for stray in ("plugin.json", "mcp.json"):
+        if os.path.exists(os.path.join(port, stray)):
+            bad.append("%s: %s at the bundle root is not read by Codex; use "
+                       "%s (rule 11)" % (port, stray, ".codex-plugin/plugin.json"
+                                         if stray == "plugin.json" else ".mcp.json"))
+    mcp = os.path.join(port, ".mcp.json")
+    if os.path.isfile(mcp) and "PLUGIN_ROOT" in read_bytes(mcp).decode("utf-8", "replace"):
+        bad.append("%s: names ${PLUGIN_ROOT}, which Codex leaves unexpanded in "
+                   ".mcp.json; use \"cwd\": \".\" and a relative path (rule 11)" % mcp)
 
 
 def check_copies(mod, bad):

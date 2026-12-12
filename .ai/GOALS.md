@@ -713,6 +713,8 @@ Goal: Close what S011 and S017 left; see .ai/20.PLAN.md
   .ai/tasks/S019.T025_CompassTitleNoSprint.md
 - [x] S019.T026 — task-compass 0.13.6: a .ai/ with a roadmap but no entry point says so, not an empty board
   .ai/tasks/S019.T026_CompassLayerNoEntrypoint.md
+- [?] S019.T027 — task-compass Codex bundle 0.2.0: the layout Codex loads, and a story tool told its project (B-076)
+  .ai/tasks/S019.T027_CompassCodexBundleLayout.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

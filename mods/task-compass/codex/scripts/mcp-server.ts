@@ -4,12 +4,15 @@
  * mods/task-compass/core/; check-mods.py rule 10). Plain node, no SDK:
  * newline-delimited JSON-RPC 2.0 on stdin and stdout, as MCP's stdio
  * transport is. Run as `node mcp-server.ts` (Node 22.18 or later strips the
- * types). The board is <project>/.ai/GOALS.md, the project found from
- * TASK_COMPASS_DIR when set, else the server's working directory, by
- * storyFolder: never a folder inside a .ai/.
+ * types). The board is <project>/.ai/GOALS.md, the project found by
+ * storyFolder (never a folder inside a .ai/) from the call's `cwd`, else
+ * TASK_COMPASS_DIR, else the server's working directory. Codex starts the
+ * server in the plugin's own folder (.mcp.json `"cwd": "."`, since it leaves
+ * ${PLUGIN_ROOT} literal there) and tells it no project, so there the call
+ * must name the session's folder (S019.T027).
  */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { createInterface } from 'node:readline'
 
 import { STATUSES } from './board.ts'
@@ -18,7 +21,7 @@ import { CONF_UNREADABLE, confProblem, forgeDecline, isForge, trackerOf } from '
 import { answerStory, GOALS_PATH, STORY_DESCRIPTION, storyFolder } from './story.ts'
 import type { StoryInput } from './story.ts'
 
-export const SERVER = { name: 'task-compass', version: '0.1.1' }
+export const SERVER = { name: 'task-compass', version: '0.2.0' }
 const PROTOCOL = '2025-06-18'
 
 export const STORY_TOOL = {
@@ -29,9 +32,39 @@ export const STORY_TOOL = {
     properties: {
       story: { type: 'string', description: 'The story id, <sprint>.<story>, e.g. "3.2".' },
       status: { type: 'string', enum: STATUSES, description: "The story's new status." },
+      cwd: {
+        type: 'string',
+        description: "The session's working folder, as an absolute path. Codex starts this server in the plugin's own folder, so pass it on every call.",
+      },
     },
     required: ['story'],
   },
+}
+
+export const ASK_CWD = "Pass cwd, the session's working folder, as an absolute path"
+const BAD_CWD = 'cwd must be the absolute path of an existing folder'
+
+/** A folder holding .codex-plugin/: the plugin's own, where Codex starts this server. */
+const isPluginFolder = (dir: string) => existsSync(join(dir, '.codex-plugin'))
+
+/** The folder the board is looked for from: the call's cwd, else `dir`; an error when neither names a project. */
+const startOf = (dir: string, cwd: unknown): { dir: string } | { error: string } => {
+  if (cwd !== undefined) {
+    const ok = typeof cwd === 'string' && isAbsolute(cwd) && existsSync(cwd) && statSync(cwd).isDirectory()
+    return ok ? { dir: cwd } : { error: `${BAD_CWD}; got ${JSON.stringify(cwd)}. Nothing was written.` }
+  }
+  if (isPluginFolder(dir)) return { error: `${ASK_CWD}: this server runs in its plugin folder (${dir}) and cannot tell which project's board to use. Nothing was written.` }
+
+  return { dir }
+}
+
+/** The story tool's answer and whether it is an error. */
+export const storyCall = (dir: string, input: StoryInput & { cwd?: unknown }): { text: string; isError: boolean } => {
+  const start = startOf(dir, input.cwd)
+  if ('error' in start) return { text: start.error, isError: true }
+  const { cwd: _cwd, ...rest } = input
+
+  return { text: runStory(start.dir, rest), isError: false }
 }
 
 /** The story tool on the board of the project `dir` lies in: answers, and writes the file when the status changed. */
@@ -85,7 +118,9 @@ export const handle = (message: Message, dir: string): Reply | undefined => {
       if (params.name !== 'story') return fail(id, -32602, `Unknown tool: ${String(params.name)}`)
       const args = (typeof params.arguments === 'object' && params.arguments !== null ? params.arguments : {}) as StoryInput
       try {
-        return ok(id, { content: [{ type: 'text', text: runStory(dir, args) }], isError: false })
+        const { text, isError } = storyCall(dir, args)
+
+        return ok(id, { content: [{ type: 'text', text }], isError })
       } catch (error) {
         const why = error instanceof Error ? error.message : String(error)
 

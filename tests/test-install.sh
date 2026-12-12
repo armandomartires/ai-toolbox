@@ -227,8 +227,9 @@ check "P5 a folder this repo did not write is left in place" "$([ "$(cat "$OM/in
 rm -rf "$OM"
 
 # --- Codex (TASK-0255): a mod's codex/ bundle is copied to ~/.codex/plugins/ --
-mkdir -p "$R/mods/mod-x/codex/hooks" "$R/mods/mod-x/codex/scripts"
-printf '{"name": "mod-x", "version": "0.1.0"}\n' > "$R/mods/mod-x/codex/plugin.json"
+mkdir -p "$R/mods/mod-x/codex/hooks" "$R/mods/mod-x/codex/scripts" "$R/mods/mod-x/codex/.codex-plugin"
+printf '{"name": "mod-x", "version": "0.1.0"}\n' > "$R/mods/mod-x/codex/.codex-plugin/plugin.json"
+printf '{"mcpServers": {}}\n' > "$R/mods/mod-x/codex/.mcp.json"
 printf '{"hooks": {}}\n' > "$R/mods/mod-x/codex/hooks/hooks.json"
 printf 'export const s = 1\n' > "$R/mods/mod-x/codex/scripts/server.ts"
 printf 'test\n' > "$R/mods/mod-x/codex/scripts/server.test.ts"
@@ -237,7 +238,7 @@ inst --client codex
 check "X1 with no ~/.codex the codex step is skipped, nothing written" "$([ "$rc" -eq 2 ] && has "$out" 'client skipped: codex' && [ ! -e "$HOME/.codex" ]; echo $?)" "$out"
 mkdir -p "$HOME/.codex"
 inst --client codex
-check "X2 the codex step copies the bundle, tests left out, with a marker" "$([ "$rc" -eq 0 ] && [ -f "$CX/plugin.json" ] && [ -f "$CX/hooks/hooks.json" ] && [ -f "$CX/scripts/server.ts" ] && [ ! -e "$CX/scripts/server.test.ts" ] && [ -f "$CX/.ai-toolbox-mod" ] && [ ! -L "$CX" ] && has "$out" 'mod copied: mod-x' && has "$out" 'marketplace entry'; echo $?)" "$out"
+check "X2 the codex step copies the bundle, tests left out, with a marker" "$([ "$rc" -eq 0 ] && [ -f "$CX/.codex-plugin/plugin.json" ] && [ -f "$CX/.mcp.json" ] && [ -f "$CX/hooks/hooks.json" ] && [ -f "$CX/scripts/server.ts" ] && [ ! -e "$CX/scripts/server.test.ts" ] && [ -f "$CX/.ai-toolbox-mod" ] && [ ! -L "$CX" ] && has "$out" 'mod copied: mod-x' && has "$out" 'marketplace entry'; echo $?)" "$out"
 check "X2 --client codex touches no skill or OpenCode path" "$([ ! -e "$HOME/.config/opencode/mods/mod-x" ] && [ ! -e "$HOME/.codex/skills" ]; echo $?)" "$out"
 inst --status
 check "X3 --status reports the codex copy" "$(has "$out" 'codex        mod:mod-x' && has "$out" 'COPY of'; echo $?)" "$out"
@@ -246,6 +247,10 @@ check "X4 a deselected mod's bundle is removed" "$([ ! -e "$CX" ] && has "$out" 
 mkdir -p "$CX"; echo '{}' > "$CX/plugin.json"
 inst --client codex
 check "X5 a bundle this repo did not write is left in place" "$([ "$(cat "$CX/plugin.json")" = '{}' ] && has "$out" 'was not written by this repo'; echo $?)" "$out"
+rm -rf "$CX"; mv "$R/mods/mod-x/codex/.codex-plugin/plugin.json" "$R/mods/mod-x/codex/plugin.json"
+inst --client codex
+check "X5b a port with no .codex-plugin/plugin.json is not copied, and says why (S019.T027)" "$([ ! -e "$CX" ] && has "$out" 'has no .codex-plugin/plugin.json, the manifest Codex reads; not copied'; echo $?)" "$out"
+mv "$R/mods/mod-x/codex/plugin.json" "$R/mods/mod-x/codex/.codex-plugin/plugin.json"
 # TASK-0281: the Stop hook into the project's .codex/hooks.json, agents into
 # ~/.codex/agents/ (no fixture role declares codex, so none), skills into
 # ~/.agents/skills/.

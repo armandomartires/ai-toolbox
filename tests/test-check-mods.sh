@@ -224,5 +224,23 @@ printf 'export const z = 2\n' > "$r/mods/pane/codex/scripts/model.ts"
 run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane/codex/scripts/model.ts: differs from its owner mods/pane/core/model.ts"*"rule 10"* ]]
 check "G9 a copy in codex/ that differs from core/ fails" $? "$out"
 
+# Rule 11 (S019.T027): a codex/ port is laid out as Codex 0.154 loads it.
+cx() {  # cx <root>: a mod "pane" with a well-formed codex/ bundle
+  mod "$1" pane; mkdir -p "$1/mods/pane/codex/.codex-plugin"
+  printf '{"name": "pane"}\n' > "$1/mods/pane/codex/.codex-plugin/plugin.json"
+  printf '{"mcpServers": {"pane": {"command": "node", "args": ["./s.ts"], "cwd": "."}}}\n' > "$1/mods/pane/codex/.mcp.json"
+}
+r="$(root codex-ok)"; cx "$r"
+run "$r"; check "X1 a codex/ bundle with .codex-plugin/plugin.json and a relative .mcp.json passes" "$rc" "$out"
+r="$(root codex-flat)"; cx "$r"; mv "$r/mods/pane/codex/.codex-plugin/plugin.json" "$r/mods/pane/codex/plugin.json"
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mods/pane/codex: missing .codex-plugin/plugin.json"*"rule 11"* ]] && [[ "$out" == *"plugin.json at the bundle root is not read by Codex"* ]]
+check "X2 a manifest at the bundle root fails, naming .codex-plugin/plugin.json" $? "$out"
+r="$(root codex-mcp)"; cx "$r"; mv "$r/mods/pane/codex/.mcp.json" "$r/mods/pane/codex/mcp.json"
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *"mcp.json at the bundle root is not read by Codex; use .mcp.json"* ]]
+check "X3 an mcp.json without the dot fails" $? "$out"
+r="$(root codex-root)"; cx "$r"; printf '{"mcpServers": {"pane": {"command": "node", "args": ["${PLUGIN_ROOT}/s.ts"]}}}\n' > "$r/mods/pane/codex/.mcp.json"
+run "$r"; [ "$rc" -eq 1 ] && [[ "$out" == *'.mcp.json: names ${PLUGIN_ROOT}'*"rule 11"* ]]
+check "X4 \${PLUGIN_ROOT} in .mcp.json fails" $? "$out"
+
 echo "test-check-mods.sh: $((cases - fails))/$cases passed"
 [ "$fails" -eq 0 ]

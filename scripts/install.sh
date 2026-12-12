@@ -664,7 +664,9 @@ claude_permissions() {
 #     plugins/<name>.ts is a one-line entry re-exporting its index.ts. The
 #     TUI part (tui.tsx) is listed by hand under "plugin" in tui.json.
 #   codex: the folder is the plugin bundle, <dir>/plugins/<name>/; Codex
-#     loads it once a marketplace entry names it, after a restart.
+#     loads it once a marketplace entry names it, after a restart. A port
+#     with no .codex-plugin/plugin.json, the manifest Codex reads, is not
+#     copied (S019.T027; check-mods.py rule 11 gates the source).
 # A deselected mod's marked copy (and its entry file) is removed.
 PORT_MARK=".ai-toolbox-mod"
 mod_ports() {
@@ -695,6 +697,10 @@ mod_ports() {
         [ -n "$entry" ] && [ -f "$entry" ] && grep -q '^// Written by ai-toolbox' "$entry" && rm -f "$entry"
         echo "  mod removed: $n ($client)"
       fi
+      continue
+    fi
+    if [ "$client" = codex ] && [ ! -f "$src/.codex-plugin/plugin.json" ]; then
+      echo "  mod $n: $src has no .codex-plugin/plugin.json, the manifest Codex reads; not copied"
       continue
     fi
     rm -rf "$dest"
