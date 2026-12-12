@@ -72,6 +72,20 @@ const resolved = new Map<string, string>()
  * (ADR-0050 clause 4). Set by a person's prompt, cleared when the coordinator's turn ends, so it is never stale.
  */
 let personTurn = false
+
+/** The last turn events, oldest first, for /orchestrate trace: how the person's-turn gate saw them (S019.T030, B-073). */
+type TraceRow = { at: number; event: string; kind?: string; text?: string; personTurn: boolean }
+const TRACE_MAX = 40
+const turnTrace: TraceRow[] = []
+// Never throws: a trace that failed would skip the hook it sits in, and with it the gate.
+const traced = async ($: EngineInterface, event: string, kind?: string, text?: string): Promise<void> => {
+  const at = await Promise.resolve().then(() => $.clock.now()).catch(() => Date.now())
+  turnTrace.push({ at, event, ...(kind === undefined ? {} : { kind }), ...(text === undefined ? {} : { text: text.replace(/\s+/g, ' ').slice(0, 40) }), personTurn })
+  if (turnTrace.length > TRACE_MAX) turnTrace.splice(0, turnTrace.length - TRACE_MAX)
+}
+const traceText = (): string => turnTrace.length
+  ? ['turn events, oldest first (time, event, origin, text, personTurn after):', ...turnTrace.map(row => `${new Date(row.at).toISOString().slice(11, 23)} ${row.event} ${row.kind ?? '-'} ${row.text === undefined ? '-' : JSON.stringify(row.text)} personTurn=${row.personTurn}`)].join('\n')
+  : 'turn events: none recorded yet in this session'
 /** The coordinator's own effort, from its latest model request; the app lowers a session started above it, in silence. */
 let coordinatorEffort: string | undefined
 /** The classes cheap enough that falling short most likely means the work was misclassified, and the class to try instead. */
@@ -1338,6 +1352,7 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     personTurn = false
+    turnTrace.length = 0
     coordinatorEffort = undefined
     protocolSent = false
     noVerdictSeen = false
@@ -1355,7 +1370,7 @@ export const register: Register = on => {
     coordinatorEffort = settingsEffort(settings, await $.session.model().catch(() => ''), env)
     for (const one of refused) $.ui.log(`${PLUGIN}: ${one}`)
     try {
-      await $.command.register({ name: 'orchestrate', description: 'Lead-coordinator mode: on, off, status, policy, routing, models, opt-in, providers, cancel, reset, theme', argumentHint: 'on|off|status|policy <economy|balanced|quality>|routing|models|opt-in <high-effort|frontier> [off]|providers [enable|disable <id>]|cancel [<task>|all]|reset|theme dark|light|auto' })
+      await $.command.register({ name: 'orchestrate', description: 'Lead-coordinator mode: on, off, status, trace, policy, routing, models, opt-in, providers, cancel, reset, theme', argumentHint: 'on|off|status|trace|policy <economy|balanced|quality>|routing|models|opt-in <high-effort|frontier> [off]|providers [enable|disable <id>]|cancel [<task>|all]|reset|theme dark|light|auto' })
       await $.tool.register({
         name: 'dispatch',
         description: `Delegate one bounded task to a real isolated subagent (or, with runAs "session", a Code-tab session you start by the hand-off the answer names) chosen by the routing table (model and effort per task class), under the orchestrator's limits: ${config.limits.maxConcurrent} concurrent workers, workers never delegate, one non-isolated writer at a time, ${config.limits.maxRetries} retries and ${config.limits.maxEscalations} escalation per task. Returns the task's line; the report arrives through collect, once the task's end note arrives (never poll; collect waits about eight seconds at most, whatever the ${config.limits.collectTimeoutMs} ms collect limit says: it is a ceiling the hook budget caps). Only while /orchestrate is on, whose context holds the coordinator protocol.`,
@@ -1410,6 +1425,12 @@ ${classGuide()}` },
     return next(e)
   })
 
+  // Every command, for the trace only: passed on unchanged.
+  on('command.run', async ($, e, next) => {
+    await traced($, 'command.run', e.origin?.kind ?? 'none', `/${e.command}${e.args ? ` ${e.args}` : ''}`)
+    return next(e)
+  })
+
   on('command.run', { command: 'orchestrate' }, async ($, e) => {
     const [sub = 'status', ...args] = e.args.trim().split(/\s+/).filter(Boolean)
     switch (sub) {
@@ -1444,6 +1465,8 @@ ${classGuide()}` },
       }
       case 'routing':
         return { text: await routingAnswer($, routingTable()) }
+      case 'trace':
+        return { text: traceText() }
       case 'models': {
         const refused = await read($, unavailable)
         const seen = [...resolved.entries()].map(([alias, id]) => `- ${alias} → ${id}`)
@@ -1464,7 +1487,7 @@ ${classGuide()}` },
         return { text: 'error' in theme ? `${theme.error}. Usage: /orchestrate ${THEME_USAGE}` : await setTheme($, theme.choice) }
       }
       default:
-        return { text: 'usage: /orchestrate on|off|status|policy <name>|routing|models|opt-in <what> [off]|providers [enable|disable <id>]|cancel [<task>|all]|reset|theme dark|light|auto' }
+        return { text: 'usage: /orchestrate on|off|status|trace|policy <name>|routing|models|opt-in <what> [off]|providers [enable|disable <id>]|cancel [<task>|all]|reset|theme dark|light|auto' }
     }
   })
 
@@ -1594,6 +1617,7 @@ ${classGuide()}` },
   // Also the one place a session that starts with orchestration on gets the protocol, once (TASK-0226).
   on('prompt.submit', async ($, e, next) => {
     personTurn = isPersonTurn(e.origin)
+    await traced($, 'prompt.submit', e.origin?.kind ?? 'none', String(e.text ?? ''))
     // A session whose first prompt is an assignment is a worker: it gets no protocol and is not a coordinator, whatever
     // the project's store says (the settings are per project, and a worker session shares the project) (TASK-0239).
     if (!protocolSent && /^\s*# Assignment /.test(String(e.text ?? ''))) {
@@ -1713,6 +1737,7 @@ ${classGuide()}` },
     // The coordinator's own turn is over: no later tick is inside a turn the person started, until their next prompt.
     if (!e.agentId) {
       personTurn = false
+      await traced($, 'turn.complete')
       return done
     }
     const counted = usageTokens((e as { usage?: unknown }).usage)

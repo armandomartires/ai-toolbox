@@ -1,5 +1,8 @@
 # Changelog
 
+## task-orchestrator 0.8.1
+- `/orchestrate trace` prints the session's last 40 turn events (`S019.T030`, ad-hoc 073): each prompt and command with its origin kind and the start of its text, each coordinator turn end, and whether the person's-turn gate is open after it. A probe for why a prompt sent in the same message as slash commands waited for the person's turn; kept in memory, never stored. Tested in the mod test kit, the new test failing first.
+
 ## task-compass 0.14.0
 - The board shows at most three sprint columns, not four (`S019.T028`), so each column keeps room for its dates and titles.
 - Each sprint shows a start and a completion date in a dim row under its progress line (`09-12 → 09-13`, `26-12-28→27-01-08` across years, `12-01 →` while open). The `story` tool stamps them into a `GOALS.md` board: the start when the sprint's first story leaves backlog and to do, the completion when its last story is done, cleared when a complete sprint is reopened; a planned end on an open sprint and a `Dates:` line it cannot read are left alone. The `.ai/` plan board is read-only and stamps nothing. OpenCode and Codex stamp through the same core.
