@@ -23,7 +23,7 @@ Published to the organization plugin library (0.5.4, 2026-11-04; claude.ai ran n
 /plugin install task-orchestrator@claudeai-organization-library
 ```
 
-From this checkout, `scripts/install.sh --client claude-code` adds the folder to `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json` (runbook, *Loading a mod in development*).
+It loads from the organization library, not from this checkout (`ADR-0072`). To load the checkout copy for development, run `python3 scripts/dev-mods.py task-orchestrator` (runbook, *Loading a mod in development*).
 
 ## Activation
 
@@ -145,4 +145,4 @@ Every writer is handed off this way from 0.7.2, whatever the mode: the engine ru
 
 ## Removal
 
-`/orchestrate off` stops it. To remove the mod: `/plugin uninstall task-orchestrator`, or take the folder out of `CLAUDE_CODE_PLUGIN_DIRS`. Its stored choices and audit rows live in the plugin store under `task-orchestrator:settings:<project path>` and `task-orchestrator:audit`, and the open run under `task-orchestrator:run:<session id>` (one entry per session, so two sessions never write over each other), so a `/reload-plugins --force` does not lose it; nothing is written to the project.
+`/orchestrate off` stops it. To remove the mod: `/plugin uninstall task-orchestrator`, or disable the library copy. Its stored choices and audit rows live in the plugin store under `task-orchestrator:settings:<project path>` and `task-orchestrator:audit`, and the open run under `task-orchestrator:run:<session id>` (one entry per session, so two sessions never write over each other), so a `/reload-plugins --force` does not lose it; nothing is written to the project.

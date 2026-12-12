@@ -744,6 +744,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T031_ModsFollowHostTheme.md
 - [?] S019.T032 — task-compass 0.15.1: the Sprints frame counts the wrapped legend's rows, so its border no longer cuts the legend
   .ai/tasks/S019.T032_CompassLegendWrapRows.md
+- [?] S019.T033 — Published mods load from the organization library, not the checkout's folders (ADR-0072)
+  .ai/tasks/S019.T033_ModsLoadFromLibrary.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md

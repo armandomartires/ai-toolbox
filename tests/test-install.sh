@@ -17,6 +17,13 @@
 #
 # Usage: tests/test-install.sh [path/to/install.sh]   (a copy, for red proofs)
 set -uo pipefail
+# S20 runs `git init`. A pre-commit hook exports GIT_DIR and GIT_INDEX_FILE, and
+# from a linked worktree they point at the REAL repository: the init then set
+# `core.bare = true` in its shared config and committed onto the branch
+# (S019.T033, as in TASK-0165). Clear what locates a repository first.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX \
+      GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE \
+      GIT_CEILING_DIRECTORIES GIT_DISCOVERY_ACROSS_FILESYSTEM
 here="$(cd "$(dirname "$0")/.." && pwd)"
 script="${1:-$here/scripts/install.sh}"
 [ -f "$script" ] || { echo "FAIL: no script at $script"; exit 1; }
@@ -148,10 +155,10 @@ check "S10 unselected and absent is 'not selected', not STALE" "$(has "$st_beta"
 inst --only alpha --only alpha
 check "S11 duplicates count once" "$(has "$out" 'selection: 1 of 6'; echo $?)" "$out"
 
-# S12-S17: mods in CLAUDE_CODE_PLUGIN_DIRS (TASK-0222). Added last, so the
-# counts above stay as they were. A mod's Claude Code plugin is
-# mods/<name>/claude (ADR-0054); a mod listed from before that layout
-# (mods/<name>, as ELSEWHERE below) is still recognised and replaced.
+# S12-S17: mods load from the organization library (ADR-0072): install.sh adds
+# none to CLAUDE_CODE_PLUGIN_DIRS and removes this checkout's. A mod's Claude
+# Code plugin is mods/<name>/claude (ADR-0054). Added last, so the counts above
+# stay as they were.
 for m in mod-x mod-y _template no-hooks; do
   mkdir -p "$R/mods/$m/claude/.claude-plugin"
   printf '{"name": "%s", "version": "1.2.3"}\n' "$m" > "$R/mods/$m/claude/.claude-plugin/plugin.json"
@@ -160,48 +167,110 @@ done
 SEP=":"; [ "$WIN" -eq 1 ] && SEP=";"
 winpath() { if [ "$WIN" -eq 1 ]; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 FOREIGN="$(winpath "$tmp/my-plugin")"
-ELSEWHERE="$(winpath "$tmp/other-checkout/mods/mod-y")"
+ELSEWHERE="$(winpath "$tmp/other-checkout/mods/mod-y/claude")"
 SET="$HOME/.claude/settings.json"
-FOREIGN="$FOREIGN" ELSEWHERE="$ELSEWHERE" SEP="$SEP" python3 - "$SET" <<'EOF'
-import json, os, sys
-json.dump({"model": "opus", "env": {"OTHER": "kept",
-           "CLAUDE_CODE_PLUGIN_DIRS": os.environ["FOREIGN"] + os.environ["SEP"] + os.environ["ELSEWHERE"]},
-           "permissions": {"allow": ["Bash(ls)"]}}, open(sys.argv[1], "w"), indent=2)
-EOF
-entries() { python3 -c "import json,sys;print('\n'.join(json.load(open(sys.argv[1])).get('env',{}).get('CLAUDE_CODE_PLUGIN_DIRS','').split(sys.argv[2])))" "$SET" "$SEP" | tr -d '\r'; }
 ours() { (cd "$R" && winpath "$(pwd)/mods/$1/claude"); }
+entries() { python3 -c "import json,sys;print('\n'.join(json.load(open(sys.argv[1])).get('env',{}).get('CLAUDE_CODE_PLUGIN_DIRS','').split(sys.argv[2])))" "$SET" "$SEP" | tr -d '\r'; }
+# put_dirs ENTRY...: settings.json with OTHER and the entries joined by SEP
+put_dirs() {
+  SEP="$SEP" python3 - "$SET" "$@" <<'PYPUT'
+import json, os, sys
+env = {"OTHER": "kept"}
+if sys.argv[2:]:
+    env["CLAUDE_CODE_PLUGIN_DIRS"] = os.environ["SEP"].join(sys.argv[2:])
+    env["CLAUDE_CODE_PLUGIN_DIR_WATCH"] = "1"
+json.dump({"model": "opus", "env": env, "permissions": {"allow": ["Bash(ls)"]}},
+          open(sys.argv[1], "w"), indent=2)
+PYPUT
+}
 
+put_dirs "$FOREIGN" "$(ours mod-x)" "$ELSEWHERE" "$(ours mod-y)" "$(ours _template)" "$(ours no-hooks)"
 inst --client claude-code
 e="$(entries)"
-check "S12 run exits 0 and lists both mods" "$([ "$rc" -eq 0 ] && has "$out" 'mods listed: mod-x, mod-y'; echo $?)" "$out"
-check "S12 entries: the foreign one, then this checkout's mods" "$([ "$e" = "$FOREIGN"$'\n'"$(ours mod-x)"$'\n'"$(ours mod-y)" ]; echo $?)" "$e"
-check "S12 another checkout's entry is replaced and announced" "$(lacks "$e" other-checkout && has "$out" 'mod-y was listed from'; echo $?)" "$out"
-check "S12 _template and a plugin without hooks are not mods" "$(lacks "$e" _template && lacks "$e" no-hooks; echo $?)" "$e"
-check "S12 every other key kept; watch set" "$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(not(d['model']=='opus' and d['env']['OTHER']=='kept' and d['permissions']=={'allow':['Bash(ls)']} and d['env']['CLAUDE_CODE_PLUGIN_DIR_WATCH']=='1'))" "$SET"; echo $?)"
+check "S12 run exits 0 and says the mods are unlisted" "$([ "$rc" -eq 0 ] && has "$out" 'mods unlisted: mod-x, mod-y'; echo $?)" "$out"
+check "S12 only this checkout's mod entries go; a foreign one and another checkout's stay, in order" "$([ "$e" = "$FOREIGN"$'\n'"$ELSEWHERE"$'\n'"$(ours _template)"$'\n'"$(ours no-hooks)" ]; echo $?)" "$e"
+check "S12 every other key kept; watch kept while an entry remains" "$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(not(d['model']=='opus' and d['env']['OTHER']=='kept' and d['permissions']=={'allow':['Bash(ls)']} and d['env']['CLAUDE_CODE_PLUGIN_DIR_WATCH']=='1'))" "$SET"; echo $?)"
 
+put_dirs "$FOREIGN" "$(ours mod-x)" "$(ours mod-y)"
+inst --client claude-code --only alpha
+check "S12b a mod that is not selected is removed too; the foreign entry stays" "$([ "$(entries)" = "$FOREIGN" ]; echo $?)" "$(entries)"
+
+put_dirs "$(ours mod-x)" "$(ours mod-y)"
+inst --client claude-code
+check "S13 only checkout paths: both keys are removed, the rest kept" "$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(not(d['env']=={'OTHER':'kept'} and d['model']=='opus'))" "$SET"; echo $?)" "$(cat "$SET")"
+
+put_dirs
 before="$(cat "$SET")"
 inst --client claude-code
-check "S13 a second run changes nothing and says nothing of mods" "$([ "$before" = "$(cat "$SET")" ] && lacks "$out" 'mods listed' && lacks "$out" NOTICE; echo $?)" "$out"
+check "S14 an already-clean file is left byte for byte and nothing is said of mods" "$([ "$before" = "$(cat "$SET")" ] && lacks "$out" 'mods unlisted' && [ ! -e "$SET.tmp" ]; echo $?)" "$out"
 
+put_dirs "$FOREIGN"
+before="$(cat "$SET")"
+inst --client claude-code
+check "S14b a file holding only a foreign entry is left byte for byte" "$([ "$before" = "$(cat "$SET")" ]; echo $?)" "$out"
+
+put_dirs "$FOREIGN" "$(ours mod-x)"
 inst --status
-check "S14 --status lists each mod here, with its version" "$(has "$out" 'mod:mod-x' && has "$out" '1.2.3' && has "$out" 'listed here' && lacks "$out" MISSING; echo $?)" "$out"
-
-inst --client claude-code --only alpha
-e="$(entries)"
-check "S15 deselected mods are unlisted; the foreign entry stays" "$([ "$e" = "$FOREIGN" ] && has "$out" 'mod unlisted: mod-x'; echo $?)" "$e"
-inst --status --only alpha
-check "S15 --status says 'not selected', not MISSING" "$(has "$out" 'absent (not selected)' && lacks "$out" MISSING; echo $?)" "$out"
-
-ELSEWHERE_X="$(winpath "$tmp/other-checkout/mods/mod-x/claude")"
-ELSEWHERE_X="$ELSEWHERE_X" python3 -c "import json,os,sys;d=json.load(open(sys.argv[1]));d['env']['CLAUDE_CODE_PLUGIN_DIRS']=os.environ['ELSEWHERE_X'];json.dump(d,open(sys.argv[1],'w'),indent=2)" "$SET"
-inst --client claude-code --only alpha
-check "S16 a deselected mod listed from elsewhere is left and reported" "$([ "$(entries)" = "$ELSEWHERE_X" ] && has "$out" 'left in place'; echo $?)" "$out"
+check "S15 --status names a leftover checkout mod path as one to remove, and no MISSING" "$(has "$out" 'mod:mod-x' && has "$out" 'REMOVE' && has "$out" 'organization library' && lacks "$out" MISSING && lacks "$out" 'mod:mod-y'; echo $?)" "$out"
+put_dirs "$FOREIGN"
 inst --status
-check "S16 --status flags a mod listed elsewhere as MISSING" "$(has "$out" 'listed elsewhere' && has "$out" MISSING; echo $?)" "$out"
+check "S15b --status with nothing leftover says the mods load from the library, no MISSING" "$(has "$out" 'organization library' && lacks "$out" REMOVE && lacks "$out" MISSING; echo $?)" "$out"
 
 printf '{"env": {bad\n' > "$SET"
 inst --client claude-code
 check "S17 a settings.json that does not parse fails the run, untouched" "$([ "$rc" -ne 0 ] && has "$out" 'does not parse' && [ "$(cat "$SET")" = '{"env": {bad' ]; echo $?)" "$out"
+
+# S18: edge forms of an entry (D3). Only an entry that names a mod folder of
+# this checkout goes: trailing separators and slashes and the old mods/<name>
+# layout count; a prefix lookalike and an empty value are not ours.
+put_dirs "$(ours mod-x)/" "$R-old/mods/mod-x/claude" "$R/mods/mod-x/claude-old"
+inst --client claude-code
+check "S18 a trailing slash goes; a prefix lookalike and a sibling folder stay" "$([ "$(entries)" = "$R-old/mods/mod-x/claude"$'\n'"$R/mods/mod-x/claude-old" ]; echo $?)" "$(entries)"
+put_dirs ""
+before="$(cat "$SET")"
+inst --client claude-code
+check "S18 an empty value is left byte for byte, the run exits 0" "$([ "$rc" -eq 0 ] && [ "$before" = "$(cat "$SET")" ]; echo $?)" "$out"
+put_dirs "$(ours mod-x)" "$FOREIGN"
+python3 - "$SET" "$SEP" <<'PYTRAIL'
+import json, sys
+d = json.load(open(sys.argv[1])); s = sys.argv[2]
+d["env"]["CLAUDE_CODE_PLUGIN_DIRS"] = s + d["env"]["CLAUDE_CODE_PLUGIN_DIRS"] + s + s
+json.dump(d, open(sys.argv[1], "w"), indent=2)
+PYTRAIL
+inst --client claude-code
+check "S18 leading and trailing separators around entries: ours goes, the foreign one stays" "$([ "$(entries)" = "$FOREIGN" ]; echo $?)" "$(entries)"
+put_dirs "$R/mods/mod-x" "$R/mods/mod-y/"
+inst --client claude-code
+check "S18 the old mods/<name> layout goes, with or without a slash; both keys removed" "$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(not(d['env']=={'OTHER':'kept'}))" "$SET"; echo $?)" "$(cat "$SET")"
+
+printf '{"env": {bad\n' > "$SET"
+inst --status
+check "S19 --status on an unparseable file words it for status, not as a write" "$(has "$out" 'does not parse' && has "$out" 'could not be read' && lacks "$out" 'was not written'; echo $?)" "$out"
+
+# S20: run from a linked worktree, the settings name the MAIN checkout's paths
+# (D1): a write removes them and --status names them.
+M="$tmp/main-checkout"; W="$tmp/linked-wt"
+mkdir -p "$M/scripts" "$M/skills" "$M/agents" "$M/mcp-servers"
+cp "$script" "$M/scripts/install.sh"; cp "$here/scripts/emit-agents.py" "$M/scripts/emit-agents.py"
+mkdir -p "$M/skills/.keep-dir" "$M/agents/.keep-dir" "$M/mcp-servers/.keep-dir"
+for m in mod-x mod-y; do
+  mkdir -p "$M/mods/$m/claude/.claude-plugin" "$M/mods/$m/claude/hooks"
+  printf '{"name": "%s", "version": "1.2.3"}\n' "$m" > "$M/mods/$m/claude/.claude-plugin/plugin.json"
+  : > "$M/mods/$m/claude/hooks/hooks.json"
+done
+gitc() { git -C "$M" -c user.name=t -c user.email=t@example.invalid "$@"; }
+if gitc init -q . >/dev/null 2>&1 && gitc add -A >/dev/null 2>&1 \
+   && gitc commit -q -m init --no-verify >/dev/null 2>&1 && gitc worktree add -q "$W" -b wt >/dev/null 2>&1; then
+  wt_inst() { out="$(cd "$W" && bash scripts/install.sh "$@" 2>&1)"; rc=$?; }
+  mainx="$(cd "$M" && winpath "$(pwd)/mods/mod-x/claude")"; mainy="$(cd "$M" && winpath "$(pwd)/mods/mod-y/claude")"
+  put_dirs "$FOREIGN" "$mainx" "$mainy"
+  wt_inst --status
+  check "S20 --status from a linked worktree names the main checkout's entries" "$(has "$out" 'mod:mod-x' && has "$out" 'mod:mod-y' && has "$out" REMOVE; echo $?)" "$out"
+  wt_inst --client claude-code
+  check "S20 a run from a linked worktree removes the main checkout's entries, keeps the foreign one" "$([ "$rc" -eq 0 ] && [ "$(entries)" = "$FOREIGN" ] && has "$out" 'mods unlisted: mod-x, mod-y'; echo $?)" "$out"
+else
+  check "S20 could not build a linked worktree here (git worktree add failed)" 1
+fi
 
 # --- mod ports (TASK-0254): a mod's opencode/ folder is copied, never linked --
 echo '{"env": {}}' > "$SET"

@@ -3,6 +3,7 @@
 **Status**: proposed
 **Date**: 2026-11-03
 **Sprint / task**: `Post-S10`, `TASK-0218`
+**Superseded in part by**: ADR-0072 (clause 3 for everyday sessions, clause 5's human-only publishing).
 
 ## Context
 

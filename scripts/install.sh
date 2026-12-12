@@ -71,19 +71,20 @@
 # Mod status (issue #5): every mod line names its status.json status, e.g.
 # [experimental]. A label only: what is deployed does not depend on it.
 #
-# Mods (TASK-0222). Claude Code loads a mod in development from the folders
-# CLAUDE_CODE_PLUGIN_DIRS names, an `env` entry of ~/.claude/settings.json.
-# A mod's Claude plugin is mods/<name>/claude (ADR-0054). The claude-code
-# step sets it to every selected mod in THIS checkout, in
-# this host's paths and separator (`;` and C:\ paths under Git Bash, `:`
-# elsewhere), and CLAUDE_CODE_PLUGIN_DIR_WATCH=1 when unset. Each host -
-# Windows, WSL, an SSH machine - has its own settings file, so run this
-# once on each, from that host's checkout. The merge keeps an entry that is
-# not a repo mod, replaces a repo mod's entry from another checkout (and
-# says so), and drops a deselected mod's entry only when it points here.
-# A settings.json that does not parse is never written: the run fails. It
-# takes effect in the next session. Before this, the list was written by
-# hand per host, and each new mod went missing until someone noticed.
+# Mods (TASK-0222, reversed by ADR-0072). Mods load from the organization
+# library (<name>@claudeai-organization-library), not from this checkout. The
+# claude-code step adds nothing to CLAUDE_CODE_PLUGIN_DIRS, an `env` entry of
+# ~/.claude/settings.json, and removes the entries that are this checkout's
+# mods/<name>/claude (any mod, selected or not, in WSL or Windows form). Every
+# other entry keeps its place; CLAUDE_CODE_PLUGIN_DIR_WATCH stays while an
+# entry remains, and both keys go when none does. A file with nothing of ours
+# is not rewritten; one that does not parse is never written (the run fails).
+# Only mods currently under mods/ are matched: the entry of a deleted or
+# renamed mod is left, to remove by hand. Run from a linked worktree, the main
+# checkout's mod folders are matched too (settings name the main one's paths).
+# A session that develops a mod loads a copy with scripts/dev-mods.py.
+# Run it once on each host (Windows, WSL, an SSH machine), as each has its own
+# settings file. --status names a leftover entry as one to remove.
 #
 # Overwrite policy (TASK-0006): a client target is replaced only when this
 # repo owns a skill of that name, and replacing a pre-existing non-symlink
@@ -308,52 +309,66 @@ deploy_skills() {
   done
 }
 
-# Merge this checkout's mods into a Claude Code settings.json's
-# CLAUDE_CODE_PLUGIN_DIRS (TASK-0222). $1 is the settings file, $2 is
-# `write` or `status`. Python, because the file is JSON: a sed edit of it is
-# how a hand fix wrote invalid escapes on 2026-11-04.
+# Remove this checkout's (and, from a linked worktree, the main checkout's)
+# mods from a Claude Code settings.json's CLAUDE_CODE_PLUGIN_DIRS (TASK-0222, reversed by ADR-0072). $1 is the settings
+# file, $2 is `write` or `status`. Mods load from the organization library;
+# `write` adds none and removes the entries this checkout's mods/<name>/claude
+# folders wrote before, in either path form. Python, because the file is JSON:
+# a sed edit of it is how a hand fix wrote invalid escapes on 2026-11-04.
 plugin_dirs() {
-  local settings="$1" action="$2" sep=":" n p specs=""
+  local settings="$1" action="$2" sep=":" n p q root specs="" roots gc
   [ "$WINDOWS_LINKS" -eq 1 ] && sep=";"
-  for n in $MOD_NAMES; do
-    p="$(pwd)/mods/$n/claude"
-    [ "$WINDOWS_LINKS" -eq 1 ] && p="$(cygpath -w "$p")"
-    if is_selected "$n"; then specs="$specs$n|1|$p"$'\n'; else specs="$specs$n|0|$p"$'\n'; fi
-  done
-  # A linked worktree is not what sessions should load (ADR-0023): say so.
-  local wt="" gd common
-  if gd=$(git rev-parse --git-dir 2>/dev/null) && common=$(git rev-parse --git-common-dir 2>/dev/null) \
-     && [ "$(cd "$gd" && pwd -P)" != "$(cd "$common" && pwd -P)" ]; then
-    wt="  NOTICE: this checkout is a worktree; every session loads its mods until install.sh runs in the main checkout"
+  # This checkout, and the main checkout when this is a linked worktree: the
+  # settings name the main one's paths, which no run from a worktree matches
+  # otherwise. The main checkout is the parent of git's common dir.
+  roots="$(pwd)"
+  gc="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  # A git before 2.31 may echo the unknown flag instead of failing: keep only one absolute line.
+  case "$gc" in *$'\n'*|--*) gc="" ;; esac
+  if [ -z "$gc" ]; then   # older git: no --path-format
+    gc="$(git rev-parse --git-common-dir 2>/dev/null || true)"
+    case "$gc" in ""|/*|[A-Za-z]:*) ;; *) gc="$(pwd)/$gc" ;; esac
   fi
-  PLUGIN_DIRS_WORKTREE="$wt" PLUGIN_DIRS_SPECS="$specs" python3 - "$settings" "$action" "$sep" <<'PYMERGE'
+  if [ -n "$gc" ] && [ "$(basename "$gc")" = ".git" ]; then
+    root="$(cd "$(dirname "$gc")" 2>/dev/null && pwd || true)"
+    [ -n "$root" ] && [ "$root" != "$(pwd)" ] && roots="$roots"$'\n'"$root"
+  fi
+  while IFS= read -r root; do
+    for n in $MOD_NAMES; do
+      p="$root/mods/$n/claude"
+      # The other path form of the same folder, where this host can give it.
+      if [ "$WINDOWS_LINKS" -eq 1 ]; then
+        q="$p"; p="$(cygpath -w "$p")"
+      else
+        q="$(wslpath -w "$p" 2>/dev/null || true)"
+      fi
+      specs="$specs$n|$p|$q"$'\n'
+    done
+  done <<< "$roots"
+  PLUGIN_DIRS_SPECS="$specs" python3 - "$settings" "$action" "$sep" <<'PYMERGE'
 import json, os, sys
 settings, action, sep = sys.argv[1:4]
 KEY, WATCH = "CLAUDE_CODE_PLUGIN_DIRS", "CLAUDE_CODE_PLUGIN_DIR_WATCH"
-mods = []  # (name, selected, path), in the repo's order
+mods = []  # (name, [this checkout's folder in each path form])
 for line in os.environ["PLUGIN_DIRS_SPECS"].splitlines():
     if line:
-        n, sel, p = line.split("|", 2)
-        mods.append((n, sel == "1", p))
+        n, *forms = line.split("|")
+        mods.append((n, [f for f in forms if f]))
 
 
 def norm(p):
-    return os.path.normcase(os.path.normpath(p.strip()))
-
-
-def base(p):
-    # The mod an entry names, by either separator: a WSL entry read on Windows
-    # and a Windows entry read in WSL both name their mod. A mod's plugin
-    # folder is mods/<name>/claude (ADR-0054), so `claude` names its parent;
-    # an entry from before that layout, mods/<name>, names the mod too and is
-    # replaced.
-    parts = p.strip().rstrip("\\/").replace("\\", "/").split("/")
-    return parts[-2] if parts[-1] == "claude" and len(parts) > 1 else parts[-1]
+    return os.path.normcase(os.path.normpath(p.strip().replace("\\", "/")))
 
 
 def mod_of(e):
-    b = base(e)
-    return next((m for m in mods if m[0] == b), None)
+    # The mod whose folder in this checkout the entry names; None for any
+    # other entry, which is never ours to change. A folder from before the
+    # mods/<name>/claude layout (mods/<name>) counts too.
+    for n, forms in mods:
+        for f in forms:
+            if norm(e) in (norm(f), norm(os.path.dirname(f.replace("\\", "/")))):
+                return n
+    return None
 
 
 data = {}
@@ -363,79 +378,36 @@ if os.path.exists(settings):
             text = f.read()
         data = json.loads(text) if text.strip() else {}
     except ValueError as e:
-        print("ERROR: %s does not parse as JSON (%s); its mod list was not written."
-              % (settings, e), file=sys.stderr)
+        print("ERROR: %s does not parse as JSON (%s); %s."
+              % (settings, e, "its mod list could not be read" if action == "status"
+                 else "its mod list was not written"), file=sys.stderr)
         sys.exit(1)
     if not isinstance(data, dict):
-        print("ERROR: %s is not a JSON object; its mod list was not written."
-              % settings, file=sys.stderr)
+        print("ERROR: %s is not a JSON object; %s."
+              % (settings, "its mod list could not be read" if action == "status"
+                 else "its mod list was not written"), file=sys.stderr)
         sys.exit(1)
 env = data.get("env") if isinstance(data.get("env"), dict) else {}
 current = [e for e in str(env.get(KEY, "")).split(sep) if e.strip()]
-
-def mod_status(p):
-    # issue #5: a label only. Every mod is deployed as before; status.json
-    # says how far its features have been verified live.
-    try:
-        with open(os.path.join(p, "status.json"), encoding="utf-8") as f:
-            return json.load(f).get("status", "unknown")
-    except (OSError, ValueError):
-        return "unknown"
+left = [(mod_of(e), e) for e in current if mod_of(e)]
 
 if action == "status":
-    for n, sel, p in mods:
-        hits = [e for e in current if base(e) == n]
-        try:
-            with open(os.path.join(p, ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
-                ver = json.load(f).get("version", "-")
-        except (OSError, ValueError):
-            ver = "-"
-        if any(norm(e) == norm(p) for e in hits):
-            state = "listed here"
-        elif hits:
-            state = "listed elsewhere: " + hits[0].strip()
-        else:
-            state = "absent"
-        flag = ""
-        if not sel:
-            state += " (not selected)"
-        elif state != "listed here":
-            flag = "  MISSING"
-        print("%-12s %-18s %-8s %s%s  [%s]" % ("claude-code", "mod:" + n, ver, state, flag, mod_status(p)))
+    if not left:
+        print("%-12s %-18s %s" % ("claude-code", "mods", "load from the organization library; none listed in " + KEY))
+    for n, e in left:
+        print("%-12s %-18s listed in %s: %s  REMOVE (mods load from the organization library; run install.sh)"
+              % ("claude-code", "mod:" + n, KEY, e.strip()))
     sys.exit(0)
 
-kept, notes = [], []
-for e in current:
-    m = mod_of(e)
-    if m is None:
-        kept.append(e)          # not a repo mod: never ours to change
-        continue
-    n, sel, p = m
-    if norm(e) == norm(p):
-        if not sel:
-            notes.append("mod unlisted: %s -> claude-code (not selected)" % n)
-        continue                # put back below when selected
-    if sel:
-        notes.append("  NOTICE: %s was listed from %s; now from this checkout" % (n, e.strip()))
-    else:
-        kept.append(e)
-        notes.append("  NOTICE: %s is not selected, but is listed from %s; left in place"
-                     % (n, e.strip()))
-ours = [p for n, sel, p in mods if sel]
-value = sep.join(dict.fromkeys(kept + ours))
+kept = [e for e in current if not mod_of(e)]
+if not left:
+    sys.exit(0)                 # nothing of ours: the file is not rewritten
 new_env = dict(env)
-if value:
-    new_env[KEY] = value
-    new_env.setdefault(WATCH, "1")
+if kept:
+    new_env[KEY] = sep.join(kept)   # WATCH stays while an entry remains
 else:
     new_env.pop(KEY, None)
-if new_env == env:
-    # Nothing changed: say only what is left in place, as a copy of a skill
-    # is reported on every run.
-    for line in notes:
-        if "left in place" in line:
-            print(line)
-    sys.exit(0)
+    new_env.pop(WATCH, None)
 new = dict(data)
 if new_env:
     new["env"] = new_env
@@ -446,16 +418,8 @@ with open(tmp, "w", encoding="utf-8", newline="\n") as f:
     json.dump(new, f, indent=2, ensure_ascii=False)
     f.write("\n")
 os.replace(tmp, settings)
-if os.environ.get("PLUGIN_DIRS_WORKTREE"):
-    notes.append(os.environ["PLUGIN_DIRS_WORKTREE"])
-for line in notes:
-    print(line)
-listed = [n for n, sel, _ in mods if sel]
-if listed:
-    print("mods listed: %s -> claude-code (%s in %s; from the next session)"
-          % (", ".join(listed), KEY, settings))
-    print("mod status: %s (labels only; see docs/registry.md)"
-          % ", ".join("%s [%s]" % (n, mod_status(p)) for n, sel, p in mods if sel))
+print("mods unlisted: %s -> claude-code (removed from %s in %s; they load from the organization library, ADR-0072)"
+      % (", ".join(n for n, _ in left), KEY, settings))
 PYMERGE
 }
 

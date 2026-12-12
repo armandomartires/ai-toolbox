@@ -483,32 +483,28 @@ touched. Every client in `install.sh`'s list must have a
 `configs/<client>/README.md`; `tests/validate.sh` enforces the pairing.
 
 ## Loading a mod in development
-Every session on a host loads mods straight from a checkout through two
-variables in the `env` block of that host's `~/.claude/settings.json` (on
-Windows, `%USERPROFILE%\.claude\settings.json`, the one the desktop app
-reads): `CLAUDE_CODE_PLUGIN_DIRS`, the mod folders, and
-`CLAUDE_CODE_PLUGIN_DIR_WATCH=1`. `scripts/install.sh` writes both
-(`TASK-0222`): every selected mod in the checkout it runs from, in that
-host's paths and separator. Run it once per host, from that host's main
-checkout, and again after a pull that adds a mod:
+Mods load from the organization library (`ADR-0072`): an everyday session
+runs `<name>@claudeai-organization-library`, installed on claude.ai, so it
+runs exactly what was published. `scripts/install.sh` no longer writes the
+checkout's mods into `CLAUDE_CODE_PLUGIN_DIRS`, an `env` entry of that host's
+`~/.claude/settings.json` (on Windows, `%USERPROFILE%\.claude\settings.json`,
+the one the desktop app reads). It removes the entries it wrote before, the
+paths to this checkout's `mods/<name>/claude` in either form, keeps every
+other entry and `CLAUDE_CODE_PLUGIN_DIR_WATCH` while one is left, and removes
+both keys when none is. From a linked worktree it matches the main
+checkout's folders too, the paths the settings name. Only mods currently
+under `mods/` are matched: the entry of a deleted or renamed mod is left, to
+remove by hand. Run it once per host, from that host's checkout:
 
 ```bash
 scripts/install.sh --client claude-code
-scripts/install.sh --status    # per mod: listed here, listed elsewhere or absent (MISSING)
+scripts/install.sh --status    # a leftover mod path is listed as one to REMOVE
 ```
 
-Windows, WSL and each SSH machine read their own settings file, so each
-needs its own run. Until 2026-11-04 the list was written by hand: Windows
-then named only task-compass, from the WSL checkout, and `/switchboard` was
-missing with no error. The merge keeps entries that are not this repo's
-mods, replaces a repo mod's entry from another checkout and says so, and
-refuses a settings file that does not parse. With a selection
-(`install.selection` or `--only`), name the mods too: an unselected mod
-leaves the list. Run from a worktree, it lists the worktree's mods and says
-so; run it again from the main checkout. With the watch on, an edit reloads the mod
-when the turn that made it ends, over `\\wsl.localhost` too (observed
-2026-10-26, `TASK-0177`). As with linked skills, the main checkout's branch is
-what every session loads, so keep it on `master`.
+Windows, WSL and each SSH machine read their own settings file, so each needs
+its own run. A session that develops a mod loads the checkout's copy for
+itself with `python3 scripts/dev-mods.py <mod> [--watch]` (below). The version
+line each pane prints says which copy draws.
 
 - **Edit the mod here**, never in a `~/.claude/dev-mods/<session>/` copy,
   which would load a second plugin of the same name. A session whose
@@ -516,19 +512,19 @@ what every session loads, so keep it on `master`.
   the mod folder into that session's own mods folder (`ln -s
   <checkout>/mods/<name> ~/.claude/dev-mods/<session id>/<name>`, after
   the `plugin-authoring` skill has loaded there) and answer *Turn them on*;
-  a link is watched at the folder it names, and the same name is not also in
-  `CLAUDE_CODE_PLUGIN_DIRS` for that session (`TASK-0181`).
+  a link is watched at the folder it names (`TASK-0181`).
 - **A link may not reload.** On 2026-11-03 (`TASK-0217`) a junction from a
   session's dev-mods folder into a Windows checkout kept running code hours
   old after several edits. Copy instead: `python3 scripts/dev-mods.py
   [<mod>...] [--session <id>] [--watch]` mirrors each mod into the newest
   (or the named) session's dev-mods folder as plain files, replacing a link
   it finds there, less tests, preview scenes and the engine's `types/`.
-- **One copy per mod.** The desktop app also loads the organization library's
-  copy of a mod you have installed, and on 2026-11-03 a library task-compass
-  0.8.0 drew the pane over the 0.9.1 named in `CLAUDE_CODE_PLUGIN_DIRS`
-  (`claude plugin list` said the opposite: it reports the CLI's choice). While
-  developing a mod, turn its library copy off on claude.ai. agent-watch and
+- **One copy per mod.** The desktop app loads the organization library's copy
+  of a mod you have installed, and on 2026-11-03 a library task-compass 0.8.0
+  drew the pane over the 0.9.1 of a development copy (`claude plugin list`
+  said the opposite: it reports the CLI's choice). Where the library copy draws
+  over a development copy, turn it off on claude.ai for the length of the live
+  check. agent-watch and
   task-compass print their version on the desktop (`AGENT-WATCH 0.8.1` under
   the Sessions table, `COMPASS 0.9.2` after the board's legend), which says
   which copy draws.
@@ -547,14 +543,13 @@ what every session loads, so keep it on `master`.
   Which of the two fixed it is not known; the synced copies were still in
   `~/.claude/plugins/synced/` afterwards. If it comes back, check those two
   first, then read the mod's version line to see which copy draws.
-- **Several mods**: `CLAUDE_CODE_PLUGIN_DIRS` takes them separated by the
-  platform's path-list separator (`:` in WSL, `;` on Windows).
 - **Check it** with `tests/test-mods.sh`. In WSL it picks the Windows
   `claude.exe` when the WSL `claude` is older than 2.1.308, and that CLI reads
   this checkout over `\\wsl.localhost`. `claude update` upgrades either.
 - **Teammates install it from the organization plugin library**; the
-  install line is in the mod's `README.md`. Publishing a new version there
-  is a human step.
+  install line is in the mod's `README.md`. After a mod's push is confirmed,
+  the agent publishes a changed `version` with `PublishPlugin`; the person's
+  yes in its dialog authorizes it (`ADR-0072`).
 
 ## Previewing a mod's panes
 `python3 scripts/preview-mods.py` draws each mod's `preview/*.scene.tsx`

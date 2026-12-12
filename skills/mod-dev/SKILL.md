@@ -1,6 +1,6 @@
 ---
 name: mod-dev
-description: "Run the agent's stages of ai-toolbox's mod workflow in order (check the shape, scaffold from the template, validate, sync into a session as files, preview the panes, run the kit's tests, report which copy of a mod is loaded). USE FOR: any change to a mod under mods/ in an ai-toolbox checkout, from a new mod to a version bump. DO NOT USE FOR: skills, MCP servers, loops or agents; publishing a mod to the organization library or a marketplace (the human's step); work outside an ai-toolbox checkout."
+description: "Run the agent's stages of ai-toolbox's mod workflow in order (check the shape, scaffold from the template, validate, sync into a session as files, preview the panes, run the kit's tests, report which copy of a mod is loaded). USE FOR: any change to a mod under mods/ in an ai-toolbox checkout, from a new mod to a version bump. Publishes a changed version to the organization library with PublishPlugin after the push, on the person's yes. DO NOT USE FOR: skills, MCP servers, loops or agents; publishing to a marketplace; work outside an ai-toolbox checkout."
 license: MIT
 metadata:
   author: armando.martires
@@ -27,13 +27,13 @@ mod. Run everything from inside the ai-toolbox checkout.
 |---|-------|---------|------|
 | 1 | Plan | the task brief and Compass line (`project-workflow`) | the brief passes its schema; the human says build |
 | 2 | Scaffold | `scripts/mod-dev.sh scaffold <name>` | `check` → `OK` |
-| 3 | Load | `scripts/mod-dev.sh sync <name> [--session ID] [--watch]`; the person answers *Turn them on* once; the library copy is off | `status <name>` shows one loaded copy |
+| 3 | Load | `scripts/mod-dev.sh sync <name> [--session ID] [--watch]`; the person answers *Turn them on* once; everyday sessions load the library copy, a development session this one | `status <name>` shows one loaded copy |
 | 4 | Build | edit `mods/<name>/claude/hooks/`; `scripts/mod-dev.sh validate <name> [--strict]` | `Validation passed` |
 | 5 | Preview | `scripts/mod-dev.sh preview <name> [--serve 8765]`, then `build/preview/index.html` | every scene drawn, no failure |
 | 6 | Test | red-proof, then `scripts/mod-dev.sh test <name>` | `PASS`; `SKIP` is not a pass |
 | 7 | Live check | the human, in a real session on each surface | they saw it; the version line matches |
 | 8 | Version | bump `plugin.json`, the pane's version line, README *Not yet verified*, `10.CURRENT_STATE.md` | `check` → `OK`; `status` shows the new version loaded |
-| 9 | Commit and Publish | `tests/validate.sh`, one commit `(S###.T###)`, push `origin`; the human publishes with `PublishPlugin` | the gate; `<name>@synced` at the new version |
+| 9 | Commit and Publish | `tests/validate.sh`, one commit `(S###.T###)`, push `origin`; once the push is confirmed, the agent calls `PublishPlugin` for each mod whose version changed, on the person's yes | the gate; the new version is in the library |
 
 `scripts/mod-dev.sh all <name>` runs 2's check, 4's validate, 3's sync, 5's
 build and 6's test in that order and ends with `status`. It stops at the

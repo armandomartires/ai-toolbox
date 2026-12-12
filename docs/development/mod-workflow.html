@@ -174,13 +174,13 @@ footer ul { margin: 0; padding-left: 18px; }
   <ol class="flow" style="list-style:none;margin:0;padding:0">
     <li class="stage handoff"><span class="n">01</span><span class="name">Plan</span><span class="who a">agent → human</span><span class="cmd">.ai/tasks/S###.T### · GOALS.md</span><span class="gate"><b>brief passes its schema</b>; the human says build</span></li>
     <li class="stage"><span class="n">02</span><span class="name">Scaffold</span><span class="who a">agent</span><span class="cmd">mod-dev.sh scaffold &lt;name&gt;</span><span class="gate"><b>check-mods.py</b> → OK</span></li>
-    <li class="stage handoff"><span class="n">03</span><span class="name">Load</span><span class="who a">agent → human</span><span class="cmd">dev-mods.py &lt;name&gt; · install.sh --client claude-code</span><span class="gate"><b>one copy</b> in claude plugin list; no MISSING in install.sh --status; library copy off</span></li>
+    <li class="stage handoff"><span class="n">03</span><span class="name">Load</span><span class="who a">agent → human</span><span class="cmd">library copy · dev-mods.py &lt;name&gt; to develop</span><span class="gate"><b>one copy</b> in claude plugin list; install.sh --status lists no path to remove</span></li>
     <li class="stage"><span class="n">04</span><span class="name">Build</span><span class="who a">agent</span><span class="cmd">hooks/*.tsx · claude plugin validate</span><span class="gate"><b>Validation passed</b>; hooks: and calls: as meant</span></li>
     <li class="stage"><span class="n">05</span><span class="name">Preview</span><span class="who a">agent · human looks</span><span class="cmd">preview-mods.py --serve 8765</span><span class="gate"><b>every scene drawn</b>, both surfaces</span></li>
     <li class="stage"><span class="n">06</span><span class="name">Test</span><span class="who a">agent</span><span class="cmd">test-mods.sh --mod &lt;name&gt;</span><span class="gate"><b>PASS</b>; SKIP is not a pass</span></li>
     <li class="stage human"><span class="n">07</span><span class="name">Live check</span><span class="who h">human · agent records</span><span class="cmd">a real session, each surface</span><span class="gate"><b>seen</b>; version line = manifest</span></li>
     <li class="stage"><span class="n">08</span><span class="name">Version</span><span class="who a">agent</span><span class="cmd">plugin.json · README · 10.CURRENT_STATE</span><span class="gate"><b>check-mods.py</b> OK; status shows it loaded</span></li>
-    <li class="stage handoff last"><span class="n">09</span><span class="name">Commit &amp; Publish</span><span class="who a">agent → human</span><span class="cmd">validate.sh · one commit (TASK) · PublishPlugin</span><span class="gate"><b>gate passes</b>; &lt;name&gt;@synced at the new version</span></li>
+    <li class="stage handoff last"><span class="n">09</span><span class="name">Commit &amp; Publish</span><span class="who a">agent → human</span><span class="cmd">validate.sh · one commit (TASK) · PublishPlugin after the push, on the person's yes</span><span class="gate"><b>gate passes</b>; the new version is in the library</span></li>
   </ol>
 </section>
 
@@ -241,7 +241,7 @@ footer ul { margin: 0; padding-left: 18px; }
       <text x="340" y="240">Turn them on;</text><text x="340" y="254">library copy off</text>
       <text x="570" y="240">looks</text>
       <text x="800" y="240">sees it live</text>
-      <text x="1030" y="240">says commit;</text><text x="1030" y="254">PublishPlugin</text>
+      <text x="1030" y="240">says commit;</text><text x="1030" y="254">agent publishes</text>
       <text x="800" y="130">records it</text>
     </g>
     <text x="14" y="286" class="mono">A GATE IS THE CHECK THAT LETS THE NEXT STAGE START · HOVER A GATE FOR ITS CHECK</text>
@@ -257,13 +257,13 @@ footer ul { margin: 0; padding-left: 18px; }
     <tbody>
       <tr><td class="num">01</td><td>Plan</td><td><span class="wrapcode mono">task template → .ai/tasks/S###.T###_Name.md; a Compass line</span></td><td><code>check-artifact.sh --kind task</code> passes; the human says build</td><td><span class="tag ah">A→H</span></td></tr>
       <tr><td class="num">02</td><td>Scaffold</td><td><code>mod-dev.sh scaffold &lt;name&gt;</code></td><td><code>scripts/check-mods.py</code> → OK</td><td><span class="tag a">A</span></td></tr>
-      <tr><td class="num">03</td><td>Load</td><td><code>scripts/dev-mods.py &lt;name&gt;</code>, or <code>scripts/install.sh --client claude-code</code> once per host, which writes <code>CLAUDE_CODE_PLUGIN_DIRS</code></td><td><code>claude plugin list</code> names one copy; <code>install.sh --status</code> shows no <code>MISSING</code> mod; the library copy is off</td><td><span class="tag ah">A→H</span></td></tr>
+      <tr><td class="num">03</td><td>Load</td><td>an everyday session loads the library copy (<code>&lt;name&gt;@claudeai-organization-library</code>); a development session runs <code>scripts/dev-mods.py &lt;name&gt;</code>. <code>scripts/install.sh --client claude-code</code> once per host removes this checkout's entries from <code>CLAUDE_CODE_PLUGIN_DIRS</code></td><td><code>claude plugin list</code> names one copy; <code>install.sh --status</code> lists no mod path to remove</td><td><span class="tag ah">A→H</span></td></tr>
       <tr><td class="num">04</td><td>Build</td><td><code>claude plugin validate mods/&lt;name&gt;</code></td><td><code>Validation passed</code>; <code>hooks:</code> and <code>calls:</code> as meant</td><td><span class="tag a">A</span></td></tr>
       <tr><td class="num">05</td><td>Preview</td><td><code>scripts/preview-mods.py --serve 8765</code></td><td>every scene drawn on <code>terminal</code> and <code>desktop</code></td><td><span class="tag a">A</span> <span class="tag h">H looks</span></td></tr>
       <tr><td class="num">06</td><td>Test</td><td><code>tests/test-mods.sh --mod &lt;name&gt;</code></td><td><code>PASS &lt;name&gt;</code>; SKIP is not a pass</td><td><span class="tag a">A</span></td></tr>
       <tr><td class="num">07</td><td>Live check</td><td>the mod in a real session, each surface</td><td>the human saw it; the pane's version line is the manifest's</td><td><span class="tag h">H</span> <span class="tag a">A records</span></td></tr>
       <tr><td class="num">08</td><td>Version</td><td><code>plugin.json</code> version, README <em>Not yet verified</em>, <code>10.CURRENT_STATE.md</code></td><td><code>check-mods.py</code> OK; <code>mod-dev.sh status</code> shows the version loaded</td><td><span class="tag a">A</span></td></tr>
-      <tr><td class="num">09</td><td>Commit &amp; Publish</td><td><code>tests/validate.sh</code>; one commit <code>(S###.T###)</code>; <code>PublishPlugin</code></td><td>the gate passes; <code>ls-remote</code> equals HEAD; <code>&lt;name&gt;@synced</code> at the new version</td><td><span class="tag ah">A→H</span></td></tr>
+      <tr><td class="num">09</td><td>Commit &amp; Publish</td><td><code>tests/validate.sh</code>; one commit <code>(S###.T###)</code>; the agent calls <code>PublishPlugin</code> once the push is confirmed; the person's yes in its dialog authorizes it</td><td>the gate passes; <code>ls-remote</code> equals HEAD; the new version is in the library</td><td><span class="tag ah">A→H</span></td></tr>
     </tbody>
   </table>
   </div>
@@ -282,10 +282,10 @@ footer ul { margin: 0; padding-left: 18px; }
     <text x="36" y="78" class="mono">mods/&lt;name&gt; · edit here</text>
     <rect x="20" y="130" width="250" height="70" class="box lib"></rect>
     <text x="36" y="156" class="t1">the organization library</text>
-    <text x="36" y="178" class="mono">claude.ai · &lt;name&gt;@synced</text>
+    <text x="36" y="178" class="mono">claude.ai · &lt;name&gt;@claudeai-organization-library · the everyday copy</text>
     <!-- routes -->
     <rect x="330" y="20" width="300" height="44" class="box"></rect>
-    <text x="346" y="47" class="mono">CLAUDE_CODE_PLUGIN_DIRS · watched</text>
+    <text x="346" y="47" class="mono">CLAUDE_CODE_PLUGIN_DIRS · no longer written (ADR-0072)</text>
     <rect x="330" y="78" width="300" height="44" class="box"></rect>
     <text x="346" y="105" class="mono">dev-mods.py → dev-mods/&lt;session&gt;/ · files</text>
     <rect x="330" y="143" width="300" height="44" class="box"></rect>
@@ -308,7 +308,7 @@ footer ul { margin: 0; padding-left: 18px; }
   </svg>
   </div>
   <div class="notes">
-    <div class="note caution"><b>Turn the library copy off while developing.</b> The documented precedence puts a <code>CLAUDE_CODE_PLUGIN_DIRS</code> plugin above an installed or synced one, silently. On 2026-11-03 the desktop app drew the library's task-compass 0.8.0 over the checkout's 0.9.1 all the same, while <code>claude plugin list</code> said the opposite. Read the version line, not the list.</div>
+    <div class="note caution"><b>Turn the library copy off while developing, where it draws over the copy.</b> The documented precedence puts a <code>CLAUDE_CODE_PLUGIN_DIRS</code> plugin above an installed or synced one, silently. On 2026-11-03 the desktop app drew the library's task-compass 0.8.0 over the checkout's 0.9.1 all the same, while <code>claude plugin list</code> said the opposite. Read the version line, not the list.</div>
     <div class="note critical"><b>Copy, never link.</b> A junction from a session's dev-mods folder into the checkout kept running hours-old code. <code>dev-mods.py</code> copies as files and mirrors edits; it replaces a link it finds.</div>
     <div class="note"><b>Edit the checkout.</b> The dev-mods copy is a mirror, overwritten at the next sync; an edit there would load a second plugin of the name.</div>
     <div class="note"><b>When a mod seems not to run.</b> The docs' order: <code>claude plugin validate</code>, <code>/reload-plugins</code>, the <code>/plugin</code> Errors tab, <code>claude plugin list</code>; here, the version line last. A failed hook is skipped and named once in the transcript; every occurrence is in <code>claude --debug</code>.</div>
@@ -324,7 +324,7 @@ footer ul { margin: 0; padding-left: 18px; }
     <tbody>
       <tr><td>Plan · Commit</td><td>a task brief; one commit per task</td><td class="mark full">●</td><td>the same</td><td class="mark full">●</td><td>the same</td></tr>
       <tr><td>Scaffold</td><td><code>mods/_template/</code></td><td class="mark part">◐</td><td><code>mods/&lt;name&gt;/opencode/</code>: <code>index.ts</code> with <code>Plugin.define({ id, setup(ctx) })</code>, <code>tui.tsx</code>; imports the mod's pure modules</td><td class="mark part">◐</td><td><code>mods/&lt;name&gt;/codex/</code>: a bundle with <code>plugin.json</code>, <code>hooks/hooks.json</code>, <code>skills/</code>, <code>mcp.json</code></td></tr>
-      <tr><td>Load</td><td><code>CLAUDE_CODE_PLUGIN_DIRS</code>, <code>dev-mods.py</code>, hot reload</td><td class="mark part">◐</td><td><code>.opencode/plugins/&lt;name&gt;/</code> found at start, or <code>"plugins"</code> in <code>opencode.json(c)</code>; no hot reload documented</td><td class="mark part">◐</td><td>copy into <code>~/.codex/plugins/</code>, a marketplace entry, restart</td></tr>
+      <tr><td>Load</td><td>the organization library (everyday); <code>dev-mods.py</code> (development), hot reload</td><td class="mark part">◐</td><td><code>.opencode/plugins/&lt;name&gt;/</code> found at start, or <code>"plugins"</code> in <code>opencode.json(c)</code>; no hot reload documented</td><td class="mark part">◐</td><td>copy into <code>~/.codex/plugins/</code>, a marketplace entry, restart</td></tr>
       <tr><td>Build: hooks</td><td><code>tool.call</code>, <code>prompt.submit</code>, <code>session.start</code> on <code>$</code></td><td class="mark full">●</td><td><code>ctx.tool.hook</code>, <code>ctx.permission.hook</code>, <code>ctx.session.hook</code>, <code>ctx.event.subscribe</code></td><td class="mark part">◐</td><td><code>hooks.json</code>: <code>PreToolUse</code>, <code>PostToolUse</code>, <code>UserPromptSubmit</code>, <code>Stop</code>… as external commands on JSON stdin; cannot ask</td></tr>
       <tr><td>Build: tools, commands</td><td><code>$.tool.register</code>, <code>$.command.register</code></td><td class="mark full">●</td><td><code>ctx.tool.transform</code>, <code>ctx.command.transform</code></td><td class="mark part">◐</td><td>tools only through MCP servers; commands only as skills (<code>$name</code>)</td></tr>
       <tr><td>Build: panes, bands, toasts</td><td><code>ui.render</code> on <code>Pane</code>, <code>AbovePrompt</code>; <code>$.ui.toast</code></td><td class="mark part">◐</td><td><code>context.ui.slot</code> (<code>sidebar.content</code>, <code>session.panel</code>, <code>home.footer.status</code>…) in Solid JSX on OpenTUI; <code>context.ui.toast.show</code></td><td class="mark none">○</td><td>no UI of any kind</td></tr>

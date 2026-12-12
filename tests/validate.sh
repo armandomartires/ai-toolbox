@@ -1536,10 +1536,12 @@ fi
 # WHAT THIS PROVES: each suite under tests/ and each skill check-*.sh whose text
 # runs an init also unsets GIT_DIR or lists GIT_LOCATORS.
 # WHAT IT DOES NOT PROVE: that the unset comes before the init, or anything
-# about a script that writes to git without an init.
+# about a script that writes to git without an init. A wrapper named gitc
+# (`gitc init`) counts as an init: test-install.sh's S20 slipped past the plain
+# pattern that way and re-initialised the real repository (S019.T033).
 for f in tests/*.sh skills/*/scripts/check-*.sh; do
   [ "$f" = tests/validate.sh ] && continue
-  if grep -qE 'git init|"git", "init"' "$f" && ! grep -qE 'unset GIT_DIR|GIT_LOCATORS' "$f"; then
+  if grep -qE 'git( -C [^ ]+)? init|gitc? init|"git", "init"' "$f" && ! grep -qE 'unset GIT_DIR|GIT_LOCATORS' "$f"; then
     echo "GIT-LOCATORS: $f runs git init without clearing GIT_DIR (TASK-0165)"
     fail=1
   fi
