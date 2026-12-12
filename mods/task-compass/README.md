@@ -115,7 +115,7 @@ The OpenCode and Codex ports read `tracker.conf` too, and on a forge they declin
 
 ## Not yet verified
 
-Version 0.13.6 (`S019.T026`): a `.ai/` whose roadmap has no entry point beside it (`00.CONVENTIONS.md`, or what `.ai-layout.json` names) no longer opens an empty board in silence. The pane, the story tool and `/goals` say `<root>/<entry point> is missing, so <root> is not read as a plan layer`; the entry point stays required. Tested in the mod test kit; not yet seen in a live session.
+Version 0.13.6 (`S019.T026`): a `.ai/` whose roadmap has no entry point beside it (`00.CONVENTIONS.md`, or what `.ai-layout.json` names) no longer opens an empty board in silence. The pane, the story tool and `/goals` say `<root>/<entry point> is missing, so <root> is not read as a plan layer`; the entry point stays required. Tested in the mod test kit, and seen live on 2026-12-12 (Claude desktop): the pane showed the note alone.
 
 Version 0.13.5 (`S019.T025`, verified, kept here for 0.13.3 and 0.13.2 below): a story in its own sprint's column drops that sprint's `S###.` prefix and the dash after the task id (`T023 agent-watch …`); the open card under the columns keeps the full title. Seen live on 2026-12-12.
 
