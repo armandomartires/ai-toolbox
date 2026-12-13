@@ -27,7 +27,7 @@ mod. Run everything from inside the ai-toolbox checkout.
 |---|-------|---------|------|
 | 1 | Plan | the task brief and Compass line (`project-workflow`) | the brief passes its schema; the human says build |
 | 2 | Scaffold | `scripts/mod-dev.sh scaffold <name>` | `check` → `OK` |
-| 3 | Load | `scripts/mod-dev.sh sync <name> [--session ID] [--watch]`; the person answers *Turn them on* once; everyday sessions load the library copy, a development session this one | `status <name>` shows one loaded copy |
+| 3 | Load | `scripts/mod-dev.sh sync <name> [--session ID] [--watch]`; the person answers *Turn them on* once; everyday sessions load the library copy (on WSL, the main checkout's, listed by `install.sh`), a development session this one | `status <name>` shows one loaded copy |
 | 4 | Build | edit `mods/<name>/claude/hooks/`; `scripts/mod-dev.sh validate <name> [--strict]` | `Validation passed` |
 | 5 | Preview | `scripts/mod-dev.sh preview <name> [--serve 8765]`, then `build/preview/index.html` | every scene drawn, no failure |
 | 6 | Test | red-proof, then `scripts/mod-dev.sh test <name>` | `PASS`; `SKIP` is not a pass |

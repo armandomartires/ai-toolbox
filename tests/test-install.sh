@@ -24,6 +24,9 @@ set -uo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX \
       GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE \
       GIT_CEILING_DIRECTORIES GIT_DISCOVERY_ACROSS_FILESYSTEM
+# The mod cases below are written for a host the organization library reaches;
+# S21-S22 pin WSL, where install.sh lists the checkout's mods (S019.T033).
+export INSTALL_SH_WSL=0
 here="$(cd "$(dirname "$0")/.." && pwd)"
 script="${1:-$here/scripts/install.sh}"
 [ -f "$script" ] || { echo "FAIL: no script at $script"; exit 1; }
@@ -247,6 +250,24 @@ printf '{"env": {bad\n' > "$SET"
 inst --status
 check "S19 --status on an unparseable file words it for status, not as a write" "$(has "$out" 'does not parse' && has "$out" 'could not be read' && lacks "$out" 'was not written'; echo $?)" "$out"
 
+# S21: on WSL the organization library does not reach a session (S019.T033), so
+# install.sh lists this checkout's mods there and keeps the watch on.
+put_dirs "$FOREIGN" "$ELSEWHERE"
+INSTALL_SH_WSL=1 inst --client claude-code
+check "S21 on WSL the checkout's mods are listed after the other entries, the watch on" "$([ "$rc" -eq 0 ] && [ "$(entries)" = "$FOREIGN"$'\n'"$ELSEWHERE"$'\n'"$(ours mod-x)"$'\n'"$(ours mod-y)" ] && has "$out" 'mods listed: mod-x, mod-y' && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(not(d['env']['CLAUDE_CODE_PLUGIN_DIR_WATCH']=='1' and d['env']['OTHER']=='kept' and d['model']=='opus'))" "$SET"; echo $?)" "$(entries) | $out"
+before="$(cat "$SET")"
+INSTALL_SH_WSL=1 inst --client claude-code
+check "S21 a second WSL run leaves the file byte for byte" "$([ "$rc" -eq 0 ] && [ "$before" = "$(cat "$SET")" ] && lacks "$out" 'mods listed'; echo $?)" "$out"
+INSTALL_SH_WSL=1 inst --status
+check "S21 WSL --status says the mods are listed, nothing to remove or missing" "$(has "$out" 'mod:mod-x' && lacks "$out" REMOVE && lacks "$out" MISSING; echo $?)" "$out"
+put_dirs "$FOREIGN"
+INSTALL_SH_WSL=1 inst --status
+check "S21 WSL --status names an unlisted mod MISSING, never REMOVE" "$(has "$out" MISSING && has "$out" "WSL loads the checkout's mods" && lacks "$out" REMOVE; echo $?)" "$out"
+INSTALL_SH_WSL=0 inst --client claude-code
+put_dirs "$FOREIGN" "$(ours mod-x)" "$(ours mod-y)"
+INSTALL_SH_WSL=0 inst --client claude-code
+check "S21 the same file on a host the library reaches loses the checkout's mods" "$([ "$(entries)" = "$FOREIGN" ]; echo $?)" "$(entries)"
+
 # S20: run from a linked worktree, the settings name the MAIN checkout's paths
 # (D1): a write removes them and --status names them.
 M="$tmp/main-checkout"; W="$tmp/linked-wt"
@@ -268,6 +289,11 @@ if gitc init -q . >/dev/null 2>&1 && gitc add -A >/dev/null 2>&1 \
   check "S20 --status from a linked worktree names the main checkout's entries" "$(has "$out" 'mod:mod-x' && has "$out" 'mod:mod-y' && has "$out" REMOVE; echo $?)" "$out"
   wt_inst --client claude-code
   check "S20 a run from a linked worktree removes the main checkout's entries, keeps the foreign one" "$([ "$rc" -eq 0 ] && [ "$(entries)" = "$FOREIGN" ] && has "$out" 'mods unlisted: mod-x, mod-y'; echo $?)" "$out"
+  # S22: on WSL a run from a linked worktree lists the MAIN checkout's mods, and the worktree's own entries go.
+  wtx="$(cd "$W" && winpath "$(pwd)/mods/mod-x/claude")"
+  put_dirs "$FOREIGN" "$wtx"
+  INSTALL_SH_WSL=1 wt_inst --client claude-code
+  check "S22 on WSL a worktree run lists the main checkout's mods, drops the worktree's entry, keeps the foreign one" "$([ "$rc" -eq 0 ] && [ "$(entries)" = "$FOREIGN"$'\n'"$mainx"$'\n'"$mainy" ]; echo $?)" "$(entries) | $out"
 else
   check "S20 could not build a linked worktree here (git worktree add failed)" 1
 fi

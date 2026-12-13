@@ -494,11 +494,17 @@ other entry and `CLAUDE_CODE_PLUGIN_DIR_WATCH` while one is left, and removes
 both keys when none is. From a linked worktree it matches the main
 checkout's folders too, the paths the settings name. Only mods currently
 under `mods/` are matched: the entry of a deleted or renamed mod is left, to
-remove by hand. Run it once per host, from that host's checkout:
+remove by hand. **On WSL it lists the mods instead:** the organization library
+does not reach a WSL session (`S019.T033`), so there `install.sh` lists the
+main checkout's selected mods and keeps the watch flag on, as before
+`ADR-0072`; pull the main checkout after a push for WSL sessions to see the
+change. Detection reads `/proc/version` and `WSL_DISTRO_NAME`;
+`INSTALL_SH_WSL=1` or `0` overrides it. Run it once per host, from that
+host's checkout:
 
 ```bash
 scripts/install.sh --client claude-code
-scripts/install.sh --status    # a leftover mod path is listed as one to REMOVE
+scripts/install.sh --status    # a leftover mod path is listed as one to REMOVE; on WSL an unlisted mod is MISSING
 ```
 
 Windows, WSL and each SSH machine read their own settings file, so each needs

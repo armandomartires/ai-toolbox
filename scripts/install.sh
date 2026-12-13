@@ -83,6 +83,11 @@
 # renamed mod is left, to remove by hand. Run from a linked worktree, the main
 # checkout's mod folders are matched too (settings name the main one's paths).
 # A session that develops a mod loads a copy with scripts/dev-mods.py.
+# Except on WSL: the organization library does not reach a WSL session (seen
+# 2026-12-13, S019.T033), so there the step lists the MAIN checkout's selected
+# mods instead, as before ADR-0072, and keeps the watch on; a worktree's or an
+# unselected mod's entry goes. INSTALL_SH_WSL=1 or 0 overrides the detection
+# (/proc/version naming Microsoft, or WSL_DISTRO_NAME set); tests pin it.
 # Run it once on each host (Windows, WSL, an SSH machine), as each has its own
 # settings file. --status names a leftover entry as one to remove.
 #
@@ -316,12 +321,18 @@ deploy_skills() {
 # folders wrote before, in either path form. Python, because the file is JSON:
 # a sed edit of it is how a hand fix wrote invalid escapes on 2026-11-04.
 plugin_dirs() {
-  local settings="$1" action="$2" sep=":" n p q root specs="" roots gc
+  local settings="$1" action="$2" sep=":" n p q root specs="" roots gc main wsl=0
   [ "$WINDOWS_LINKS" -eq 1 ] && sep=";"
   # This checkout, and the main checkout when this is a linked worktree: the
   # settings name the main one's paths, which no run from a worktree matches
   # otherwise. The main checkout is the parent of git's common dir.
-  roots="$(pwd)"
+  roots="$(pwd)"; main="$(pwd)"
+  # WSL gets no organization library mods (S019.T033): there the checkout's mods are listed.
+  case "${INSTALL_SH_WSL:-}" in
+    1) wsl=1 ;;
+    0) wsl=0 ;;
+    *) if [ "$WINDOWS_LINKS" -eq 0 ] && { [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; }; then wsl=1; fi ;;
+  esac
   gc="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
   # A git before 2.31 may echo the unknown flag instead of failing: keep only one absolute line.
   case "$gc" in *$'\n'*|--*) gc="" ;; esac
@@ -331,7 +342,7 @@ plugin_dirs() {
   fi
   if [ -n "$gc" ] && [ "$(basename "$gc")" = ".git" ]; then
     root="$(cd "$(dirname "$gc")" 2>/dev/null && pwd || true)"
-    [ -n "$root" ] && [ "$root" != "$(pwd)" ] && roots="$roots"$'\n'"$root"
+    [ -n "$root" ] && [ "$root" != "$(pwd)" ] && roots="$roots"$'\n'"$root" && main="$root"
   fi
   while IFS= read -r root; do
     for n in $MOD_NAMES; do
@@ -345,7 +356,12 @@ plugin_dirs() {
       specs="$specs$n|$p|$q"$'\n'
     done
   done <<< "$roots"
-  PLUGIN_DIRS_SPECS="$specs" python3 - "$settings" "$action" "$sep" <<'PYMERGE'
+  # On WSL, the main checkout's selected mods are the ones listed.
+  local want=""
+  if [ "$wsl" -eq 1 ]; then
+    for n in $MOD_NAMES; do is_selected "$n" && want="$want$n|$main/mods/$n/claude"$'\n'; done
+  fi
+  PLUGIN_DIRS_WSL="$wsl" PLUGIN_DIRS_WANT="$want" PLUGIN_DIRS_SPECS="$specs" python3 - "$settings" "$action" "$sep" <<'PYMERGE'
 import json, os, sys
 settings, action, sep = sys.argv[1:4]
 KEY, WATCH = "CLAUDE_CODE_PLUGIN_DIRS", "CLAUDE_CODE_PLUGIN_DIR_WATCH"
@@ -390,6 +406,48 @@ if os.path.exists(settings):
 env = data.get("env") if isinstance(data.get("env"), dict) else {}
 current = [e for e in str(env.get(KEY, "")).split(sep) if e.strip()]
 left = [(mod_of(e), e) for e in current if mod_of(e)]
+WSL = os.environ.get("PLUGIN_DIRS_WSL") == "1"
+want = [tuple(line.split("|", 1)) for line in os.environ.get("PLUGIN_DIRS_WANT", "").splitlines() if line]
+
+if WSL:
+    # A WSL session gets no organization library mods (S019.T033): the main
+    # checkout's selected mods are listed, every other entry of ours goes.
+    wanted = {norm(p) for _, p in want}
+    if action == "status":
+        for n, p in want:
+            here = any(norm(e) == norm(p) for e in current)
+            print("%-12s %-18s %s%s" % ("claude-code", "mod:" + n, "listed in %s: %s" % (KEY, p) if here else "absent",
+                                        "" if here else "  MISSING (WSL loads the checkout's mods; run install.sh)"))
+        for n, e in left:
+            if norm(e) not in wanted:
+                print("%-12s %-18s listed in %s: %s  REMOVE (not the main checkout's selected mod; run install.sh)"
+                      % ("claude-code", "mod:" + n, KEY, e.strip()))
+        sys.exit(0)
+    kept = [e for e in current if not mod_of(e)]
+    value = sep.join(dict.fromkeys(kept + [p for _, p in want]))
+    new_env = dict(env)
+    if value:
+        new_env[KEY] = value
+        new_env.setdefault(WATCH, "1")
+    else:
+        new_env.pop(KEY, None)
+        new_env.pop(WATCH, None)
+    if new_env == env:
+        sys.exit(0)             # already as wanted: the file is not rewritten
+    new = dict(data)
+    if new_env:
+        new["env"] = new_env
+    else:
+        new.pop("env", None)
+    tmp = settings + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(new, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, settings)
+    if want:
+        print("mods listed: %s -> claude-code (%s in %s; WSL gets no organization library mods, S019.T033; from the next session)"
+              % (", ".join(n for n, _ in want), KEY, settings))
+    sys.exit(0)
 
 if action == "status":
     if not left:
