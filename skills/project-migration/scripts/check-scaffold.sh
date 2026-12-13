@@ -125,6 +125,12 @@ check "--force adds around existing files without overwriting" \
   "$([ "$(cat "$E/AGENTS.md")" = mine ] && [ "$(cat "$E/.ai/10.CURRENT_STATE.md")" = mine ] \
      && [ -f "$E/.ai/20.PLAN.md" ]; echo $?)"
 
+# The templates lock (ADR-0075, S020.T010): written by the scaffold, current.
+check "files scaffold writes .ai/.templates.lock with reference/ in it" \
+  "$(grep -q '  reference/session-rules.md$' "$F/.ai/.templates.lock" && grep -q '  00.CONVENTIONS.md$' "$F/.ai/.templates.lock"; echo $?)"
+bash "$PW/scripts/update-templates.sh" --into "$F" --check >"$T/ut" 2>&1
+check "update-templates.sh --check reports a fresh scaffold current" $? "$(cat "$T/ut")"
+
 # ---- forge tracker ---------------------------------------------------------------------
 G="$T/forge"
 bash "$SCAFFOLD" "$G" --no-git --tracker gitlab --gitlab-project grp/sub/app >"$T/outg" 2>&1

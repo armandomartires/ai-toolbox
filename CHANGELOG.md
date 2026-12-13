@@ -1,5 +1,9 @@
 # Changelog
 
+## project-workflow 13.5.0, project-migration 6.5.0
+- `scripts/update-templates.sh` (`S020.T010`, `ADR-0075`): `--into REPO --check|--write` compares each managed template (`00.CONVENTIONS.md`, `reference/`, the empty templates) three ways: the hash in `<root>/.templates.lock`, the project's file and the release. It updates an unedited copy, keeps a local change, and writes a conflict as `<file>.new` (exit 1), which `--write --accept <path>` records once merged. It adopts a project with no lock by matching `scripts/template-hashes.txt`, the hash of every released template (`--record-hashes` adds to it; `--verify-hashes` checks it). It never deletes a file or touches a project-owned one.
+- Both scaffolds write `.templates.lock` (`--record`): `ai-project-scaffold.sh`, and `SKILL.md` step 4. `skill-maintenance.md` gives the update path and the release step.
+
 ## project-workflow 13.4.0
 - The OpenCode session adapter (`S020.T009`, `ADR-0073` clause 6), start only: `adapters/opencode/session-model.ts`, a 1.x plugin that runs `adapters/claude-code/session-start.sh` on `session.created` and adds its text to that session's system prompt. `scripts/install.sh --client opencode` writes `~/.config/opencode/plugins/project-workflow-session.ts` to load it while the skill is installed; `--status` reports `session-plugin`. Tested with OpenCode 1.18.35; `node --test` covers it outside the gate.
 - `session-rules.md` names the adapters and what each runs.

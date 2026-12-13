@@ -4,7 +4,7 @@ description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/d
 license: MIT
 metadata:
   author: armando.martires
-  version: "13.4.0"
+  version: "13.5.0"
 ---
 
 # project-workflow
@@ -43,7 +43,7 @@ Both skills share one convention (ADR-0066): this skill's numbered layout, with 
 1. Resolve `root` and `entrypoint` through `.ai-layout.json` (`templates/reference/layout-declaration.md`). The default is `.ai/` + `00.CONVENTIONS.md`.
 2. Never overwrite an existing layer. Ask if the names do not match.
 3. Ask which **work tracker** the project uses: **files** (this layer), **GitLab** (issues, milestones, boards, labels, wiki) or **GitHub** (issues, milestones, Projects, wiki). Never choose for the human. Run `scripts/tracker.sh init --tracker files|gitlab|github [--gitlab-project group/name | --github-repo owner/name]`. On a forge, set the project up by hand per `templates/reference/tracker.md`.
-4. Copy `templates/` into `root` as-is. Copy; never symlink. Skip `templates/forge/` (the forge variant). On a forge tracker, copy only `00.CONVENTIONS.md`, `decisions/` and `reference/`, plus `templates/forge/20.PLAN.md` as `<root>/20.PLAN.md`.
+4. Copy `templates/` into `root` as-is. Copy; never symlink. Skip `templates/forge/` (the forge variant). On a forge tracker, copy only `00.CONVENTIONS.md`, `decisions/` and `reference/`, plus `templates/forge/20.PLAN.md` as `<root>/20.PLAN.md`. Then run `scripts/update-templates.sh --into <repo> --record` to write `<root>/.templates.lock`, which later updates compare against (`references/skill-maintenance.md`; ADR-0075).
 5. Files tracker: fill `20.PLAN.md` and `30.ROADMAP.md` with real state. Offer a `git log` back-fill, but do not assume one is wanted. Forge tracker: fill the forge `20.PLAN.md` (current state, open milestone and board by name, blocked, next action; no task list) with real state.
 6. Point to `<root>/<entrypoint>` from `AGENTS.md` or `README.md`.
 7. Ask how the project handles secrets: **local** `.env`, **HashiCorp Vault** (its own KV mount), **GitLab** CI variables, or **GitHub** Actions secrets. Never choose for the human. With the `vault-secrets` skill installed, run its `scripts/vault_secrets.py init --backend <choice> --project <name>`; without it, write `secrets.conf` by hand (`templates/reference/environments-and-secrets.md`). Creating a Vault mount is a Vault admin's step, never the agent's.

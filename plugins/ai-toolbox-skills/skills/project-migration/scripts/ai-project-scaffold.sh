@@ -384,6 +384,10 @@ for _r in "$TEMPLATE_DIR"/reference/*.md; do
   mkfile ".ai/reference/$(basename "$_r")" < "$_r"
 done
 unset _r
+# The copied templates' lock (ADR-0075): what update-templates.sh compares a
+# later release with. --record only adds lines for files equal to the release.
+bash "$PW_DIR/scripts/update-templates.sh" --into . --record >/dev/null \
+  || echo "ai-project-scaffold.sh: warning: .ai/.templates.lock not written (update-templates.sh --record)" >&2
 
 mkfile .ai/decisions/ADR-0001-repo-structure.md <<EOF
 # ADR-0001 — Adopt the .ai planning convention

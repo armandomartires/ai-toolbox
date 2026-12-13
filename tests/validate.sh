@@ -1457,6 +1457,14 @@ if ! DOCTOR_OUT="$(bash skills/project-workflow/scripts/check-doctor.sh 2>&1)"; 
   printf '%s\n' "$DOCTOR_OUT" | grep -v '^PASS' | sed 's/^/DOCTOR: /'
   fail=1
 fi
+# check-update-templates.sh proves update-templates.sh (S020.T010, ADR-0075):
+# the three-way rule on fixture projects, adoption by hash, --check writing
+# nothing, and that template-hashes.txt holds every managed template's current
+# hash. Hermetic. WHAT IT DOES NOT PROVE: that a hand merge of <file>.new is right.
+if ! UPDTPL_OUT="$(bash skills/project-workflow/scripts/check-update-templates.sh 2>&1)"; then
+  printf '%s\n' "$UPDTPL_OUT" | grep -v '^PASS' | sed 's/^/UPDATE-TEMPLATES: /'
+  fail=1
+fi
 # test-session-hooks.sh proves the Claude Code session adapter as the
 # ai-toolbox-skills plugin ships it (S020.T007): each hooks.json command fed a
 # recorded input. Hermetic. WHAT IT DOES NOT PROVE: that Claude Code runs them
