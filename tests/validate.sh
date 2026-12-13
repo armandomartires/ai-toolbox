@@ -1500,6 +1500,16 @@ if [ -e skills/project-workflow/scripts/check-index.sh ]; then
   fi
 fi
 
+# ai_index.py check on this repository's own .ai/ (S019.T036). check-index.sh
+# proves the checker on fixtures only, so ai-toolbox's briefs drifted past it:
+# 16 had a Summary over 160 characters or an Owner attention outside the four
+# words. Offline (reads .ai/ only) and about a second. WHAT IT DOES NOT PROVE:
+# that a summary is true, or any other project's corpus.
+if ! AIINDEX_OUT="$(python3 skills/project-workflow/scripts/ai_index.py check --repo . 2>&1)"; then
+  printf '%s\n' "$AIINDEX_OUT" | sed 's/^/AI-INDEX: /'
+  fail=1
+fi
+
 # --------------------------------------------------------------------------
 # ci-alert's issue rule, proven offline (TASK-0130).
 #

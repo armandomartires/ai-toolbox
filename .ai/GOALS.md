@@ -750,6 +750,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T034_StoryDescriptionFits.md
 - [ ] S019.T035 — ai-toolbox moves once: its home and any namespace move together
   .ai/tasks/S019.T035_AiToolboxOneMove.md
+- [x] S019.T036 — ai-toolbox's own briefs pass ai_index.py check, and the gate runs it
+  .ai/tasks/S019.T036_BriefHeadersPassIndexCheck.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
