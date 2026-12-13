@@ -844,6 +844,10 @@ The scripts below are project-workflow's, run from the installed skill
 
 ### Per project (its own agent, one task)
 
+The prompt that sends a project's agent through these steps is
+[`playbooks/adopt-session-model.md`](playbooks/adopt-session-model.md),
+unchanged for every project.
+
 1. **Be at home first.** `bash $PW/repo-home.sh path` prints the project's
    home. A checkout elsewhere is moved by the owner before adoption (the list
    below); `doctor.sh` stops a session away from home.
