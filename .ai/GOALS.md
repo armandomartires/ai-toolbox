@@ -748,6 +748,35 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T033_ModsLoadFromLibrary.md
 - [x] S019.T034 — task-compass 0.15.3: the story tool's description fits the 4096 characters the model reads
   .ai/tasks/S019.T034_StoryDescriptionFits.md
+- [ ] S019.T035 — ai-toolbox moves once: its home and any namespace move together
+  .ai/tasks/S019.T035_AiToolboxOneMove.md
+
+## S020 — Session operating model
+Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
+- [ ] S020.T001 — Code-tab sessions land in their task's worktree, or the limit is named
+  .ai/tasks/S020.T001_WorktreeHookTakesEffect.md
+- [ ] S020.T002 — Session rules written once, cross-repository rule included; ADR-0012 amended (ADR-0073)
+  .ai/tasks/S020.T002_SessionRules.md
+- [ ] S020.T003 — worktree.sh ships with project-workflow, so every project gets it
+  .ai/tasks/S020.T003_WorktreeToolingInSkill.md
+- [ ] S020.T004 — handover.sh writes and reads .ai/sessions/<task-id>.md on both trackers
+  .ai/tasks/S020.T004_HandoverFile.md
+- [ ] S020.T005 — repo-home.sh: a repository's home from its GitLab path, and an audit (ADR-0074)
+  .ai/tasks/S020.T005_RepoHome.md
+- [ ] S020.T006 — doctor.sh: stops on a wrong root or home, warns on the rest, no Vault token
+  .ai/tasks/S020.T006_Doctor.md
+- [ ] S020.T007 — Claude Code adapter: SessionStart and SessionEnd in the plugin
+  .ai/tasks/S020.T007_ClaudeCodeAdapter.md
+- [ ] S020.T008 — Codex adapter: hooks.json SessionStart and SessionEnd
+  .ai/tasks/S020.T008_CodexAdapter.md
+- [ ] S020.T009 — OpenCode adapter: a 1.x plugin, start only
+  .ai/tasks/S020.T009_OpenCodeAdapter.md
+- [ ] S020.T010 — update-templates.sh: copied templates updated three-way (ADR-0075)
+  .ai/tasks/S020.T010_TemplateUpdate.md
+- [ ] S020.T011 — Release, and the update path for existing projects
+  .ai/tasks/S020.T011_Rollout.md
+- [ ] S020.T012 — The adoption prompt, filled and checked against the release
+  .ai/tasks/S020.T012_AdoptionPrompt.md
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
@@ -760,4 +789,10 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-063 Estate repository work waiting on the human: LDAP config drift, estate `#96` (both pushes landed)
   .ai/35.AD_HOC_TASKS.md
 - B-074 Unexercised: project-token handoff to the isolated agent launcher
+  .ai/35.AD_HOC_TASKS.md
+- B-078 Merge requests are not watched after the owner approves (the infrastructure merge service)
+  .ai/35.AD_HOC_TASKS.md
+- B-079 Hand-made workflow artifacts could be generated views
+  .ai/35.AD_HOC_TASKS.md
+- B-080 A Pi session adapter, once Pi is a client
   .ai/35.AD_HOC_TASKS.md
