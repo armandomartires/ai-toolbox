@@ -555,7 +555,10 @@ line each pane prints says which copy draws.
 - **Teammates install it from the organization plugin library**; the
   install line is in the mod's `README.md`. After a mod's push is confirmed,
   the agent publishes a changed `version` with `PublishPlugin`; the person's
-  yes in its dialog authorizes it (`ADR-0072`).
+  yes in its dialog authorizes it (`ADR-0072`). A mod the organization marks
+  **Required** (installed for members) cannot be published that way: the tool
+  uploads it and refuses (`installs-for-members`), and the person publishes the
+  upload from claude.ai (`S019.T034`; task-compass is Required).
 
 ## Previewing a mod's panes
 `python3 scripts/preview-mods.py` draws each mod's `preview/*.scene.tsx`

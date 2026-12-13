@@ -746,7 +746,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T032_CompassLegendWrapRows.md
 - [x] S019.T033 — Published mods load from the organization library, not the checkout's folders (ADR-0072)
   .ai/tasks/S019.T033_ModsLoadFromLibrary.md
-- [?] S019.T034 — task-compass 0.15.3: the story tool's description fits the 4096 characters the model reads
+- [x] S019.T034 — task-compass 0.15.3: the story tool's description fits the 4096 characters the model reads
   .ai/tasks/S019.T034_StoryDescriptionFits.md
 
 ## Backlog — open items
