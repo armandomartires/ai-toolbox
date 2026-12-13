@@ -356,6 +356,19 @@ check "A8 a rendered design brief opens with frontmatter whose lock fields are e
   "$([ "$(sed -n 1p <<<"$OUT")" = "---" ] && grep -qx 'status:        # empty | accepted' <<<"$OUT" \
      && [ "$(grep -n '^# Design brief' <<<"$OUT" | head -1 | cut -d: -f1)" -gt "$(grep -n '^---$' <<<"$OUT" | sed -n 2p | cut -d: -f1)" ]; echo $?)" "$(head -3 <<<"$OUT")"
 
+# A task brief's worktree (ADR-0073 clause 3): the generator names it on stderr,
+# and its stdout, the artifact, carries no trace of it.
+bash "$NA" --kind task --id S012.T004_CacheHeaders --sprint S012_X --date 2026-12-13 >"$T/na.out" 2>"$T/na.err"
+check "A9 a task brief prints its worktree command on stderr" \
+  "$(grep -qx 'worktree: worktree.sh add S012.T004' "$T/na.err"; echo $?)" "$(cat "$T/na.err")"
+check "A10 ... and stdout is the artifact alone" \
+  "$([ "$(head -1 "$T/na.out")" = "# S012.T004_CacheHeaders" ] && ! grep -q 'worktree' "$T/na.out"; echo $?)" "$(head -2 "$T/na.out")"
+bash "$NA" --filename --kind task --id S012.T004_CacheHeaders >"$T/na.out" 2>"$T/na.err"
+check "A11 --filename prints the path alone, no worktree line" \
+  "$([ ! -s "$T/na.err" ]; echo $?)" "$(cat "$T/na.err")"
+bash "$NA" --kind adr --id ADR-0067 --title Pick >"$T/na.out" 2>"$T/na.err"
+check "A12 an ADR prints no worktree line" "$(! grep -q worktree "$T/na.err"; echo $?)" "$(cat "$T/na.err")"
+
 # --- W: scripts/worktree.sh takes S###.T### only as a task id -----------------
 git init -q -b master "$T/repo"
 ( cd "$T/repo" && mkdir scripts && cp "$WORKTREE_SH" scripts/worktree.sh && chmod +x scripts/worktree.sh \

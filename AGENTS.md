@@ -60,8 +60,8 @@ Components: `skills/` `mcp-servers/` `loops/` `mods/` `prompts/` `agents/`
 - One task = one commit; never include unrelated changes.
 - Never delete or overwrite human changes without authorization.
 - **Two agent sessions must never share this checkout.** Each takes a worktree
-  on its task's branch (`scripts/worktree.sh add S###.T###`; a later session
-  resumes it) and lands by rebase; `master` stays linear (ADR-0023; runbook).
+  on its task's branch (`scripts/worktree.sh add S###.T###`, resumable), lands
+  by rebase (ADR-0023; runbook) and follows `session-rules.md` (ADR-0073).
 - Remotes (ADR-0028): `origin`, the intranet GitLab, is primary; `github` is
   its **public** mirror. Everything committed is world-readable, so the
   intranet hostname never goes in a tracked file: write `$GITLAB_URL`,

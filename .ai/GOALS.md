@@ -755,7 +755,7 @@ Dates: 2026-11-15 →
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
 - [x] S020.T001 — Code-tab sessions land in their task's worktree, or the limit is named
   .ai/tasks/S020.T001_WorktreeHookTakesEffect.md
-- [ ] S020.T002 — Session rules written once, cross-repository rule included; ADR-0012 amended (ADR-0073)
+- [x] S020.T002 — Session rules written once, cross-repository rule included; ADR-0012 amended (ADR-0073)
   .ai/tasks/S020.T002_SessionRules.md
 - [ ] S020.T003 — worktree.sh ships with project-workflow, so every project gets it
   .ai/tasks/S020.T003_WorktreeToolingInSkill.md
@@ -795,4 +795,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-079 Hand-made workflow artifacts could be generated views
   .ai/35.AD_HOC_TASKS.md
 - B-080 A Pi session adapter, once Pi is a client
+  .ai/35.AD_HOC_TASKS.md
+- B-081 build-plugin.py writes plugin files without their executable bit where git tracks modes
   .ai/35.AD_HOC_TASKS.md

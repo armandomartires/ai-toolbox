@@ -3,6 +3,8 @@
 ## Status
 Accepted (2026-09-13)
 
+**Amended 2026-12-13 by `ADR-0073`** (`S020.T002`): clause 2's "one task per session" is no longer only advisory. A session works on one task at a time, in its worktree; it closes several only within one sprint, writing each handover before the next; an unrelated topic is a new session. Resumability stays the mandatory invariant, and the percentages stay a heuristic.
+
 ## Context
 The `project-workflow` skill's task template
 (`skills/project-workflow/templates/tasks/0000_TEMPLATE.md`) has five

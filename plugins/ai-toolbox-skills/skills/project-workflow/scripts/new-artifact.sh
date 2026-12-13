@@ -88,6 +88,18 @@ RENDERED="$(
   python3 "$HERE/artifact_lib.py" render
 )" || exit 1
 
+# A task brief names its worktree (ADR-0073 clause 3: one task, one worktree,
+# named after the task id). On stderr, so stdout stays the artifact alone; not
+# for --filename or --template, which create no task.
+if [ "$FILENAME_ONLY" = 0 ] && [ "$TEMPLATE" = 0 ] && [ "$(basename "$SCHEMA")" = "task.md" ]; then
+  for _s in ${SUBS[@]+"${SUBS[@]}"}; do
+    case "$_s" in
+      id=S[0-9][0-9][0-9].T[0-9][0-9][0-9]*)
+        _id="${_s#id=}"; echo "worktree: worktree.sh add ${_id:0:9}" >&2 ;;
+    esac
+  done
+fi
+
 if [ -n "$OUT" ]; then
   mkdir -p "$(dirname "$OUT")"
   printf '%s\n' "$RENDERED" > "$OUT"

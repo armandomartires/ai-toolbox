@@ -1,5 +1,10 @@
 # Changelog
 
+## project-workflow 12.1.0, project-migration 6.2.1
+- Session rules, written once (`S020.T002`, `ADR-0073`): `templates/reference/session-rules.md`, copied into every scaffolded `.ai/reference/` by both skills. A session works on one task at a time in that task's worktree, closes several only within one sprint, takes an unrelated topic to a new session, starts at the repository root and edits only its own repository. `00.CONVENTIONS.md` points to it in place of `session-handover.md`, which now links it; `ADR-0012` clause 2 is amended.
+- `new-artifact.sh --kind task --id S###.T###_Name` prints `worktree: worktree.sh add S###.T###` on stderr; stdout, `--filename` and `--template` are unchanged.
+- project-migration: `check-scaffold.sh` checks that the files and forge scaffolds carry the rules, byte for byte.
+
 ## task-compass 0.15.3
 - The `story` tool's description fits the 4096 characters of a tool description that reach the model (`S019.T034`). On this repo's board it was 5503, so the backlog sprint at its end was never read. The board is folded only as far as it must be: done sprints in a row become one line (`Sprints 1–18 [done]`), then an open sprint's done stories a count (`33 done, not listed`), then titles are shortened; past that, whole lines go from the end with a line naming where the rest is. A board that fits is described as before. Here the description is now 1708 characters.
 - Tested in the mod test kit; not yet seen live.

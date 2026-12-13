@@ -1,0 +1,45 @@
+# Reference: session rules
+
+Read this when you start a session, before you change anything. These rules
+are ai-toolbox's ADR-0073; the handover contract they rely on is
+`session-handover.md`.
+
+## The rules
+
+1. **One task at a time, in that task's worktree.** The worktree is named
+   after the task id (`worktree.sh add S###.T###`, branch `agent/S###.T###`).
+   `new-artifact.sh --kind task` prints the command when it writes the brief.
+2. **Several tasks only within one sprint.** A session may close more than
+   one task only when they belong to the same sprint, and it writes each
+   task's handover before it starts the next.
+3. **An unrelated topic is a new session.** Do not take it up here: say so,
+   and let the person start a session for it.
+4. **Start at the repository root.** Not in a subfolder (`.ai/`, `tasks/`,
+   `hooks/`), and never in `/` or a home folder.
+5. **Edit only this repository.** Work another repository needs becomes a
+   task or an issue there, written by a session in that repository. Reading
+   another repository is allowed; changing, committing or pushing there is
+   not.
+6. **Resumability stays the invariant.** Every task can be started cold from
+   its brief, `20.PLAN.md` and `30.ROADMAP.md` (`session-handover.md`).
+
+## Starting
+
+1. Check the working directory is the repository root and the branch is the
+   task's (`git status -sb`). If it is not the task's worktree, make or
+   resume it: `worktree.sh add S###.T###`.
+2. Read `AGENTS.md`, this convention's entry point, `20.PLAN.md`, then the
+   brief, `Inputs` first.
+
+**A worktree the harness made for you is not the task's.** Some harnesses
+create a worktree per session under their own name (Claude Code's desktop app
+in WSL: `.claude/worktrees/<slug>` on `claude/<slug>`). Make the task's
+worktree with `worktree.sh add S###.T###` and work in it by its path; land or
+remove the harness's branch the same day.
+
+## Ending
+
+1. Finish with the task report (`git-workflow.md`), and record the handover
+   in the brief's `Outputs / handover` and `Next:`.
+2. A finished task ends the session unless the next task is in the same
+   sprint (rule 2). A new topic is a new session (rule 3).

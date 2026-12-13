@@ -60,6 +60,8 @@ for n in 00.CONVENTIONS 10.CURRENT_STATE 20.PLAN 30.ROADMAP 35.AD_HOC_TASKS 40.R
 done
 cmp -s "$TPL/reference/tracker.md" "$F/.ai/reference/tracker.md"
 check "reference/ is project-workflow's, byte for byte" $?
+cmp -s "$TPL/reference/session-rules.md" "$F/.ai/reference/session-rules.md"
+check "the session rules are project-workflow's, byte for byte (ADR-0073)" $?
 
 # The generated summaries (project-workflow's ai_index.py): the scaffold's plan
 # and roadmap already carry the markers and match what the generator writes, so
@@ -134,6 +136,8 @@ for p in .ai/00.CONVENTIONS.md .ai/10.CURRENT_STATE.md .ai/20.PLAN.md .ai/40.RIS
 done
 cmp -s "$TPL/forge/20.PLAN.md" "$G/.ai/20.PLAN.md"
 check "forge 20.PLAN.md is project-workflow's forge variant" $?
+cmp -s "$TPL/reference/session-rules.md" "$G/.ai/reference/session-rules.md"
+check "a forge scaffold carries the session rules too (ADR-0073)" $?
 python3 "$PW/scripts/ai_index.py" check --repo "$G" >"$T/idxg" 2>&1; rc=$?
 check "ai_index.py is not applicable on a forge scaffold (exit 2)" "$([ "$rc" -eq 2 ]; echo $?)" "rc=$rc"
 for p in .ai/tasks .ai/reviews .ai/sessions .ai/30.ROADMAP.md .ai/35.AD_HOC_TASKS.md .ai/planning .ai/context .ai/templates; do

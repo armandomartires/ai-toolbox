@@ -4,7 +4,7 @@ description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/d
 license: MIT
 metadata:
   author: armando.martires
-  version: "12.0.1"
+  version: "12.1.0"
 ---
 
 # project-workflow
@@ -78,7 +78,7 @@ scripts/new-artifact.sh --kind task|adr|review|adhoc|design \
   - the file is within its line budget
 - **Change a shape** by editing its schema (format: `schemas/README.md`). `templates/` is generated from the schemas by ai-toolbox's `scripts/sync-templates.sh`.
 
-**Task brief:** `tasks/S###.T###_Name.md`. Goal, Inputs and Plan are written before the work. Verification (including the fails-when-reverted check), Outputs and Status notes are written after it. Inputs and Outputs are the handover contract (`templates/reference/session-handover.md`).
+**Task brief:** `tasks/S###.T###_Name.md`. Goal, Inputs and Plan are written before the work. Verification (including the fails-when-reverted check), Outputs and Status notes are written after it. Inputs and Outputs are the handover contract (`templates/reference/session-handover.md`). The generator prints the task's worktree command on stderr; the session rules (one task at a time in its worktree, one sprint per session, this repository only) are `templates/reference/session-rules.md` (ADR-0073 in ai-toolbox), copied with the rest of `reference/`.
 
 **ADR:** `decisions/ADR-NNNN-title.md`, for calls that are expensive to reverse. Link the affected doc; don't restate it.
 

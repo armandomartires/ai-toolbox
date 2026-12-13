@@ -1,6 +1,6 @@
 # Reference: session boundaries and handover
 
-Read this when you start a session, end one, or hand off.
+Read this when you start a session, end one, or hand off. The rules a session follows are `session-rules.md`.
 
 ## The invariant
 
@@ -22,7 +22,7 @@ Do not read `tasks/` wholesale; `Inputs` names the records that matter.
 
 ## Session size
 
-One task per session is the default, not a rule. As a rough guide:
+Which tasks a session may take is a rule (`session-rules.md`). Within that, as a rough guide:
 - Sync the durable files at about 60–70% of the context window.
 - Hand off before about 80%.
 - Start fresh when switching tasks.
