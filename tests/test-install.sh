@@ -321,6 +321,26 @@ inst --client opencode
 check "P5 a folder this repo did not write is left in place" "$([ "$(cat "$OM/index.ts")" = mine ] && has "$out" 'was not written by this repo'; echo $?)" "$out"
 rm -rf "$OM"
 
+# S020.T009: project-workflow's OpenCode session plugin, a one-line entry in
+# ~/.config/opencode/plugins/ for every project, written only while the
+# project-workflow skill is installed there (its import would fail otherwise).
+mkdir -p "$R/skills/project-workflow/adapters/opencode"
+printf -- '---\nname: project-workflow\ndescription: fixture\n---\n' > "$R/skills/project-workflow/SKILL.md"
+printf "export default { id: 'x' }\n" > "$R/skills/project-workflow/adapters/opencode/session-model.ts"
+OP="$HOME/.config/opencode/plugins/project-workflow-session.ts"
+inst --client opencode
+check "O1 the entry re-exports the installed skill's session plugin" \
+  "$([ "$rc" -eq 0 ] && grep -q "export { default } from '../skills/project-workflow/adapters/opencode/session-model.ts'" "$OP" && has "$out" 'session plugin'; echo $?)" "$out $(cat "$OP" 2>&1)"
+before="$(cat "$OP")"; inst --client opencode
+check "O2 a second run leaves it as it was" "$([ "$rc" -eq 0 ] && [ "$(cat "$OP")" = "$before" ]; echo $?)" "$out"
+inst --status
+check "O3 --status reports it" "$(has "$out" 'opencode     session-plugin     present'; echo $?)" "$out"
+inst --client opencode --only alpha
+check "O4 with project-workflow deselected the entry is removed" "$([ ! -e "$OP" ] && has "$out" 'session plugin removed'; echo $?)" "$out"
+echo '// mine' > "$OP"; inst --client opencode
+check "O5 a file this repo did not write is left in place" "$([ "$(cat "$OP")" = '// mine' ] && has "$out" 'was not written by this repo'; echo $?)" "$out"
+rm -f "$OP" "$OE"; rm -rf "$OM" "$R/skills/project-workflow" "$HOME/.config/opencode/skills/project-workflow" "$HOME/.claude/skills/project-workflow" "$HOME/.agents/skills/project-workflow"
+
 # --- Codex (TASK-0255): a mod's codex/ bundle is copied to ~/.codex/plugins/ --
 mkdir -p "$R/mods/mod-x/codex/hooks" "$R/mods/mod-x/codex/scripts" "$R/mods/mod-x/codex/.codex-plugin"
 printf '{"name": "mod-x", "version": "0.1.0"}\n' > "$R/mods/mod-x/codex/.codex-plugin/plugin.json"

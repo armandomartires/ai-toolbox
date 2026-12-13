@@ -36,6 +36,13 @@ repository the current folder is in; its trunk is `origin/HEAD`'s branch.
 `repo-home.sh path|clone|audit` knows where each repository lives.
 `doctor.sh [--full] [--quiet]` checks a session's environment.
 
+A harness's session adapter runs these for the agent, from the installed
+skill's `adapters/`: Claude Code's plugin hooks and Codex's
+`~/.codex/hooks.json` run `doctor.sh` and `handover.sh read` at the start,
+`handover.sh check` at the end, and `doctor.sh --full` before the first push;
+OpenCode's plugin runs only the start, since OpenCode 1.x has no end event.
+Without an adapter's end, *Ending* below is the agent's own step.
+
 ## Where a repository lives
 
 One home per repository: `~/work/<its full GitLab path>`, the path from

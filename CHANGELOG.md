@@ -1,5 +1,9 @@
 # Changelog
 
+## project-workflow 13.4.0
+- The OpenCode session adapter (`S020.T009`, `ADR-0073` clause 6), start only: `adapters/opencode/session-model.ts`, a 1.x plugin that runs `adapters/claude-code/session-start.sh` on `session.created` and adds its text to that session's system prompt. `scripts/install.sh --client opencode` writes `~/.config/opencode/plugins/project-workflow-session.ts` to load it while the skill is installed; `--status` reports `session-plugin`. Tested with OpenCode 1.18.35; `node --test` covers it outside the gate.
+- `session-rules.md` names the adapters and what each runs.
+
 ## project-workflow 13.3.1
 - The Codex session adapter (`S020.T008`, `ADR-0073` clause 6): `scripts/install.sh --client codex` merges `configs/codex/session-hooks.json` into the user's `~/.codex/hooks.json` (kept hooks and keys untouched; `--status` reports `hooks:session`). It runs the same `adapters/claude-code/` scripts, since Codex sends Claude Code's hook input; tested against codex-cli 0.154.0. Codex runs the hooks once the person trusts them with `/hooks`.
 - `session-end.sh` bounds `handover.sh check` at 2 s, inside Codex's 3 s SessionEnd budget.

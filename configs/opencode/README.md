@@ -382,6 +382,42 @@ skill deployed: unattended-ops -> opencode (link)
 Resulting additions, from a before/after listing: `unattended-ops` in the
 skills directory; all nine unattended-run roles in `~/.config/opencode/agents/`, and `opencode agent list` reports each as `(primary)` — the check the OpenCode driver's preflight makes, observed against the real client. **Nothing is pruned**, as install.sh itself states.
 
+## Session plugin (S020.T009)
+
+`scripts/install.sh --client opencode` writes
+`~/.config/opencode/plugins/project-workflow-session.ts`, a one-line entry that
+re-exports the installed skill's `project-workflow/adapters/opencode/session-model.ts`
+(`ADR-0073` clause 6). It is written only while `project-workflow` is
+installed for OpenCode and removed when it is deselected; a file of that name
+this repo did not write is left alone. `--status` reports it as
+`session-plugin`.
+
+On `session.created` for a top-level session (not a subagent's) it runs the
+Claude Code adapter's `session-start.sh`, so the text is the same one: the
+`doctor.sh` lines, the stop instruction when `doctor.sh` exits 2, and the
+task's last handover. OpenCode has no hook that turns a command's output into
+context, so the text joins that session's system prompt through
+`experimental.chat.system.transform`; if that hook runs before the session's
+`session.created` reaches the plugin, it starts the check itself. The hook
+cannot tell the agents apart, so the title generator's prompt gets the text
+too. It is silent outside a repository with the `.ai/` layer.
+
+**Start only.** OpenCode 1.18.35 has no session-end event: `session.idle`
+fires after every response, and `dispose()` runs when the plugin unloads. The
+end is the agent's step (`handover.sh write`, the `AGENTS.md` fallback line).
+Nor is there a check before a push.
+
+The v1 plugin API (`event`, `experimental.chat.system.transform`) is read from
+`@opencode-ai/plugin` 1.19.0's `dist/index.d.ts` and the SDK's
+`EventSessionCreated`, as installed under `~/.config/opencode/node_modules`;
+tested with OpenCode 1.18.35 on 2026-12-13: `opencode run` in this repository,
+with the entry in a project `.opencode/plugins/` and a read-only trace plugin
+beside it, put the `Session start check` text into the session's system
+prompt; the model call then stopped at the provider's login, so no model has
+read it yet. OpenCode runs the hooks in reverse file-name order. OpenCode 2.x's
+documented plugin API is a different one. Tests, outside the gate like the mod ports:
+`node --test skills/project-workflow/adapters/opencode/session-model.test.ts`.
+
 ## Stop-time fast check (TASK-0277)
 
 Claude Code runs `scripts/fast-check.sh` from a `Stop` hook when tracked files

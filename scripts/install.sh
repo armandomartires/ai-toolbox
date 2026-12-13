@@ -762,6 +762,36 @@ mod_ports() {
   done
 }
 
+# project-workflow's OpenCode session plugin (S020.T009, ADR-0073 clause 6):
+# a one-line entry in <opencode>/plugins/ re-exporting the installed skill's
+# adapters/opencode/session-model.ts, so every project gets it (it is silent
+# outside a repository with the .ai/ layer). Written only while that skill is
+# installed for OpenCode, removed when it is not; a file this repo did not
+# write is left alone. $1 write|status, $2 the skills target, $3 the parent.
+opencode_session_plugin() {
+  local entry="$3/plugins/project-workflow-session.ts"
+  local src="$2/project-workflow/adapters/opencode/session-model.ts"
+  local body="// Written by ai-toolbox scripts/install.sh: project-workflow's session plugin (S020.T009).
+export { default } from '../skills/project-workflow/adapters/opencode/session-model.ts'"
+  if [ "$1" = status ]; then
+    if [ -f "$entry" ] && [ "$(cat "$entry")" = "$body" ]; then s="present in $entry"
+    elif [ -e "$entry" ]; then s="NOT ours: $entry"
+    elif [ -f "$src" ]; then s="MISSING ($entry)"; else return 0; fi
+    printf '%-12s %-18s %s\n' opencode session-plugin "$s"
+    return 0
+  fi
+  if [ -e "$entry" ] && ! grep -q '^// Written by ai-toolbox' "$entry"; then
+    echo "  session plugin: $entry was not written by this repo; left in place"
+  elif [ -f "$src" ]; then
+    if [ ! -f "$entry" ] || [ "$(cat "$entry")" != "$body" ]; then
+      mkdir -p "$(dirname "$entry")" && printf '%s\n' "$body" > "$entry"
+      echo "  session plugin written: $entry (from the next OpenCode start)"
+    fi
+  elif [ -f "$entry" ]; then
+    rm -f "$entry" && echo "  session plugin removed: $entry (project-workflow is not installed for OpenCode)"
+  fi
+}
+
 # Codex has no disable-model-invocation; its per-skill switch is
 # agents/openai.yaml `policy: allow_implicit_invocation: false` (its skills
 # docs, read 2026-11-12). Each copy whose source sets the key gets that file,
@@ -853,7 +883,7 @@ if [ "$STATUS" -eq 1 ]; then
       plugin_dirs "$parent/settings.json" status
     fi
     if [ "$client" = "claude-code" ]; then worktree_hooks status; claude_permissions status; fi
-    if [ "$client" = opencode ]; then mod_ports opencode "$parent" status; fi
+    if [ "$client" = opencode ]; then mod_ports opencode "$parent" status; opencode_session_plugin status "$target" "$parent"; fi
     if [ "$client" = codex ]; then mod_ports codex "$parent" status; codex_hooks status; codex_session_hooks status "$target"; fi
   done <<EOF
 $CLIENTS
@@ -919,7 +949,7 @@ while IFS='|' read -r client target parent agents_target; do
     plugin_dirs "$parent/settings.json" write || exit 1
   fi
   if [ "$client" = "claude-code" ]; then worktree_hooks write || exit 1; claude_permissions write || exit 1; fi
-  if [ "$client" = opencode ]; then mod_ports opencode "$parent" write; fi
+  if [ "$client" = opencode ]; then mod_ports opencode "$parent" write; opencode_session_plugin write "$target" "$parent"; fi
   if [ "$client" = codex ]; then
     codex_skill_policy "$target"
     mod_ports codex "$parent" write
