@@ -420,6 +420,18 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
     vLine('right', null, 'line'),
   ]
 
+  /**
+   * A square outline that follows the box it is placed in: four straight edges anchored to its top/bottom and
+   * left/right, so it needs neither width nor height (`frame` places edges at fixed offsets, which a desktop's own
+   * layout can disagree with). Laid first in a relatively sized Box, it runs along that Box's border.
+   */
+  const outline = (role: Role = 'line') => [
+    edge({ top: 0, left: 0, right: 0, height: 1 }, { top: 0, left: -1, right: -1, height: 3 }, role),
+    edge({ bottom: 0, left: 0, right: 0, height: 1 }, { bottom: 0, left: -1, right: -1, height: 3 }, role),
+    edge({ top: 0, bottom: 0, left: 0, width: 1 }, { top: -1, bottom: -1, left: 0, width: 3 }, role),
+    edge({ top: 0, bottom: 0, right: 0, width: 1 }, { top: -1, bottom: -1, right: 0, width: 3 }, role),
+  ]
+
   /** The four corner brackets in the primary role: the border's own edges clipped to a 2-cell horizontal and a 1-row vertical arm at each corner. */
   const brackets = (width: number) =>
     (['top', 'bottom'] as const).flatMap(v =>
@@ -682,5 +694,5 @@ export const kit = (ui: Ui, surface: RenderSurface) => {
       </Box>
     )
 
-  return { rule, frame, label, value, stat, stats, badge, meter, panel, toggle, pressable, innerWidth }
+  return { rule, frame, outline, label, value, stat, stats, badge, meter, panel, toggle, pressable, innerWidth }
 }

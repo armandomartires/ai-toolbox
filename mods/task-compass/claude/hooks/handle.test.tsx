@@ -291,7 +291,7 @@ test('a held board keeps the whole wrapped legend inside its frame: a drag canno
   expect((await hold(76, 13)).folded).toBe(true)
 })
 
-test('legendRows lays the status legend out as the wrapping Box does, the version a last item on a desktop only', () => {
+test('legendRows counts the rows legendLayout lays the status legend in, the version a last item on a desktop only', () => {
   // The six items are 9, 7, 13, 11, 9 and 6 cells with a gap of 2: 65 cells in a row; the version adds 2 + 14.
   expect(legendRows(200, false)).toBe(1)
   expect(legendRows(65, false)).toBe(1)
@@ -306,4 +306,50 @@ test('legendRows lays the status legend out as the wrapping Box does, the versio
   expect(legendRows(1, false)).toBe(6)
   expect(legendRows(1, true)).toBe(7)
   expect(legendRows(0, true)).toBe(7)
+})
+
+// S019.T032 live check: a desktop laid the wrapping legend out with a row the frame had not counted, so the rows are laid out here.
+type Drawn = { key?: unknown; type: string; text?: string; props: Record<string, unknown>; children?: Drawn[] }
+const said = (node: Drawn): string => `${node.text ?? ''}${(node.children ?? []).map(said).join(' ')}`
+
+test('a desktop legend is laid out in exactly legendRows(...) row Boxes, none wrapping, the version in the last', async ($, on) => {
+  engine(on)
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  for (const columns of [66, 67, 68, 69]) {
+    const ui = await $.ui.mount(withColumns(columns, 'desktop'))
+    const count = legendRows(columns - 5, true)
+    expect(count).toBeGreaterThan(1)
+    const rows = ((await ui.findAll({ type: 'Box' })) as Drawn[]).filter(one => typeof one.key === 'string' && one.key.startsWith('legend-row-'))
+    expect([columns, rows.length]).toEqual([columns, count])
+    for (const row of rows) expect(row.props.flexWrap).toBeUndefined()
+    // An item that shrank would wrap inside its row and make it two lines tall: the 0.15.1 fault again.
+    for (const row of rows) for (const item of row.children ?? []) expect([said(item), item.props.flexShrink]).toEqual([said(item), 0])
+    const last = said(rows[rows.length - 1]!)
+    expect(last).toContain('DONE')
+    expect(last).toContain('COMPASS')
+    expect(said(rows[0]!)).not.toContain('COMPASS')
+    await ui.unmount()
+  }
+})
+
+test('the desktop open card is outlined by anchored edges and spares a cell of width, the terminal keeps its border', async ($, on) => {
+  // A title of one long word is cut at exactly the wrap width, so a line as wide as the card allows shows.
+  engine(on, GOALS.replace('Draw the rails', 'x'.repeat(200)))
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'st2.1' })
+  const card = ((await ui.findAll({ type: 'Box' })) as Drawn[]).find(one => one.key === 'open-card')!
+  expect(card.props.width).toBe(PANE.props.bodyColumns - 4 - 1)
+  const edges = (card.children ?? []).filter(one => one.props.position === 'absolute')
+  expect(edges.length).toBe(4)
+  // The card's text wraps a cell short of its content box (width less paddingX 2 each side), so a box measured a cell narrow does not re-wrap it.
+  const lines = (card.children ?? []).filter(one => one.type === 'Text').map(one => (one.children ?? []).map(part => (typeof part === 'string' ? part : said(part))).join(''))
+  expect(lines.length).toBeGreaterThan(0)
+  for (const line of lines) expect([line, line.length <= (card.props.width as number) - 4 - 1]).toEqual([line, true])
+  for (const edge of edges) {
+    // No fixed offset from the far side (top: height - 1, left: width - 1): each edge is anchored to the card's own box.
+    expect(edge.props.top === 0 || edge.props.bottom === 0).toBe(true)
+    expect(edge.props.left === 0 || edge.props.right === 0).toBe(true)
+  }
+  await ui.unmount()
 })

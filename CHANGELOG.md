@@ -1,5 +1,9 @@
 # Changelog
 
+## task-compass 0.15.2
+- The 0.15.1 live check failed on a desktop pane (`S019.T032`): the Sprints frame closed after the legend's first row and the open story card's bottom edge ran through the legend. The board now lays the legend's rows out itself (`legendLayout`, one non-wrapping Box per row, `legendRows` its length) instead of leaving the wrapping to the host, and the open card is outlined by the shared kit's new `outline()`, four edges anchored to the card's own box, with a cell to spare on its width so its right edge stays inside the frame. No legend item shrinks or wraps inside its row, and the card's text wraps two cells short on a desktop, so a box measured a cell narrow neither re-wraps a line nor grows past the rows counted. `kit.frame` is unchanged; `hooks/design.tsx` is copied to every mod.
+- Tested in the mod test kit; not yet seen live.
+
 ## task-compass 0.15.1
 - The Sprints frame counts every row its status legend wraps to (`S019.T032`). The legend is about 65 cells, 81 on the desktop with `COMPASS <version>`, and on a narrower pane it wraps; the frame counted one row, so its bottom border cut through the legend. `legendRows(innerCols, withVersion)` lays the legend out as its wrapping Box does, a cell narrower on the desktop, and its rows count in the frame's height, the room left to the columns, and the drag handle's floor.
 - Tested in the mod test kit (the rows the handle is told and the height held; the kit does not measure drawn layout); not yet seen live.

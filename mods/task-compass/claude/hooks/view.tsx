@@ -44,24 +44,31 @@ const BODY_EXTRA_ROWS = 2
 /** The legend's columnGap, in cells. */
 const LEGEND_GAP = 2
 /**
- * The rows the status legend takes at a frame inner width: its items laid out as the flex-wrap Box lays them,
- * left to right with `LEGEND_GAP` between, an item that does not fit starting the next row. An item is its glyph,
- * a space and its upper-cased label; on a desktop the version (`COMPASS <version>`) is a last item. At least 1.
+ * The status legend laid out in rows at a frame inner width: its items placed left to right with `LEGEND_GAP`
+ * between, an item that does not fit starting the next row. An item is its glyph, a space and its upper-cased
+ * label; on a desktop the version (`COMPASS <version>`) is a last item (`'version'`). The board draws these rows
+ * itself, one Box each, rather than leaving the wrapping to a surface that can wrap differently from this count.
  */
-export const legendRows = (innerCols: number, withVersion: boolean) => {
-  const items = [...STATUSES.map(status => 2 + STATUS[status].label.length), ...(withVersion ? [`COMPASS ${VERSION}`.length] : [])]
-  let rows = 1
+export const legendLayout = (innerCols: number, withVersion: boolean) => {
+  const items: { width: number; status?: (typeof STATUSES)[number] }[] = [
+    ...STATUSES.map(status => ({ width: 2 + STATUS[status].label.length, status })),
+    ...(withVersion ? [{ width: `COMPASS ${VERSION}`.length }] : []),
+  ]
+  const rows: (typeof items)[] = [[]]
   let used = 0
-  for (const width of items) {
-    if (used > 0 && used + LEGEND_GAP + width > innerCols) {
-      rows += 1
+  for (const item of items) {
+    if (used > 0 && used + LEGEND_GAP + item.width > innerCols) {
+      rows.push([])
       used = 0
     }
-    used += (used > 0 ? LEGEND_GAP : 0) + width
+    rows[rows.length - 1]!.push(item)
+    used += (used > 0 ? LEGEND_GAP : 0) + item.width
   }
 
   return rows
 }
+/** The rows the status legend takes at a frame inner width: `legendLayout`'s length, at least 1. */
+export const legendRows = (innerCols: number, withVersion: boolean) => legendLayout(innerCols, withVersion).length
 /** The Plan panel's handle, under a forge project's state card. */
 export const PLAN_HANDLE = 'plan-handle'
 /** The fewest rows a drag holds the Plan body at. */
@@ -177,7 +184,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.15.1'
+export const VERSION = '0.15.2'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
@@ -274,7 +281,7 @@ export const registerPane = (on: On) => {
     const contributed = isEngineElement(resolved) ? undefined : resolved
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
-    const { frame, panel, pressable } = kit(ui, e.surface)
+    const { outline, panel, pressable } = kit(ui, e.surface)
     const [sprintList, declared, taskList, at, where, opened, scrolled, from, foldChoices, heldRowsMap, card] = await Promise.all([
       read($, sprints),
       read($, focus),
@@ -306,7 +313,8 @@ export const registerPane = (on: On) => {
     // A drag on the handle on the board's edge holds its body at a height (ADR-0053): the columns take what the header and legend leave.
     // The legend wraps to the frame's inner width: its rows count in the body, the held floor and the room. A desktop's
     // content box can measure a cell short of the count (as the columns' `inner` below), so the legend is laid out a cell narrower there.
-    const legend = legendRows(Math.max(1, cols - FRAME_COLS - (isTerminal ? 0 : 1)), !isTerminal)
+    const legendCols = Math.max(1, cols - FRAME_COLS - (isTerminal ? 0 : 1))
+    const legend = legendRows(legendCols, !isTerminal)
     const sprintsMin = MINS[SPRINTS_HANDLE] - 1 + legend
     const heldRaw = heldOf(heldRowsMap, e, SPRINTS_HANDLE)
     const held = heldRaw === undefined ? undefined : Math.max(sprintsMin, heldRaw)
@@ -428,11 +436,11 @@ export const registerPane = (on: On) => {
         <Box
           key="open-card"
           marginTop={1}
-          width={cardWidth}
+          width={isTerminal ? cardWidth : cardWidth - 1}
           flexDirection="column"
           {...(isTerminal ? { borderStyle: 'single', borderColor: keyOf('line'), paddingX: 1 } : { paddingX: 2, paddingY: 1 })}
         >
-          {!isTerminal && frame(cardWidth, cardHeight(open))}
+          {!isTerminal && outline()}
           {open.lines.map(line => (
             <Text
               {...paint(line.role ?? (line.bold ? 'primary' : line.dim ? 'label' : 'body'))}
@@ -459,7 +467,8 @@ export const registerPane = (on: On) => {
         tasks: taskList,
         room,
         // A desktop's content box can measure a cell short of the count; a cell to spare keeps a line from wrapping again.
-        inner: isTerminal ? inner : Math.max(4, inner - 1),
+        // The desktop card is itself a cell narrower than `cardWidth` (its right edge stays inside the frame), so two.
+        inner: isTerminal ? inner : Math.max(4, inner - 2),
         nowMs: at,
         isFolded: foldChoices[one.n] ?? one.status === 'done',
       }),
@@ -528,19 +537,24 @@ export const registerPane = (on: On) => {
               {columns}
             </Box>
             {openedCard && drawCard(openedCard)}
-            {/* The status legend belongs to the board: inside its frame, wrapped to the frame's inner width. */}
-            <Box marginTop={1} flexDirection="row" flexWrap="wrap" columnGap={2}>
-              {STATUSES.map(status => (
-                <Box flexDirection="row">
-                  <Text {...paint(STATUS[status].role)} size="caption">{STATUS[status].glyph}</Text>
-                  <Text {...paint('label')} size="caption">{` ${STATUS[status].label.toUpperCase()}`}</Text>
+            {/* The status legend belongs to the board: inside its frame, laid out in the rows `legendLayout` counts; no item shrinks or wraps inside its row. */}
+            <Box key="status-legend" marginTop={1} flexDirection="column">
+              {legendLayout(legendCols, !isTerminal).map((row, at) => (
+                <Box key={`legend-row-${at}`} flexDirection="row" columnGap={LEGEND_GAP}>
+                  {row.map(item =>
+                    item.status === undefined ? (
+                      <Box key="compass-version" flexGrow={1} flexShrink={0} justifyContent="flex-end">
+                        <Text {...paint('label')} size="caption" wrap="truncate-end">{`COMPASS ${VERSION}`}</Text>
+                      </Box>
+                    ) : (
+                      <Box key={item.status} flexDirection="row" flexShrink={0}>
+                        <Text {...paint(STATUS[item.status].role)} size="caption">{STATUS[item.status].glyph}</Text>
+                        <Text {...paint('label')} size="caption" wrap="truncate-end">{` ${STATUS[item.status].label.toUpperCase()}`}</Text>
+                      </Box>
+                    ),
+                  )}
                 </Box>
               ))}
-              {!isTerminal && (
-                <Box flexGrow={1} justifyContent="flex-end">
-                  <Text key="compass-version" {...paint('label')} size="caption">{`COMPASS ${VERSION}`}</Text>
-                </Box>
-              )}
             </Box>
           </Box>,
         )}

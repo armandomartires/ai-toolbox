@@ -1083,182 +1083,209 @@
               "children": [
                {
                 "children": [
-                 "◌"
+                 {
+                  "children": [
+                   "◌"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " BACKLOG"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
                 ],
                 "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "key": "backlog"
                 },
-                "type": "Text"
+                "type": "Box"
                },
                {
                 "children": [
-                 " BACKLOG"
+                 {
+                  "children": [
+                   "○"
+                  ],
+                  "props": {
+                   "color": "inactive",
+                   "size": "caption"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " TO DO"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
                 ],
                 "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "key": "todo"
                 },
-                "type": "Text"
-               }
-              ],
-              "props": {
-               "flexDirection": "row"
-              },
-              "type": "Box"
-             },
-             {
-              "children": [
-               {
-                "children": [
-                 "○"
-                ],
-                "props": {
-                 "color": "inactive",
-                 "size": "caption"
-                },
-                "type": "Text"
+                "type": "Box"
                },
                {
                 "children": [
-                 " TO DO"
+                 {
+                  "children": [
+                   "◐"
+                  ],
+                  "props": {
+                   "color": "suggestion",
+                   "size": "caption"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " IN PROGRESS"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
                 ],
                 "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "key": "in_progress"
                 },
-                "type": "Text"
-               }
-              ],
-              "props": {
-               "flexDirection": "row"
-              },
-              "type": "Box"
-             },
-             {
-              "children": [
-               {
-                "children": [
-                 "◐"
-                ],
-                "props": {
-                 "color": "suggestion",
-                 "size": "caption"
-                },
-                "type": "Text"
+                "type": "Box"
                },
                {
                 "children": [
-                 " IN PROGRESS"
+                 {
+                  "children": [
+                   "▲"
+                  ],
+                  "props": {
+                   "color": "warning",
+                   "size": "caption"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " IN REVIEW"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
                 ],
                 "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "key": "review"
                 },
-                "type": "Text"
-               }
-              ],
-              "props": {
-               "flexDirection": "row"
-              },
-              "type": "Box"
-             },
-             {
-              "children": [
-               {
-                "children": [
-                 "▲"
-                ],
-                "props": {
-                 "color": "warning",
-                 "size": "caption"
-                },
-                "type": "Text"
+                "type": "Box"
                },
                {
                 "children": [
-                 " IN REVIEW"
+                 {
+                  "children": [
+                   "◆"
+                  ],
+                  "props": {
+                   "color": "error",
+                   "size": "caption"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " BLOCKED"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
                 ],
                 "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "key": "blocked"
                 },
-                "type": "Text"
-               }
-              ],
-              "props": {
-               "flexDirection": "row"
-              },
-              "type": "Box"
-             },
-             {
-              "children": [
-               {
-                "children": [
-                 "◆"
-                ],
-                "props": {
-                 "color": "error",
-                 "size": "caption"
-                },
-                "type": "Text"
+                "type": "Box"
                },
                {
                 "children": [
-                 " BLOCKED"
+                 {
+                  "children": [
+                   "●"
+                  ],
+                  "props": {
+                   "color": "text",
+                   "size": "caption"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " DONE"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 }
                 ],
                 "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
+                 "flexDirection": "row",
+                 "flexShrink": 0,
+                 "key": "done"
                 },
-                "type": "Text"
+                "type": "Box"
                }
               ],
               "props": {
-               "flexDirection": "row"
-              },
-              "type": "Box"
-             },
-             {
-              "children": [
-               {
-                "children": [
-                 "●"
-                ],
-                "props": {
-                 "color": "text",
-                 "size": "caption"
-                },
-                "type": "Text"
-               },
-               {
-                "children": [
-                 " DONE"
-                ],
-                "props": {
-                 "color": "subtle",
-                 "dimColor": true,
-                 "size": "caption"
-                },
-                "type": "Text"
-               }
-              ],
-              "props": {
-               "flexDirection": "row"
+               "columnGap": 2,
+               "flexDirection": "row",
+               "key": "legend-row-0"
               },
               "type": "Box"
              }
             ],
             "props": {
-             "columnGap": 2,
-             "flexDirection": "row",
-             "flexWrap": "wrap",
+             "flexDirection": "column",
+             "key": "status-legend",
              "marginTop": 1
             },
             "type": "Box"

@@ -347,6 +347,21 @@ test('a toggle on a desktop: the track an Svg, the name and state Texts, a blank
   await term.unmount()
 })
 
+test('outline is four straight edges anchored to its box on every side, so it follows the box a desktop lays out', async ($, on) => {
+  on('ui.render', ($, e) => {
+    const ui = $.ui.resolve(e)
+    const { outline } = kit(ui, e.surface)
+    return <ui.Box width={20} height={6}>{outline()}</ui.Box>
+  })
+  const ui = await $.ui.mount({ ...PANE('outline'), surface: 'desktop' })
+  const strips = (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflow === 'hidden')
+  expect(strips.length).toBe(4)
+  const sides = strips.map(box => ['top', 'bottom', 'left', 'right'].filter(side => box.props[side] === 0))
+  expect(sides).toEqual([['top', 'left', 'right'], ['bottom', 'left', 'right'], ['top', 'bottom', 'left'], ['top', 'bottom', 'right']])
+  expect(strips.map(box => [box.props.width, box.props.height])).toEqual([[undefined, 1], [undefined, 1], [1, undefined], [1, undefined]])
+  await ui.unmount()
+})
+
 test('no drawn tree from any primitive carries a six-digit hex colour, on either surface', async ($, on) => {
   on('ui.render', ($, e) => {
     const ui = $.ui.resolve(e)

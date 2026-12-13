@@ -117,6 +117,8 @@ The OpenCode and Codex ports read `tracker.conf` too, and on a forge they declin
 
 ## Not yet verified
 
+Version 0.15.2 (`S019.T032`): the 0.15.1 live check failed on a desktop pane, where the Sprints frame closed after the legend's first row and the open story card's bottom edge ran through the legend. The board now lays the legend's rows out itself, one Box per row, and outlines the open card with the shared kit's `outline()`, anchored to the card's own box, a cell narrower so its right edge stays inside the frame; no legend item shrinks or wraps, and the card's text keeps a cell to spare. Tested in the mod test kit (props, not layout), not yet seen live.
+
 Version 0.15.1 (`S019.T032`): the Sprints frame counts every row the status legend wraps to (`legendRows`: the six statuses, and on the desktop `COMPASS <version>`, about 65 and 81 cells), so on a narrow pane the frame's bottom border no longer cuts through the legend; a held board gives its columns the room under the whole legend and a drag cannot hold it shorter. Tested in the mod test kit (props, not layout), not yet seen live on a narrow desktop pane.
 
 Version 0.15.0 (`S019.T031`): the pane, its cards, the `/compass` and `/goals` panels and the resize handle paint with theme keys and no hex, and follow the light/dark theme, the desktop's switch and a custom theme; `/compass theme dark|light|auto` is gone. Tested in the mod test kit (a walk of every drawn tree for a hex colour), not yet seen live in a light or custom theme, on the desktop or in a terminal.

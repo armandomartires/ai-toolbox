@@ -742,7 +742,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T030_OrchestratorTurnGateSlashCommands.md
 - [x] S019.T031 — The mods paint with the host's theme keys, so they follow the person's theme (ADR-0071, B-072)
   .ai/tasks/S019.T031_ModsFollowHostTheme.md
-- [?] S019.T032 — task-compass 0.15.1: the Sprints frame counts the wrapped legend's rows, so its border no longer cuts the legend
+- [?] S019.T032 — task-compass 0.15.2: the Sprints frame draws the legend rows it counts, and the open card's outline follows the card
   .ai/tasks/S019.T032_CompassLegendWrapRows.md
 - [?] S019.T033 — Published mods load from the organization library, not the checkout's folders (ADR-0072)
   .ai/tasks/S019.T033_ModsLoadFromLibrary.md

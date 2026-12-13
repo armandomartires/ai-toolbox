@@ -164,7 +164,7 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
     // The card's rows: its text lines and the two its frame takes.
     const cardRows =
       (opened?.children ?? []).filter(one => typeof one === 'object' && (one as { type?: string }).type === 'Text').length + 2
-    expect(opened?.props).toMatchObject({ width: 72 })
+    expect(opened?.props).toMatchObject({ width: surface === 'terminal' ? 72 : 71 })
     expect(opened?.props.backgroundColor).toBeUndefined()
     expect(opened?.props.position).toBeUndefined()
     // A square-cornered border on the terminal; elsewhere no border, padded to the same size.
@@ -177,12 +177,14 @@ test('the timeline shows sprints side by side with cards and tasks', async ($, o
         (one): one is { props: Record<string, unknown> } =>
           typeof one === 'object' && one !== null && (one as { props?: { overflow?: string } }).props?.overflow === 'hidden',
       )
-      expect(strips.map(one => [one.props.width === 1 ? 'side' : 'edge', one.props.top])).toEqual([
-        ['edge', 0],
-        ['edge', cardRows - 1],
-        ['side', 0],
-        ['side', 0],
+      // Anchored to the card's own box (S019.T032): the bottom edge to `bottom: 0`, no offset counted from the top.
+      expect(strips.map(one => [one.props.width === 1 ? 'side' : 'edge', one.props.top, one.props.bottom])).toEqual([
+        ['edge', 0, undefined],
+        ['edge', undefined, 0],
+        ['side', 0, 0],
+        ['side', 0, 0],
       ])
+      expect(cardRows).toBeGreaterThan(2)
     }
     const all = await ui.findAll({})
     const at = (key: string) => all.findIndex(one => one.key === key)
@@ -256,7 +258,7 @@ test('an open card spans the board under its columns, every field whole', async 
     const cardAt = all.findIndex(isCard)
     const card = all[cardAt]
     // The Sprints panel's inside: the pane less its bracketed frame's four cells.
-    expect(card?.props.width).toBe(PANE.props.bodyColumns - 4)
+    expect(card?.props.width).toBe(PANE.props.bodyColumns - 4 - (surface === 'terminal' ? 0 : 1))
     // Under the columns: after every sprint's and story's row, outside the columns Box.
     const columns = all.find(one => one.key === 'sprint-columns')
     const holds = (node: unknown): boolean =>
