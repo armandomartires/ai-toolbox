@@ -1,6 +1,6 @@
 # ADR-0072 — Published mods load from the organization library; a checkout copy only where a mod is developed
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-12-12
 **Sprint / task**: `S019_PostS18 / S019.T033_ModsLoadFromLibrary`
 **Supersedes**: `ADR-0051` clause 3 for everyday sessions, and clause 5's "publishing is the human's stage"; amends `ADR-0054` clause 6 (`install.sh` lists no mod).

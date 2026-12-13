@@ -744,7 +744,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T031_ModsFollowHostTheme.md
 - [x] S019.T032 — task-compass 0.15.2: the Sprints frame draws the legend rows it counts, and the open card's outline follows the card
   .ai/tasks/S019.T032_CompassLegendWrapRows.md
-- [?] S019.T033 — Published mods load from the organization library, not the checkout's folders (ADR-0072)
+- [x] S019.T033 — Published mods load from the organization library, not the checkout's folders (ADR-0072)
   .ai/tasks/S019.T033_ModsLoadFromLibrary.md
 
 ## Backlog — open items
