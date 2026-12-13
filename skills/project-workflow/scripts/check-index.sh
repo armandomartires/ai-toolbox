@@ -280,6 +280,17 @@ sed -i 's/^\*\*Status\*\*: not started/**Status**: completed/' "$P/.ai/tasks/S00
 printf '{"fast_lane": {"enabled": true}}\n' > "$P/.ai-workflow.json"
 idx generate --repo "$P" >/dev/null; git -C "$P" add .ai && git -C "$P" commit -qm close
 exits "a closing MR (edits a brief) qualifies under the default" 0 python3 "$DOCS" verdict --repo "$P" --base main --head HEAD
+# Parking a task (ADR-0073 clause 4): its handover lands as its own MR, off the
+# default branch, so it never waits on an approval in a strict project.
+git -C "$P" checkout -q main && git -C "$P" checkout -qb agent/park
+mkdir -p "$P/.ai/sessions" && printf '# S002.T002 — Handover\n\n- Date: 2026-12-13\n' > "$P/.ai/sessions/S002.T002.md"
+git -C "$P" add .ai && git -C "$P" commit -qm park
+exits "a parking MR (only the handover file) qualifies" 0 python3 "$DOCS" verdict --repo "$P" --base main --head HEAD
+sed -i 's/^\*\*Status\*\*: not started/**Status**: blocked/' "$P/.ai/tasks/S002.T002_Metrics.md"
+idx generate --repo "$P" >/dev/null; git -C "$P" add .ai && git -C "$P" commit -qm park-status
+exits "a parking MR with the brief's Status line qualifies" 0 python3 "$DOCS" verdict --repo "$P" --base main --head HEAD
+mkdir -p "$P/src" && echo 'x = 1' > "$P/src/app.py" && git -C "$P" add src && git -C "$P" commit -qm code
+exits "the handover beside code (the task's own branch) does not" 1 python3 "$DOCS" verdict --repo "$P" --base main --head HEAD
 
 echo "== view mode: the summaries are shown, never committed (S019.T021)"
 # show prints, block by block, exactly what generate writes between the markers

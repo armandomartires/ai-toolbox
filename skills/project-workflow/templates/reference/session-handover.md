@@ -17,8 +17,8 @@ Do not read `tasks/` wholesale; `Inputs` names the records that matter.
 ## Ending
 
 1. Update the brief's `Outputs / handover` and Status, and `20.PLAN.md` if what is in flight changed.
-2. Commit, push, and confirm the push (`reference/git-workflow.md`).
-3. If the task is unfinished, name the next concrete step under `Next:`.
+2. Write the task report to `sessions/<task-id>.md` with `handover.sh write`; if the task is unfinished, its `Next:` is the next concrete step.
+3. Commit, push, and confirm the push (`reference/git-workflow.md`).
 
 ## Session size
 

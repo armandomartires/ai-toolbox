@@ -1432,6 +1432,14 @@ if [ -e skills/project-workflow/scripts/check-tracker.sh ]; then
     fail=1
   fi
 fi
+# check-handover.sh proves handover.sh's write, read and check (S020.T004,
+# ADR-0073 clause 4) on a mktemp repository: the file's shape, rewriting,
+# refusals, the task from the branch, staleness. Hermetic, under a second.
+# Unconditional: a deleted check fails here rather than skipping (ADR-0009).
+if ! HANDOVER_OUT="$(bash skills/project-workflow/scripts/check-handover.sh 2>&1)"; then
+  printf '%s\n' "$HANDOVER_OUT" | grep -v '^PASS' | sed 's/^/HANDOVER: /'
+  fail=1
+fi
 if ! TRACKER_MODE="$(bash skills/project-workflow/scripts/tracker.sh check 2>&1)" \
    || [ "$TRACKER_MODE" != files ]; then
   echo "TRACKER: this repository's tracker.conf must say files (ADR-0037); got: $TRACKER_MODE"

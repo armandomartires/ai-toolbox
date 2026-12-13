@@ -15,9 +15,9 @@
 #                                (existing files are never overwritten)
 #   --tracker files|gitlab|github  Where work is tracked (default: files).
 #                                A forge tracker skips 30.ROADMAP.md,
-#                                35.AD_HOC_TASKS.md, tasks/, reviews/ and
-#                                sessions/ and writes the forge variant of
-#                                20.PLAN.md (ADR-0037)
+#                                35.AD_HOC_TASKS.md, tasks/ and reviews/ and
+#                                writes the forge variant of 20.PLAN.md
+#                                (ADR-0037); sessions/ is on both (ADR-0073)
 #   --gitlab-project group/name  Required with --tracker gitlab
 #   --github-repo owner/name     Required with --tracker github
 #   --summaries blocks|view      Files tracker: the plan and roadmap summaries
@@ -358,9 +358,10 @@ fi
 
 # ---- .ai governance layer -----------------------------------------------------------
 # Read from project-workflow's templates (one owner). The forge variant of
-# 20.PLAN.md holds state and no task list; 30, 35, tasks/, reviews/ and
-# sessions/ belong to a files tracker (ADR-0037), so writing them on a forge
-# would leave two owners of "what's next".
+# 20.PLAN.md holds state and no task list; 30, 35, tasks/ and reviews/ belong
+# to a files tracker (ADR-0037), so writing them on a forge would leave two
+# owners of "what's next". sessions/ holds each task's handover on both
+# trackers (ADR-0073): a session's end, not a plan.
 mkfile .ai/00.CONVENTIONS.md < "$TEMPLATE_DIR/00.CONVENTIONS.md"
 mkfile .ai/10.CURRENT_STATE.md < "$TEMPLATE_DIR/10.CURRENT_STATE.md"
 if [ "$TRACKER" = files ]; then
@@ -373,6 +374,7 @@ else
   mkfile .ai/20.PLAN.md < "$TEMPLATE_DIR/forge/20.PLAN.md"
 fi
 mkfile .ai/40.RISK_REGISTER.md < "$TEMPLATE_DIR/40.RISK_REGISTER.md"
+mkfile .ai/sessions/.gitkeep </dev/null
 for _r in "$TEMPLATE_DIR"/reference/*.md; do
   mkfile ".ai/reference/$(basename "$_r")" < "$_r"
 done
@@ -413,7 +415,6 @@ EOF
 if [ "$TRACKER" = files ]; then
   mkfile .ai/tasks/.gitkeep </dev/null
   mkfile .ai/reviews/.gitkeep </dev/null
-  mkfile .ai/sessions/.gitkeep </dev/null
 fi
 
 # ---- docs/ ---------------------------------------------------------------------------

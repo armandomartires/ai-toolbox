@@ -138,9 +138,10 @@ cmp -s "$TPL/forge/20.PLAN.md" "$G/.ai/20.PLAN.md"
 check "forge 20.PLAN.md is project-workflow's forge variant" $?
 cmp -s "$TPL/reference/session-rules.md" "$G/.ai/reference/session-rules.md"
 check "a forge scaffold carries the session rules too (ADR-0073)" $?
+check "a forge scaffold has sessions/ for the handovers (ADR-0073)" "$([ -d "$G/.ai/sessions" ]; echo $?)"
 python3 "$PW/scripts/ai_index.py" check --repo "$G" >"$T/idxg" 2>&1; rc=$?
 check "ai_index.py is not applicable on a forge scaffold (exit 2)" "$([ "$rc" -eq 2 ]; echo $?)" "rc=$rc"
-for p in .ai/tasks .ai/reviews .ai/sessions .ai/30.ROADMAP.md .ai/35.AD_HOC_TASKS.md .ai/planning .ai/context .ai/templates; do
+for p in .ai/tasks .ai/reviews .ai/30.ROADMAP.md .ai/35.AD_HOC_TASKS.md .ai/planning .ai/context .ai/templates; do
   check "forge scaffold does not write $p" "$([ ! -e "$G/$p" ]; echo $?)"
 done
 

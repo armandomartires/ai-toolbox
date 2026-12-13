@@ -39,7 +39,7 @@ FIRST_GENERATED_TASK = 24     # briefs below predate any schema (TASK-0110)
 FIRST_V2_TASK = 153           # at or above: the current task schema
 FIRST_V2_ADR = 34             # at or above: the v2 adr shape (tests/legacy-schemas/adr-v2.md)
 FIRST_PW_ADR = 66             # at or above: project-workflow's adr schema (ADR-0066 onward)
-FIRST_PW_SESSION = "SESSION-20261114"   # a session file from this name on: project-workflow's schema
+FIRST_PW_SESSION = "SESSION-20261114"   # a SESSION file from this name on: session-v2's shape
 # Two design briefs were locked before schemas/design.md existed (ADR-0069).
 # They are checked against the frozen tests/legacy-schemas/design-v1.md by name,
 # and the list is closed: a new brief that needs v1 is a defect, not an entry.
@@ -215,9 +215,14 @@ def check_retired(lay):
             % rel for rel in RETIRED if os.path.exists(lay.p(rel))]
 
 
-def is_new_session(path):
-    """A session written after the convention switch meets project-workflow's schema."""
-    return os.path.basename(path) >= FIRST_PW_SESSION
+def session_schema(path, pw, legacy):
+    """A handover (S###.T###.md, S020.T004) meets project-workflow's schema; a
+    SESSION-* record keeps the frozen shape of its time: v2 from the
+    convention switch, v1 before it."""
+    name = os.path.basename(path)
+    if not name.startswith("SESSION-"):
+        return os.path.join(pw, "session.md")
+    return os.path.join(legacy, "session-v2.md" if name >= FIRST_PW_SESSION else "session-v1.md")
 
 
 def groups(lay):
@@ -272,8 +277,7 @@ def groups(lay):
             else os.path.join(pw, "review.md"), f)
     for f in sorted(glob.glob(lay.p(".ai/sessions/*.md"))):
         if os.path.basename(f) != "INDEX.md":
-            add(os.path.join(pw, "session.md") if is_new_session(f)
-                else os.path.join(legacy, "session-v1.md"), f)
+            add(session_schema(f, pw, legacy), f)
 
     # Design briefs live under docs/design/, outside .ai/ (ADR-0069).
     for f in sorted(glob.glob(lay.p("docs/design/*.md"))):

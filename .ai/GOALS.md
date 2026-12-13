@@ -759,7 +759,7 @@ Goal: One session operating model in every project (ADR-0073); approved 2026-12-
   .ai/tasks/S020.T002_SessionRules.md
 - [x] S020.T003 — worktree.sh ships with project-workflow, so every project gets it
   .ai/tasks/S020.T003_WorktreeToolingInSkill.md
-- [ ] S020.T004 — handover.sh writes and reads .ai/sessions/<task-id>.md on both trackers
+- [x] S020.T004 — handover.sh writes and reads .ai/sessions/<task-id>.md on both trackers
   .ai/tasks/S020.T004_HandoverFile.md
 - [ ] S020.T005 — repo-home.sh: a repository's home from its GitLab path, and an audit (ADR-0074)
   .ai/tasks/S020.T005_RepoHome.md

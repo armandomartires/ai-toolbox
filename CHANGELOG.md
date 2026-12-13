@@ -1,5 +1,11 @@
 # Changelog
 
+## project-workflow 13.0.0, project-migration 6.3.0
+- **Breaking:** a session's record is now its task's handover (`S020.T004`, `ADR-0073` clause 4): `sessions/<S###.T###>.md`, one file per task, rewritten at each session end, holding the date, branch, agent and the five-line task report. `schemas/session.md` and `templates/sessions/0000_TEMPLATE.md` have that shape; the `SESSION-YYYYMMDD-HHMM` record is retired, its shapes frozen in ai-toolbox's `tests/legacy-schemas/session-v1.md` and `session-v2.md`.
+- `scripts/handover.sh [-C DIR] write|read|check`: `write` takes the report on stdin, refuses anything but the five lines in order, takes the task from an `agent/S###.T###` branch, and checks the file against the schema before replacing it; `read` prints a task's handover or the newest; `check` exits 1 when it is missing or a commit came after it. `check-handover.sh` proves it.
+- `session-rules.md`: a session reads the last handover at its start, writes it at its end, and parks an unfinished task in an approval-gated project by landing the handover as its own merge request; `check-index.sh` proves that such a change qualifies for the docs-only fast lane and the same file beside code does not.
+- project-migration: the forge scaffold writes `sessions/` too; `check-scaffold.sh` checks it.
+
 ## project-workflow 12.2.0
 - `worktree.sh` is a project-workflow script (`S020.T003`, `ADR-0073`), so any project with the skill installed makes its task worktrees the same way: `worktree.sh [-C DIR] add S###.T###|list|remove`, run from the installed skill. It acts on the repository the current folder (or `-C`) is in, not the one the script sits in; its trunk is `origin/HEAD`'s branch, else `main`, else `master`; its gate probe runs `.ai-workflow.json`'s `gate`, else `tests/validate.sh`, and says "no gate declared" with neither; the landing it prints is a rebase onto the trunk, then the project's own step.
 - ai-toolbox's `scripts/worktree.sh` is now a caller of it, and the Claude Code worktree hooks run the skill's copy on `$CLAUDE_PROJECT_DIR` when it names a repository.

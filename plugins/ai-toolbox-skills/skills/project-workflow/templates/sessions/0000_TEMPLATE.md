@@ -3,18 +3,20 @@
      In ai-toolbox, edit the schema and re-render; tests/validate.sh fails on
      drift. A copy in another repository is not regenerated or checked there. -->
 
-# SESSION-YYYYMMDD-HHMM — Title
+# S###.T### — Handover
 
-<!-- FILL: A record of one working session, written as it ends. Fill every field; a
-     blank field and a field answered "none" mean different things. -->
+<!-- FILL: Written by handover.sh as the session's last step and rewritten at the next
+     one, so it holds the latest. The report is the task report; Next is where the
+     next session starts. -->
 
-- Date:
-- Agent/model:
-- Objective:
-- Context consulted:
-- Tasks worked on:
-- Decisions:
-- Commands and validations:
-- Problems:
-- Commit/push:
-- Next action:
+- Date: {date}
+- Branch:
+- Agent:
+
+```
+Result:
+Changed:
+Verified:
+Pushed:
+Next:
+```

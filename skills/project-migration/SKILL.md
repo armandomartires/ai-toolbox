@@ -4,7 +4,7 @@ description: "Retrofit an existing repository into project-workflow's one planni
 license: MIT
 metadata:
   author: armando.martires
-  version: 6.2.1
+  version: 6.3.0
 ---
 
 # Project migration to the one planning convention
@@ -37,7 +37,7 @@ Retrofit a live repository so a human, a planning model, and a weaker executor m
 3. Build the mapping table — one row per existing artifact: `| Current path | Responsibility | Proposed destination | Action (move/merge/keep/archive) |`.
 4. Flag duplicated, contradictory, and obsolete information, and which content becomes `AGENTS.md` rules, history, tasks, or ADRs.
 5. Run `skills/project-workflow/scripts/tracker.sh decision`. Unless it reads `declared`, ask which work tracker the project will use:
-   - **files**: the convention's `.ai/20.PLAN.md`, `30.ROADMAP.md`, `35.AD_HOC_TASKS.md`, `tasks/`, `sessions/` and `reviews/`;
+   - **files**: the convention's `.ai/20.PLAN.md`, `30.ROADMAP.md`, `35.AD_HOC_TASKS.md`, `tasks/` and `reviews/` (`sessions/` is on both trackers);
    - **gitlab**: GitLab issues, milestones, boards, labels, and the wiki for end-user docs;
    - **github**: GitHub issues, milestones, Projects, and the wiki for end-user docs.
 
@@ -60,7 +60,7 @@ The layout found sets the path: none, Phase 2; the older one, Phase 3 (a dry run
 ## Phase 2 — Additive overlay (after approval)
 
 1. `git checkout -b chore/ai-governance-migration` — the merge commit is the single rollback point.
-2. Run the scaffold against the repo root, using the skill's own script path (never the target repo's `scripts/`): `bash "<skill dir>/scripts/ai-project-scaffold.sh" . --force --type python|node|generic`, plus `--tracker gitlab --gitlab-project group/name` or `--tracker github --github-repo owner/name` for a forge. The scaffold writes `tracker.conf` and the numbered `.ai/` files from `project-workflow`'s templates; on a forge it writes the forge variant of `20.PLAN.md` and skips `30.ROADMAP.md`, `35.AD_HOC_TASKS.md`, `tasks/`, `sessions/` and `reviews/`. A repository on the older layout skips this step: Phase 3 moves it. Add `--no-git` when the repo already has history you do not want touched.
+2. Run the scaffold against the repo root, using the skill's own script path (never the target repo's `scripts/`): `bash "<skill dir>/scripts/ai-project-scaffold.sh" . --force --type python|node|generic`, plus `--tracker gitlab --gitlab-project group/name` or `--tracker github --github-repo owner/name` for a forge. The scaffold writes `tracker.conf` and the numbered `.ai/` files from `project-workflow`'s templates; on a forge it writes the forge variant of `20.PLAN.md` and skips `30.ROADMAP.md`, `35.AD_HOC_TASKS.md`, `tasks/` and `reviews/`; `sessions/`, for each task's handover, is on both trackers. A repository on the older layout skips this step: Phase 3 moves it. Add `--no-git` when the repo already has history you do not want touched.
 3. Fill `AGENTS.md` from reality: the project's actual install/run/test/lint/build commands and real conventions. Keep it lean — invented or generic requirements make agent tasks measurably worse. Read `references/governance-spec.md` for its required contents.
 4. Create `CLAUDE.md` as a regular file whose first line is `@AGENTS.md`, followed only by Claude-only notes (ADR-0061); a symlink breaks on checkouts without `core.symlinks`. Never copy `AGENTS.md` into it: two divergent sources of truth are the failure to avoid.
 5. Backfill only `10.CURRENT_STATE.md`, `docs/project-map.md` and `30.ROADMAP.md`, as a snapshot of today. Do not reconstruct history.

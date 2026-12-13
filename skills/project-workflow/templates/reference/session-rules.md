@@ -32,6 +32,7 @@ the `ai-toolbox-skills` plugin's `skills/project-workflow/scripts/`. A
 project may keep a one-line caller of its own (ai-toolbox's
 `scripts/worktree.sh`). `worktree.sh [-C <dir>] add|list|remove` acts on the
 repository the current folder is in; its trunk is `origin/HEAD`'s branch.
+`handover.sh [-C <dir>] write|read|check` keeps `sessions/<task-id>.md`.
 
 ## Starting
 
@@ -39,7 +40,7 @@ repository the current folder is in; its trunk is `origin/HEAD`'s branch.
    task's (`git status -sb`). If it is not the task's worktree, make or
    resume it: `worktree.sh add S###.T###`.
 2. Read `AGENTS.md`, this convention's entry point, `20.PLAN.md`, then the
-   brief, `Inputs` first.
+   brief, `Inputs` first, and the task's last handover: `handover.sh read`.
 
 **A worktree the harness made for you is not the task's.** Some harnesses
 create a worktree per session under their own name (Claude Code's desktop app
@@ -50,6 +51,15 @@ remove the harness's branch the same day.
 ## Ending
 
 1. Finish with the task report (`git-workflow.md`), and record the handover
-   in the brief's `Outputs / handover` and `Next:`.
+   in the brief's `Outputs / handover` and `Next:`. Then write it to the
+   task's handover, `sessions/<task-id>.md`, and commit it with the task's
+   last commit: `handover.sh write --task S###.T### < report`.
+   `handover.sh read` prints it at the next start; `handover.sh check` says
+   whether it is missing or stale.
 2. A finished task ends the session unless the next task is in the same
    sprint (rule 2). A new topic is a new session (rule 3).
+3. To park an unfinished task in a project whose merges need approval, land
+   its handover (and, if it changed, the brief's Status line) as a merge
+   request of its own, off the default branch: it qualifies for the docs-only
+   fast lane where that is on (`agent-mr-flow.md`), and beside code it does
+   not.
