@@ -264,6 +264,13 @@ printf '{"fast_lane": {"enabled": true, "blocking_labels": ["risk::high", "hold"
 exits "a configured protected path disqualifies" 1 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 printf '{"fast_lane": {"enabled": true, "bogus": 1}}\n' > "$P/.ai-workflow.json"
 exits "an unknown fast_lane key is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
+# session (S020.T005): the keys worktree.sh, repo-home.sh and doctor.sh read.
+printf '{"fast_lane": {"enabled": true}, "session": {"gate": "tests/validate.sh", "home_exception": "S019.T035"}}\n' > "$P/.ai-workflow.json"
+exits "a session section (gate, home_exception) is accepted" 0 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
+printf '{"session": {"gate": 1}}\n' > "$P/.ai-workflow.json"
+exits "a session.gate that is not a string is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
+printf '{"session": {"bogus": 1}}\n' > "$P/.ai-workflow.json"
+exits "an unknown session key is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 # plan MRs, from a real diff
 printf '{"fast_lane": {"enabled": true}}\n' > "$P/.ai-workflow.json"
 git -C "$P" init -q -b main && git -C "$P" config user.email t@t.invalid && git -C "$P" config user.name t

@@ -1440,6 +1440,14 @@ if ! HANDOVER_OUT="$(bash skills/project-workflow/scripts/check-handover.sh 2>&1
   printf '%s\n' "$HANDOVER_OUT" | grep -v '^PASS' | sed 's/^/HANDOVER: /'
   fail=1
 fi
+# check-repo-home.sh proves repo-home.sh (S020.T005, ADR-0074): the home from
+# each URL form, clone, and an audit that lists and moves nothing. Hermetic:
+# fake remote URLs, never fetched. WHAT IT DOES NOT PROVE: this host's layout,
+# which `repo-home.sh audit` reports for the owner to act on.
+if ! REPOHOME_OUT="$(bash skills/project-workflow/scripts/check-repo-home.sh 2>&1)"; then
+  printf '%s\n' "$REPOHOME_OUT" | grep -v '^PASS' | sed 's/^/REPO-HOME: /'
+  fail=1
+fi
 if ! TRACKER_MODE="$(bash skills/project-workflow/scripts/tracker.sh check 2>&1)" \
    || [ "$TRACKER_MODE" != files ]; then
   echo "TRACKER: this repository's tracker.conf must say files (ADR-0037); got: $TRACKER_MODE"

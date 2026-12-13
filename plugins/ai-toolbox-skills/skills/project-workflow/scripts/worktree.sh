@@ -21,7 +21,7 @@
 #
 # Owned by project-workflow (ADR-0073 in ai-toolbox): run it from the installed
 # skill in any project. The trunk is origin/HEAD's branch, else main, else
-# master. The gate probe runs `gate` from .ai-workflow.json, else
+# master. The gate probe runs .ai-workflow.json's `session.gate`, else
 # tests/validate.sh where it exists; with neither it reports no gate.
 #
 # WHY: a shared index is a single mutable resource with no locking between
@@ -137,16 +137,16 @@ case "$cmd" in
     # /mnt/c reports every file 0777 regardless of the recorded mode.
     # WORKTREE_SKIP_GATE=1 skips the probe: the gate takes minutes, and the
     # Claude Code WorktreeCreate hook must answer well inside its timeout.
-    # The gate is .ai-workflow.json's `gate`, else tests/validate.sh.
+    # The gate is .ai-workflow.json's session.gate, else tests/validate.sh.
     gatecmd=$(cd "$path" && python3 -c 'import json,sys
-try: v=json.load(open(".ai-workflow.json")).get("gate","")
+try: v=json.load(open(".ai-workflow.json")).get("session",{}).get("gate","")
 except Exception: v=""
 sys.stdout.write(v if isinstance(v,str) else "")' 2>/dev/null)
     [ -z "$gatecmd" ] && [ -f "$path/tests/validate.sh" ] && gatecmd="tests/validate.sh"
     if [ "${WORKTREE_SKIP_GATE:-}" = 1 ]; then
       gate="not probed (WORKTREE_SKIP_GATE=1)"
     elif [ -z "$gatecmd" ]; then
-      gate="no gate declared (.ai-workflow.json \"gate\", or tests/validate.sh)"
+      gate="no gate declared (.ai-workflow.json session.gate, or tests/validate.sh)"
     elif (cd "$path" && "./$gatecmd" >/dev/null 2>&1); then
       gate="$gatecmd runs as a bare path"
     elif (cd "$path" && bash "$gatecmd" >/dev/null 2>&1); then

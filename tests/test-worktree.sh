@@ -228,6 +228,13 @@ check "M2 remove deletes a branch landed on origin/main" \
 out="$(cd "$tmp/m" && bash scripts/worktree.sh remove m3 2>&1)"; rc=$?
 check "M3 remove still refuses a commit not on origin/main" \
   "$([ "$rc" -ne 0 ] && [ -d "$tmp/m-worktrees/m3" ] && has_s "$out" 'not yet on origin/main'; echo $?)" "rc=$rc $out"
+# M6 (S020.T005): the gate a project declares is .ai-workflow.json's
+# session.gate, the section ai_index.py also accepts; it is probed bare.
+( cd "$tmp/m" && printf '#!/bin/sh\nexit 0\n' > check.sh && chmod +x check.sh \
+  && printf '{"session": {"gate": "check.sh"}}\n' > .ai-workflow.json && git add -A && git commit -qm gate ) >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add m6 2>&1)"; rc=$?
+check "M6 add probes the declared session.gate" \
+  "$([ "$rc" -eq 0 ] && has_s "$out" 'check.sh runs as a bare path'; echo $?)" "rc=$rc $out"
 export WORKTREE_SKIP_GATE=1
 
 # M4: ai-toolbox's scripts/worktree.sh calls the skill's copy, from any folder

@@ -91,11 +91,12 @@ Optional, at the repository root, with the defaults below. An unknown section or
   "author_repair": {
     "enabled": false, "authorized_by": "", "max_rebases": 3,
     "max_bot_exchanges_per_hour": 5, "pause_label": "", "max_job_retries": 1
-  }
+  },
+  "session": { "gate": "", "home_exception": "" }
 }
 ```
 
-An optional top-level `"gate"` names the project's gate command, relative to the repository root (for example `"tests/validate.sh"`); `worktree.sh add` probes it in a new worktree, and without it falls back to `tests/validate.sh` where that exists.
+`session` is read by the session scripts. `gate` names the project's gate command, relative to the repository root (for example `"tests/validate.sh"`); `worktree.sh add` probes it in a new worktree, and with it empty falls back to `tests/validate.sh` where that exists. `home_exception` says why this checkout is not at its home (`repo-home.sh`, ADR-0074 in ai-toolbox), naming the task that moves it; `repo-home.sh audit` and `doctor.sh` show it instead of counting it.
 
 `fast_lane` and `author_repair` are specified in `agent-mr-flow.md`. Both are off by default, and `author_repair.enabled` is refused without `authorized_by` and a `pause_label`. The label lists are empty by default: the project names its own.
 

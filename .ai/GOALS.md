@@ -761,7 +761,7 @@ Goal: One session operating model in every project (ADR-0073); approved 2026-12-
   .ai/tasks/S020.T003_WorktreeToolingInSkill.md
 - [x] S020.T004 — handover.sh writes and reads .ai/sessions/<task-id>.md on both trackers
   .ai/tasks/S020.T004_HandoverFile.md
-- [ ] S020.T005 — repo-home.sh: a repository's home from its GitLab path, and an audit (ADR-0074)
+- [x] S020.T005 — repo-home.sh: a repository's home from its GitLab path, and an audit (ADR-0074)
   .ai/tasks/S020.T005_RepoHome.md
 - [ ] S020.T006 — doctor.sh: stops on a wrong root or home, warns on the rest, no Vault token
   .ai/tasks/S020.T006_Doctor.md

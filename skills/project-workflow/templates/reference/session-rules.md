@@ -33,6 +33,17 @@ project may keep a one-line caller of its own (ai-toolbox's
 `scripts/worktree.sh`). `worktree.sh [-C <dir>] add|list|remove` acts on the
 repository the current folder is in; its trunk is `origin/HEAD`'s branch.
 `handover.sh [-C <dir>] write|read|check` keeps `sessions/<task-id>.md`.
+`repo-home.sh path|clone|audit` knows where each repository lives.
+
+## Where a repository lives
+
+One home per repository: `~/work/<its full GitLab path>`, the path from
+`origin`'s URL (`repo-home.sh path`); a Windows-only project uses the same
+path under `C:\Users\<user>\work`. Clone with `repo-home.sh clone
+<group/.../name>`. A second clone on the other system is a duplicate to
+retire, not to move. A checkout that is not at its home yet records why in
+`.ai-workflow.json`'s `session.home_exception`. `repo-home.sh audit <root>...`
+lists what is away, duplicated or a stray worktree, and moves nothing.
 
 ## Starting
 

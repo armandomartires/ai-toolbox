@@ -1,5 +1,10 @@
 # Changelog
 
+## project-workflow 13.1.0
+- `scripts/repo-home.sh` (`S020.T005`, `ADR-0074`): `path [DIR] [--windows]` prints a repository's home, `~/work/<full GitLab path>` from `origin`'s URL (https, ssh and scp forms; host, port, credentials and `.git` removed), the same from a worktree; `clone <group/.../name>` clones `$GITLAB_URL/<path>.git` into it and refuses an existing one; `audit ROOT...` lists, read-only, checkouts away from home, duplicates, worktrees not beside their checkout, recorded exceptions and checkouts with no origin. `check-repo-home.sh` proves it.
+- `.ai-workflow.json` gains a `session` section, `gate` and `home_exception`, which `ai_index.py` validates like the rest. **Fix:** 12.2.0 documented the gate as a top-level `"gate"` key, which `ai_index.py` refuses as an unknown section; `worktree.sh` now reads `session.gate`.
+- `session-rules.md`: *Where a repository lives*.
+
 ## project-workflow 13.0.0, project-migration 6.3.0
 - **Breaking:** a session's record is now its task's handover (`S020.T004`, `ADR-0073` clause 4): `sessions/<S###.T###>.md`, one file per task, rewritten at each session end, holding the date, branch, agent and the five-line task report. `schemas/session.md` and `templates/sessions/0000_TEMPLATE.md` have that shape; the `SESSION-YYYYMMDD-HHMM` record is retired, its shapes frozen in ai-toolbox's `tests/legacy-schemas/session-v1.md` and `session-v2.md`.
 - `scripts/handover.sh [-C DIR] write|read|check`: `write` takes the report on stdin, refuses anything but the five lines in order, takes the task from an `agent/S###.T###` branch, and checks the file against the schema before replacing it; `read` prints a task's handover or the newest; `check` exits 1 when it is missing or a commit came after it. `check-handover.sh` proves it.

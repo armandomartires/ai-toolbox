@@ -132,8 +132,14 @@ AUTHOR_REPAIR_DEFAULTS = {
     "pause_label": "",            # required once enabled: the label that stops it
     "max_job_retries": 1,
 }
+# Read by the session scripts, not here (S020.T005): kept in the one config so
+# that a key they read is a key this refuses when misspelt.
+SESSION_DEFAULTS = {
+    "gate": "",                   # the gate command, repo-relative; worktree.sh probes it
+    "home_exception": "",         # why the checkout is not at its home (ADR-0074); repo-home.sh, doctor.sh
+}
 CONFIG_DEFAULTS = {"index": INDEX_DEFAULTS, "fast_lane": FAST_LANE_DEFAULTS,
-                   "author_repair": AUTHOR_REPAIR_DEFAULTS}
+                   "author_repair": AUTHOR_REPAIR_DEFAULTS, "session": SESSION_DEFAULTS}
 
 
 class Refusal(Exception):
