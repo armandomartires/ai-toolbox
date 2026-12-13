@@ -158,8 +158,9 @@ class Stub(BaseHTTPRequestHandler):
         state["requests"].append((method, path, token, body, time.time()))
         state["methods"].append(method)
         deny = {"errors": ["permission denied"]}
-        if path == "sys/health":
-            return self.reply(200, {"initialized": True, "sealed": False})
+        if path.split("?")[0] == "sys/health":
+            code = state.get("health", 200)  # T61-T64: 503 sealed, 501 not initialised
+            return self.reply(code, {"initialized": code != 501, "sealed": code == 503})
         if re.fullmatch(r"auth/ldap/login/[^/]+", path) and method == "POST":
             if (body or {}).get("password") == PASSWORD and state["mfa"]:
                 # Login MFA: 200, an empty token and the requirement (T58-T60).
@@ -1165,6 +1166,26 @@ try:
         tracked = sorted(set(m["var"] for m in map(mod.MAP_LINE.match, lines) if m)
                          & {"GITLAB_PUSH_TOKEN", "GITLAB_TOKEN", "GITHUB_TOKEN"})
         check("T16 the tracked secrets.map maps no git remote token", not tracked, ", ".join(tracked))
+    # T61-T64 (S020.T006) - reach: doctor.sh's start check. sys/health with no
+    # token and no login, whatever token is stored, and one line saying why not.
+    set_tok(CHILD); taken()
+    p = run(["reach"], env={"VAULT_TOKEN": PARENT})
+    seen = taken()
+    check("T61 reach: a healthy Vault is reachable, exit 0",
+          p.returncode == 0 and "reachable" in p.stdout, p.stdout + p.stderr)
+    check("T61 reach sends one request, sys/health, with no token and no login",
+          [(m, q.split("?")[0], tk) for m, q, tk, _, _ in seen] == [("GET", "sys/health", None)], repr(seen))
+    state["health"] = 503
+    p = run(["reach"]); taken()
+    check("T62 reach: a sealed Vault exits 1 and says sealed", p.returncode == 1 and "sealed" in p.stdout, p.stdout + p.stderr)
+    state["health"] = 200
+    p = run(["reach"], env={"VAULT_ADDR": "https://vault.does-not-resolve.invalid:8200"})
+    check("T63 reach: a name that does not resolve exits 1 and says so",
+          p.returncode == 1 and "does not resolve" in p.stdout, p.stdout + p.stderr)
+    p = run(["reach"], env={"VAULT_ADDR": None})
+    check("T64 reach with no VAULT_ADDR exits 1 and names it", p.returncode == 1 and "VAULT_ADDR" in p.stdout + p.stderr,
+          p.stdout + p.stderr)
+    clear_tok()
 finally:
     server.shutdown()
     glserver.shutdown()

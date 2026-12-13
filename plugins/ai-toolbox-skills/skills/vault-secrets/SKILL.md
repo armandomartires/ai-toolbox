@@ -5,7 +5,7 @@ license: MIT
 disable-model-invocation: true
 metadata:
   author: armando.martires
-  version: "2.5.0"
+  version: "2.6.0"
 ---
 
 # vault-secrets

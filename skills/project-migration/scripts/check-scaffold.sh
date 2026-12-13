@@ -139,6 +139,8 @@ check "forge 20.PLAN.md is project-workflow's forge variant" $?
 cmp -s "$TPL/reference/session-rules.md" "$G/.ai/reference/session-rules.md"
 check "a forge scaffold carries the session rules too (ADR-0073)" $?
 check "a forge scaffold has sessions/ for the handovers (ADR-0073)" "$([ -d "$G/.ai/sessions" ]; echo $?)"
+check "a forge scaffold's AGENTS.md has the doctor.sh and handover.sh fallback (ADR-0073)" \
+  "$(grep -q 'scripts/doctor.sh. at the start' "$G/AGENTS.md" && grep -q 'scripts/handover.sh write' "$G/AGENTS.md"; echo $?)"
 python3 "$PW/scripts/ai_index.py" check --repo "$G" >"$T/idxg" 2>&1; rc=$?
 check "ai_index.py is not applicable on a forge scaffold (exit 2)" "$([ "$rc" -eq 2 ]; echo $?)" "rc=$rc"
 for p in .ai/tasks .ai/reviews .ai/30.ROADMAP.md .ai/35.AD_HOC_TASKS.md .ai/planning .ai/context .ai/templates; do

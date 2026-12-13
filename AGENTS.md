@@ -25,8 +25,7 @@ to OpenCode and Codex beside them (ADR-0020, ADR-0039, ADR-0040). Out of scope: 
 
 ## Technology stack
 - Skills: Agent Skills spec (`SKILL.md`, frontmatter `name`, `description`).
-  Python/Bash scripts must be idempotent. Shell: Bash, POSIX-safe where
-  possible; developed on WSL.
+  Python/Bash scripts must be idempotent. Shell: Bash, POSIX-safe where possible; developed on WSL.
 - MCP servers, one marker file each (ADR-0005): authored (`pyproject.toml`;
   Python 3.10+, FastMCP, one tool per concern, tests required) or external
   (`server.json` wiring an upstream package; no vendored source).
@@ -61,7 +60,8 @@ Components: `skills/` `mcp-servers/` `loops/` `mods/` `prompts/` `agents/`
 - Never delete or overwrite human changes without authorization.
 - **Two agent sessions must never share this checkout.** Each takes a worktree
   on its task's branch (`scripts/worktree.sh add S###.T###`, resumable), lands
-  by rebase (ADR-0023; runbook) and follows `session-rules.md` (ADR-0073).
+  by rebase (ADR-0023; runbook) and follows `session-rules.md` (ADR-0073). With
+  no session adapter, run `doctor.sh` at start and `handover.sh write` at the end.
 - Remotes (ADR-0028): `origin`, the intranet GitLab, is primary; `github` is
   its **public** mirror. Everything committed is world-readable, so the
   intranet hostname never goes in a tracked file: write `$GITLAB_URL`,

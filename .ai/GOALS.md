@@ -763,7 +763,7 @@ Goal: One session operating model in every project (ADR-0073); approved 2026-12-
   .ai/tasks/S020.T004_HandoverFile.md
 - [x] S020.T005 — repo-home.sh: a repository's home from its GitLab path, and an audit (ADR-0074)
   .ai/tasks/S020.T005_RepoHome.md
-- [ ] S020.T006 — doctor.sh: stops on a wrong root or home, warns on the rest, no Vault token
+- [x] S020.T006 — doctor.sh: stops on a wrong root or home, warns on the rest, no Vault token
   .ai/tasks/S020.T006_Doctor.md
 - [ ] S020.T007 — Claude Code adapter: SessionStart and SessionEnd in the plugin
   .ai/tasks/S020.T007_ClaudeCodeAdapter.md

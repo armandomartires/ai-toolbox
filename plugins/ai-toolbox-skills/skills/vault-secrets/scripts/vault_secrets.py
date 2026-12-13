@@ -23,6 +23,9 @@ Subcommands:
                          set; --all exports every mapped variable instead
   check                  report, by name only, what is readable and what an
                          exported variable shadows
+  reach                  one line: whether VAULT_ADDR answers sys/health, with
+                         no token and no login, so it creates no token
+                         (doctor.sh's start check, S020.T006); exit 0 or 1
   put VAR                write one value, read from stdin, with a fresh login
                          (AppRole, LDAP or VAULT_TOKEN) -- never the stored token.
                          local backend: into .env, mode 600. gitlab: a masked,
@@ -182,6 +185,49 @@ class Vault:
             raise VaultError(e.code, [str(x) for x in errors])
         except urllib.error.URLError as e:
             die("cannot reach Vault: %s" % e.reason)
+
+
+def cmd_reach(_args):
+    """sys/health without a token: never logs in, never reads ~/.vault-token,
+    so a session start costs Vault nothing. One line on stdout, exit 0 or 1."""
+    addr = os.environ.get("VAULT_ADDR", "").strip().rstrip("/")
+    if not addr:
+        print("vault: VAULT_ADDR is not set")
+        sys.exit(EXIT_FAIL)
+    parts = urllib.parse.urlsplit(addr)
+    if parts.scheme not in ("http", "https") or (parts.scheme == "http" and not is_loopback(parts.hostname)):
+        print("vault: VAULT_ADDR must be https:// (http:// only on loopback)")
+        sys.exit(EXIT_FAIL)
+    try:
+        ctx = ssl.create_default_context(cafile=os.environ.get("VAULT_CACERT") or None)
+    except (OSError, ssl.SSLError) as e:
+        print("vault: VAULT_CACERT cannot be loaded: %s" % e)
+        sys.exit(EXIT_FAIL)
+    url = "%s/v1/sys/health?standbyok=true&perfstandbyok=true" % addr
+    why = None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="GET"), context=ctx, timeout=5):
+            pass
+    except urllib.error.HTTPError as e:
+        why = {503: "sealed", 501: "not initialised"}.get(e.code, "answers HTTP %d" % e.code)
+    except urllib.error.URLError as e:
+        r = e.reason
+        if isinstance(r, socket.gaierror):
+            why = "does not resolve (%s)" % parts.hostname
+        elif isinstance(r, ssl.SSLError):
+            why = "TLS refused: %s (VAULT_CACERT?)" % (getattr(r, "reason", None) or r)
+        elif isinstance(r, ConnectionRefusedError):
+            why = "refuses connections"
+        else:
+            why = "unreachable: %s" % r
+    except (socket.timeout, TimeoutError):
+        why = "does not answer within 5 s"
+    except OSError as e:
+        why = "unreachable: %s" % e
+    if why:
+        print("vault: %s %s" % (addr, why))
+        sys.exit(EXIT_FAIL)
+    print("vault: %s reachable" % addr)
 
 
 # -- token file ------------------------------------------------------------
@@ -1380,6 +1426,7 @@ def main(argv):
     p.add_argument("--allow-http", action="store_true", help="gitlab backend: accept a cleartext http:// GitLab")
     p.add_argument("vars", nargs="*", metavar="VAR")
     sub.add_parser("logout")
+    sub.add_parser("reach")
     p = sub.add_parser("issue", help="hand a project-agent token to a launcher through an inherited pipe, never stdout")
     p.add_argument("--agent", required=True, metavar="NAME")
     transport = p.add_mutually_exclusive_group(required=True)
@@ -1388,6 +1435,8 @@ def main(argv):
     p = sub.add_parser("provision", help="superseded for aligned dev projects; legacy mount/AppRole provisioner retained")
     p.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "reach":   # before secrets.conf: it reads no config and no token
+        return cmd_reach(args)
     conf = load_conf()
     args.maps = map_paths(args) if hasattr(args, "map") else []
     if args.cmd != "exec" and command:

@@ -1,5 +1,10 @@
 # Changelog
 
+## project-workflow 13.2.0, project-migration 6.4.0, vault-secrets 2.6.0
+- `scripts/doctor.sh [-C DIR] [--full] [--quiet]` (`S020.T006`, `ADR-0073` clause 5): one line per failed check, `STOP|WARN <check>: <what>. FIX (agent|owner): <how>`. It stops (exit 2) only when the session is below the repository root or the repository is away from its home (`repo-home.sh`; `session.home_exception` honoured, from the session's tree too). It warns (exit 1) when the session is not in its task's worktree or is in an app-made one, when `tracker.sh check` fails, when `.ai-layout.json` or `.ai-workflow.json` is refused, when there is no origin, and when Vault does not answer. `--full` adds `vault_secrets.py check`. `check-doctor.sh` proves it, with a planted secret that never appears.
+- vault-secrets: `vault_secrets.py reach` asks `sys/health` with no token and no login and prints one line (reachable, sealed, does not resolve, TLS refused, …); exit 0 or 1. `test-vault-secrets.sh` T61–T64.
+- `session-rules.md`: a session starts with `doctor.sh`, and runs `doctor.sh --full` before its first push. project-migration's scaffolded `AGENTS.md` gains a *Sessions* section, the fallback where no adapter runs the scripts; this repository's `AGENTS.md` carries the same line.
+
 ## project-workflow 13.1.0
 - `scripts/repo-home.sh` (`S020.T005`, `ADR-0074`): `path [DIR] [--windows]` prints a repository's home, `~/work/<full GitLab path>` from `origin`'s URL (https, ssh and scp forms; host, port, credentials and `.git` removed), the same from a worktree; `clone <group/.../name>` clones `$GITLAB_URL/<path>.git` into it and refuses an existing one; `audit ROOT...` lists, read-only, checkouts away from home, duplicates, worktrees not beside their checkout, recorded exceptions and checkouts with no origin. `check-repo-home.sh` proves it.
 - `.ai-workflow.json` gains a `session` section, `gate` and `home_exception`, which `ai_index.py` validates like the rest. **Fix:** 12.2.0 documented the gate as a top-level `"gate"` key, which `ai_index.py` refuses as an unknown section; `worktree.sh` now reads `session.gate`.

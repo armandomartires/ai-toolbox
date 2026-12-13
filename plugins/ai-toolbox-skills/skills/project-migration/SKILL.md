@@ -4,7 +4,7 @@ description: "Retrofit an existing repository into project-workflow's one planni
 license: MIT
 metadata:
   author: armando.martires
-  version: 6.3.0
+  version: 6.4.0
 ---
 
 # Project migration to the one planning convention

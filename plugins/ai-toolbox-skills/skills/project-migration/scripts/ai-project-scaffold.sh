@@ -345,7 +345,12 @@ Every task follows the work cycle:
 6. Evaluate against acceptance criteria; diagnose failures before retry.
 7. Repeat only with a clear next action; stop when criteria are met.
 Generate every artifact from project-workflow's schemas with its
-`new-artifact.sh --kind task|adr|review|session`; never copy one and imitate it.
+`new-artifact.sh --kind task|adr|review`; never copy one and imitate it.
+
+## Sessions
+Follow `.ai/reference/session-rules.md`. With no session adapter, run
+project-workflow's `scripts/doctor.sh` at the start (exit 2: stop and say
+why) and `scripts/handover.sh write` with the task report at the end.
 EOF
 fi # AGENTS_MD_EXISTED
 

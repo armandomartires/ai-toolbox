@@ -34,6 +34,7 @@ project may keep a one-line caller of its own (ai-toolbox's
 repository the current folder is in; its trunk is `origin/HEAD`'s branch.
 `handover.sh [-C <dir>] write|read|check` keeps `sessions/<task-id>.md`.
 `repo-home.sh path|clone|audit` knows where each repository lives.
+`doctor.sh [--full] [--quiet]` checks a session's environment.
 
 ## Where a repository lives
 
@@ -47,9 +48,10 @@ lists what is away, duplicated or a stray worktree, and moves nothing.
 
 ## Starting
 
-1. Check the working directory is the repository root and the branch is the
-   task's (`git status -sb`). If it is not the task's worktree, make or
-   resume it: `worktree.sh add S###.T###`.
+1. Run `doctor.sh`. Exit 2 means stop and tell the owner why (not at the
+   repository root, or the repository away from its home); exit 1, report
+   each warning and go on. If it says this is not the task's worktree, make
+   or resume it: `worktree.sh add S###.T###`.
 2. Read `AGENTS.md`, this convention's entry point, `20.PLAN.md`, then the
    brief, `Inputs` first, and the task's last handover: `handover.sh read`.
 
@@ -58,6 +60,9 @@ create a worktree per session under their own name (Claude Code's desktop app
 in WSL: `.claude/worktrees/<slug>` on `claude/<slug>`). Make the task's
 worktree with `worktree.sh add S###.T###` and work in it by its path; land or
 remove the harness's branch the same day.
+
+Before a session's first push, run `doctor.sh --full`: it adds the full
+Vault check, which logs in; the start check sends no token.
 
 ## Ending
 

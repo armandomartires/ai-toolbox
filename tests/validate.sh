@@ -1448,6 +1448,15 @@ if ! REPOHOME_OUT="$(bash skills/project-workflow/scripts/check-repo-home.sh 2>&
   printf '%s\n' "$REPOHOME_OUT" | grep -v '^PASS' | sed 's/^/REPO-HOME: /'
   fail=1
 fi
+# check-doctor.sh proves doctor.sh (S020.T006, ADR-0073 clause 5): the stop
+# and warn cases, a token-free start (a stub vault_secrets.py records `reach`
+# only), --full, and a planted secret absent from every output. Hermetic.
+# WHAT IT DOES NOT PROVE: that a real Vault answers reach as the stub does
+# (test-vault-secrets.sh T61-T64 drive reach against its loopback stub).
+if ! DOCTOR_OUT="$(bash skills/project-workflow/scripts/check-doctor.sh 2>&1)"; then
+  printf '%s\n' "$DOCTOR_OUT" | grep -v '^PASS' | sed 's/^/DOCTOR: /'
+  fail=1
+fi
 if ! TRACKER_MODE="$(bash skills/project-workflow/scripts/tracker.sh check 2>&1)" \
    || [ "$TRACKER_MODE" != files ]; then
   echo "TRACKER: this repository's tracker.conf must say files (ADR-0037); got: $TRACKER_MODE"
