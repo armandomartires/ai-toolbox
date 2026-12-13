@@ -1,5 +1,9 @@
 # Changelog
 
+## project-workflow 13.3.0, ai-toolbox-skills plugin (unreleased)
+- The Claude Code session adapter (`S020.T007`, `ADR-0073` clause 6), in `skills/project-workflow/adapters/claude-code/` and wired by the `ai-toolbox-skills` plugin's new `hooks/hooks.json`. `SessionStart` (30 s) prints `doctor.sh`'s lines and `handover.sh read` into the context, leading with a stop instruction when doctor exits 2. `SessionEnd` (15 s) notes a missing or stale handover on a task branch. `PreToolUse` on Bash (60 s) runs `doctor.sh --full` before the session's first push, once per session (a stamp in the git dir), and reports a failure as `additionalContext` without deciding the permission. Each is silent outside a repository with the `.ai/` layer. Tested with Claude Code 2.1.337. `tests/test-session-hooks.sh` drives the built plugin's hooks.
+- The plugin's version is unchanged until its release (`S020.T011`, `docs/operations/releases.md`).
+
 ## project-workflow 13.2.0, project-migration 6.4.0, vault-secrets 2.6.0
 - `scripts/doctor.sh [-C DIR] [--full] [--quiet]` (`S020.T006`, `ADR-0073` clause 5): one line per failed check, `STOP|WARN <check>: <what>. FIX (agent|owner): <how>`. It stops (exit 2) only when the session is below the repository root or the repository is away from its home (`repo-home.sh`; `session.home_exception` honoured, from the session's tree too). It warns (exit 1) when the session is not in its task's worktree or is in an app-made one, when `tracker.sh check` fails, when `.ai-layout.json` or `.ai-workflow.json` is refused, when there is no origin, and when Vault does not answer. `--full` adds `vault_secrets.py check`. `check-doctor.sh` proves it, with a planted secret that never appears.
 - vault-secrets: `vault_secrets.py reach` asks `sys/health` with no token and no login and prints one line (reachable, sealed, does not resolve, TLS refused, …); exit 0 or 1. `test-vault-secrets.sh` T61–T64.

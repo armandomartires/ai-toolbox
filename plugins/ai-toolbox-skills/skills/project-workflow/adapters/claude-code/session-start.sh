@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Claude Code SessionStart: doctor.sh's lines and the task's last handover,
+# printed to stdout, which Claude Code adds to the session's context
+# (S020.T007, ADR-0073 clauses 4-6). A hook cannot block a session, so when
+# doctor.sh exits 2 the first line tells the agent to stop and say why.
+# Silent outside a project with the project-workflow layer. Always exit 0.
+# Tested with Claude Code 2.1.337 (2026-12-13).
+set -uo pipefail
+. "$(dirname "$0")/common.sh"
+in_project || exit 0
+doc="$(bash "$SCRIPTS/doctor.sh" -C "$HOOK_CWD" 2>&1)"; drc=$?
+if [ "$drc" -eq 2 ]; then
+  echo "This session must not go on: project-workflow's doctor.sh stopped it (exit 2). Tell the owner why, quoting the STOP lines below, and do nothing else until they answer."
+fi
+echo "Session start check (project-workflow doctor.sh, exit $drc; .ai/reference/session-rules.md):"
+printf '%s\n' "$doc"
+if ho="$(bash "$SCRIPTS/handover.sh" -C "$HOOK_CWD" read 2>/dev/null)"; then
+  echo
+  echo "Last handover (handover.sh read; for this task's branch, else the newest):"
+  printf '%s\n' "$ho"
+fi
+exit 0

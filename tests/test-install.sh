@@ -545,9 +545,10 @@ check "P6 marketplace lists the three plugins and agents depends on skills" "$([
 # Not shipped: permission rules, the worktree hooks and the checkout-only skill.
 # A plugin settings.json is not a known way to ship permission rules (install.sh
 # writes them), the worktree hooks are this repo's rule, and mod-dev needs a
-# checkout. The one hook shipped is the agents plugin's role guard (TASK-0271).
-nopl="$(cd "$PB" && find . \( -name settings.json -o -name hooks.json -o -name hooks -o -name mod-dev -o -name 'worktree-*' \) | grep -v '^\./ai-toolbox-agents/hooks\(/hooks\.json\)\?$' | wc -l | tr -d ' ')"
-check "P7 no plugin carries a settings.json, worktree hooks or the mod-dev skill; only the agents plugin has hooks" "$([ "$nopl" = 0 ]; echo $?)" "found $nopl"
+# checkout. The hooks shipped are the agents plugin's role guard (TASK-0271)
+# and the skills plugin's session adapter (S020.T007, ADR-0073).
+nopl="$(cd "$PB" && find . \( -name settings.json -o -name hooks.json -o -name hooks -o -name mod-dev -o -name 'worktree-*' \) | grep -v '^\./ai-toolbox-\(agents\|skills\)/hooks\(/hooks\.json\)\?$' | wc -l | tr -d ' ')"
+check "P7 no plugin carries a settings.json, worktree hooks or the mod-dev skill; only the agents and skills plugins have hooks" "$([ "$nopl" = 0 ]; echo $?)" "found $nopl"
 gh="$(ls "$PB/ai-toolbox-agents/hooks" 2>/dev/null | tr '\n' ' ')"
 check "P7b the agents plugin's hooks are the role guard and its launcher alone" "$([ "$gh" = "hooks.json role-guard.json role-guard.py role-guard.sh " ]; echo $?)" "$gh"
 check "P8 the gates .mcp.json passes only the required variables plus GATES_TRANSPORT=stdio, run frozen without dev" "$(python3 -c '

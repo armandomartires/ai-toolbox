@@ -1457,6 +1457,14 @@ if ! DOCTOR_OUT="$(bash skills/project-workflow/scripts/check-doctor.sh 2>&1)"; 
   printf '%s\n' "$DOCTOR_OUT" | grep -v '^PASS' | sed 's/^/DOCTOR: /'
   fail=1
 fi
+# test-session-hooks.sh proves the Claude Code session adapter as the
+# ai-toolbox-skills plugin ships it (S020.T007): each hooks.json command fed a
+# recorded input. Hermetic. WHAT IT DOES NOT PROVE: that Claude Code runs them
+# as documented; that is the live check in the task's brief.
+if ! HOOKS_OUT="$(bash tests/test-session-hooks.sh 2>&1)"; then
+  printf '%s\n' "$HOOKS_OUT" | grep -v '^PASS' | sed 's/^/SESSION-HOOKS: /'
+  fail=1
+fi
 if ! TRACKER_MODE="$(bash skills/project-workflow/scripts/tracker.sh check 2>&1)" \
    || [ "$TRACKER_MODE" != files ]; then
   echo "TRACKER: this repository's tracker.conf must say files (ADR-0037); got: $TRACKER_MODE"

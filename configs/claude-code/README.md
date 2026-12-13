@@ -565,10 +565,16 @@ on the skills plugin) and `ai-toolbox-gates` (the gates MCP server, wired by
 `.mcp.json`). `python3 scripts/build-plugin.py` regenerates them and `--check`
 fails when `plugins/` is stale; never edit `plugins/` by hand.
 
-The plugins carry no hooks and no permission rules. The worktree hooks are this
-repo's sibling-worktree rule and come from `install.sh` (a consumer repo has no
-`scripts/worktree.sh`, and they would run twice); permission rules come from
-`install.sh` too (see above). Skills and agents were written for an ai-toolbox
+Two plugins carry hooks. `ai-toolbox-agents` carries the role guard
+(`ADR-0062`). `ai-toolbox-skills` carries project-workflow's session adapter
+(`S020.T007`, `ADR-0073`; tested with Claude Code 2.1.337): `SessionStart` adds
+`doctor.sh`'s lines and the task's last handover to the context, `SessionEnd`
+notes a missing handover on stderr, and a `PreToolUse` hook on Bash runs
+`doctor.sh --full` before the session's first `git push`, telling the model
+(`additionalContext`) and never denying. Each is silent outside a repository
+with the `.ai/` layer. A host that takes the skills from `install.sh` links
+rather than the plugin has none of these. The worktree hooks still come from
+`install.sh`, and so do the permission rules (see above). Skills and agents were written for an ai-toolbox
 checkout, so from the plugin cache some references do not resolve (the plugin
 READMEs list them).
 
