@@ -35,6 +35,17 @@ the human's decision. Two additions; no clause is changed and clause 5 holds.
   and, on Windows, through `cmd.exe`; three emissions failed on those and
   `install.sh` now writes the absolute path as a cmd line calling Git's
   `bin\bash.exe`. The landing is recorded in `TASK-0261`'s brief.
+- **Amended 2026-12-13** (`S020.T001`): **clause 1b holds on Windows only.**
+  A Code-tab session whose Claude Code runs in WSL gets a worktree the desktop
+  app makes itself, always at `<repo>/.claude/worktrees/<slug>` on
+  `<branch prefix>/<slug>` (`claude/`), before the CLI starts; the hook is not
+  asked, and the app's *Worktree location* setting is not read for WSL. Seen
+  2026-12-13: on Windows four Code-tab worktrees sit in the sibling folder on
+  `agent/<slug>`; on WSL five sit nested on `claude/<slug>`, with the hook
+  installed in both. Isolated subagents in WSL still go through the hook. Not
+  fixable from this repository: in WSL the task's worktree is
+  `worktree.sh add S###.T###`, and the session works there by path
+  (`ADR-0073`).
 
 **What ratification covers.** All five Decision clauses. **Clause 2 is the one
 that needed the signature**, and it is the one that changes a stated rule in

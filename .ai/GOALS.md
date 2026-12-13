@@ -753,7 +753,7 @@ Dates: 2026-11-15 →
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
-- [ ] S020.T001 — Code-tab sessions land in their task's worktree, or the limit is named
+- [x] S020.T001 — Code-tab sessions land in their task's worktree, or the limit is named
   .ai/tasks/S020.T001_WorktreeHookTakesEffect.md
 - [ ] S020.T002 — Session rules written once, cross-repository rule included; ADR-0012 amended (ADR-0073)
   .ai/tasks/S020.T002_SessionRules.md

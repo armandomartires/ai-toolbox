@@ -427,6 +427,15 @@ follow the sibling rule through a hook:
    by its full path (`configs/claude-code/README.md`, *Worktrees*). The
    desktop's *Worktree location* and *Branch prefix* settings are
    account-wide, so this repo asks for no value there.
+3. **Not in WSL** (`S020.T001`, 2026-12-13). When the session's Claude Code
+   runs in WSL, the desktop app makes the session's worktree itself, always
+   at `.claude/worktrees/<slug>` on `claude/<slug>` (the *Branch prefix*
+   setting), and never asks the hook; its *Worktree location* setting is not
+   read for WSL. Isolated subagents still go through the hook. Make the
+   task's worktree with `worktree.sh add S###.T###` and work in it by its
+   path (`cd <path> && …` per command, since the session's shell returns to
+   its own folder); land or remove the app's `claude/<slug>` branch the same
+   day.
 
 A hook-made branch is `agent/<slug>`, since the hook has no task id. Once the
 task is known, prefer `worktree.sh add S###.T###` and land or remove the slug
