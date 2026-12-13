@@ -4,7 +4,8 @@
 # clause 5). Once per session: a stamp in the worktree's git dir. A failing
 # check is told to the model as additionalContext; this hook never denies,
 # asks or allows, so the user's own permission rules still decide.
-# Tested with Claude Code 2.1.337 (2026-12-13).
+# Tested with Claude Code 2.1.337 (2026-12-13). Codex 0.154.0 runs it too,
+# from ~/.codex/hooks.json, on the same input (S020.T008).
 set -uo pipefail
 . "$(dirname "$0")/common.sh"
 cmd="$(hook_field tool_input.command)"

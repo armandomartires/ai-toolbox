@@ -358,6 +358,33 @@ check "X7 a second run adds nothing (idempotent)" "$(! has "$out" 'hooks added' 
 inst --status
 check "X8 --status reports the Codex Stop hook" "$(has "$out" 'codex        hooks:stop         present in'; echo $?)" "$out"
 check "X9 skills go to ~/.agents/skills, and no agent is written for Codex" "$([ -f "$HOME/.agents/skills/alpha/SKILL.md" ] && [ -z "$(ls "$HOME/.codex/agents" 2>/dev/null | grep '\.toml$')" ]; echo $?)" "$(ls "$HOME/.agents/skills" "$HOME/.codex/agents" 2>&1)"
+# S020.T008: the session adapter into the USER's ~/.codex/hooks.json, so every
+# project gets it (the scripts are silent outside one with .ai/), running the
+# installed project-workflow skill's adapter; a hook already there is kept.
+UH="$HOME/.codex/hooks.json"
+printf '{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}, "other": 1}\n' > "$UH"
+cp "$here/configs/codex/session-hooks.json" "$R/configs/codex/session-hooks.json" 2>/dev/null
+inst --client codex
+codex_session_ok() {  # codex_session_ok <hooks.json> <adapter dir>
+  python3 -c '
+import json, sys
+d, base = json.load(open(sys.argv[1])), sys.argv[2]
+h = d["hooks"]
+cmds = lambda ev: [x["command"] for g in h.get(ev, []) for x in g["hooks"]]
+assert "echo mine" in cmds("SessionStart") and d["other"] == 1, d
+assert any(base + "/session-start.sh" in c for c in cmds("SessionStart")), cmds("SessionStart")
+assert any(base + "/session-end.sh" in c for c in cmds("SessionEnd"))
+assert all(x["timeout"] <= 3 for g in h["SessionEnd"] for x in g["hooks"]), h["SessionEnd"]
+assert any(g.get("matcher") == "^Bash$" and any(base + "/pre-push.sh" in x["command"] for x in g["hooks"]) for g in h["PreToolUse"])
+assert "$SKILLS_DIR" not in json.dumps(d)
+' "$1" "$2"
+}
+check "X10 SessionStart, SessionEnd and a Bash PreToolUse are merged into ~/.codex/hooks.json" "$([ "$rc" -eq 0 ] && codex_session_ok "$UH" "$HOME/.agents/skills/project-workflow/adapters/claude-code" && has "$out" 'session adapter'; echo $?)" "$out $(cat "$UH" 2>&1)"
+check "X10 the project's Stop check is still in its own .codex/hooks.json" "$(grep -q stop-fast-check.sh "$CH" && ! grep -q session-start "$CH"; echo $?)"
+before="$(cat "$UH")"; inst --client codex
+check "X11 a second run changes nothing" "$([ "$(cat "$UH")" = "$before" ] && ! has "$out" 'hooks added'; echo $?)" "$out"
+inst --status
+check "X12 --status reports the Codex session adapter" "$(has "$out" 'codex        hooks:session      present in'; echo $?)" "$out"
 
 # --- Worktree hooks (TASK-0261): the fragment is merged into the PROJECT's
 # .claude/settings.json, never clobbering, never writing an unparsable file ---

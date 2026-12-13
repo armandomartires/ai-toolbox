@@ -47,7 +47,9 @@
 # agents are emitted to ~/.codex/agents/ (none today: every role is refused
 # for Codex, see docs/registry.md "Port parity"); and configs/codex/hooks.json
 # (the Stop fast check) is merged into THIS checkout's .codex/hooks.json,
-# which Codex runs only once the person trusts it.
+# which Codex runs only once the person trusts it; configs/codex/session-hooks.json
+# (project-workflow's session adapter, S020.T008) into the user's
+# ~/.codex/hooks.json, for every project.
 #
 # Worktree hooks (TASK-0261, ADR-0023). The claude-code step also merges
 # configs/claude-code/settings.hooks.json (WorktreeCreate and WorktreeRemove,
@@ -510,11 +512,25 @@ codex_hooks() {
   hooks_merge "$1" codex configs/codex/hooks.json .codex/hooks.json "stop fast check" hooks:stop
 }
 
+# Codex's session adapter (S020.T008, ADR-0073 clause 6): project-workflow's
+# session hooks, merged into the USER's ~/.codex/hooks.json so every project
+# gets them; they are silent outside a repository with the .ai/ layer. Codex
+# sends Claude Code's hook input (cwd, session_id, source, tool_input.command;
+# the shell tool matches as Bash), so the Claude Code adapter's scripts run
+# unchanged. SessionEnd's budget is at most 3 s. Codex runs a changed hook
+# only once the person trusts it (/hooks). $2 is the Codex skills target.
+codex_session_hooks() {
+  hooks_merge "$1" codex configs/codex/session-hooks.json "${HOME}/.codex/hooks.json" \
+    "session adapter" hooks:session "$2"
+}
+
 # Merge a hooks fragment into a project hooks file. $1 write or status, $2 the
 # client, $3 the fragment, $4 the file under this checkout, $5 and $6 labels.
 hooks_merge() {
-  local action="$1" client="$2" frag="$3" file="$4" what="$5" tag="$6"
+  local action="$1" client="$2" frag="$3" file="$4" what="$5" tag="$6" skills="${7:-}"
   [ -f "$frag" ] || return 0
+  # $file is the checkout's (relative) or the user's (absolute, S020.T008).
+  case "$file" in /*) ;; *) file="$(pwd)/$file" ;; esac
   # --status must not create anything; only the write path makes the directory.
   if [ "$action" = write ]; then mkdir -p "$(dirname "$file")" || return 1; fi
   # The script path in the form git prints on this host (C:/... on Git Bash,
@@ -523,12 +539,13 @@ hooks_merge() {
   if command -v cygpath >/dev/null 2>&1; then
     gitwin="$(cygpath -w / | sed 's#\\$##')\\bin\\bash.exe"   # C:\Program Files\Git\bin\bash.exe, as cmd.exe wants it
   fi
-  python3 - "$(pwd)/$file" "$frag" "$action" "$root" "$gitwin" "$client" "$what" "$tag" <<'PYHOOKS'
+  python3 - "$file" "$frag" "$action" "$root" "$gitwin" "$client" "$what" "$tag" "$skills" <<'PYHOOKS'
 import json, os, re, sys
-settings, frag, action, root, gitwin, client, what, tag = sys.argv[1:9]
+settings, frag, action, root, gitwin, client, what, tag, skills = sys.argv[1:10]
 with open(frag, encoding="utf-8") as f:
     want = json.loads(f.read().replace("$CLAUDE_PROJECT_DIR", root)
-                      .replace("$PROJECT_ROOT", root))["hooks"]
+                      .replace("$PROJECT_ROOT", root)
+                      .replace("$SKILLS_DIR", skills))["hooks"]
 if gitwin:
     # `bash "<script>"` -> `"C:\...\Git\bin\bash.exe" "<script>"`, a cmd.exe line.
     def via_gitbash(cmd):
@@ -837,7 +854,7 @@ if [ "$STATUS" -eq 1 ]; then
     fi
     if [ "$client" = "claude-code" ]; then worktree_hooks status; claude_permissions status; fi
     if [ "$client" = opencode ]; then mod_ports opencode "$parent" status; fi
-    if [ "$client" = codex ]; then mod_ports codex "$parent" status; codex_hooks status; fi
+    if [ "$client" = codex ]; then mod_ports codex "$parent" status; codex_hooks status; codex_session_hooks status "$target"; fi
   done <<EOF
 $CLIENTS
 EOF
@@ -907,6 +924,7 @@ while IFS='|' read -r client target parent agents_target; do
     codex_skill_policy "$target"
     mod_ports codex "$parent" write
     codex_hooks write || exit 1
+    codex_session_hooks write "$target" || exit 1
   fi
 
   # Agents are EMITTED, never linked (ADR-0018 clause 3): a per-client file's

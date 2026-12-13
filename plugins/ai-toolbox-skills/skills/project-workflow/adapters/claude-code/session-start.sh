@@ -4,7 +4,8 @@
 # (S020.T007, ADR-0073 clauses 4-6). A hook cannot block a session, so when
 # doctor.sh exits 2 the first line tells the agent to stop and say why.
 # Silent outside a project with the project-workflow layer. Always exit 0.
-# Tested with Claude Code 2.1.337 (2026-12-13).
+# Tested with Claude Code 2.1.337 (2026-12-13). Codex 0.154.0 runs it too,
+# from ~/.codex/hooks.json, on the same input (S020.T008).
 set -uo pipefail
 . "$(dirname "$0")/common.sh"
 in_project || exit 0
