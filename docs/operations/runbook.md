@@ -819,6 +819,93 @@ exists.
 keep the server wired, restore your backup — and say so in the record, so
 the next reader knows the file's state.
 
+## Adopting the session model
+
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.0
+(project-workflow 13.5.0). A release changes no project (`ADR-0075` clause 4):
+each project adopts it in **its own session, in its own repository, as one
+task there**. This repository edits no other.
+
+### Once per host (the owner)
+
+- Claude Code: the `ai-toolbox-skills` plugin at 0.2.0 or later carries the
+  session hooks (`configs/claude-code/README.md`, *Plugins*). A host on
+  `install.sh` links has none.
+- Codex: `scripts/install.sh --client codex`, then trust the three session
+  hooks once with `/hooks` (`configs/codex/README.md`).
+- OpenCode: `scripts/install.sh --client opencode` writes the start-only
+  plugin (`configs/opencode/README.md`, *Session plugin*).
+- `scripts/install.sh --status` shows `hooks:session` (Codex) and
+  `session-plugin` (OpenCode).
+
+The scripts below are project-workflow's, run from the installed skill
+(`~/.claude/skills/project-workflow/scripts/`, or the client's equivalent);
+`PW` stands for that folder.
+
+### Per project (its own agent, one task)
+
+1. **Be at home first.** `bash $PW/repo-home.sh path` prints the project's
+   home. A checkout elsewhere is moved by the owner before adoption (the list
+   below); `doctor.sh` stops a session away from home.
+2. **Take a task and a worktree**: a brief such as `S###.T###_SessionModel`,
+   then `bash $PW/worktree.sh add S###.T###`.
+3. **Update the templates**: `bash $PW/update-templates.sh --into . --check`,
+   then `--write`. It adds the missing `reference/` files (`session-rules.md`
+   among them), updates unedited copies and writes `.templates.lock`. Each
+   conflict is written as `<file>.new`: merge it by hand, delete the `.new`,
+   then `bash $PW/update-templates.sh --into . --write --accept <path>`.
+   Run `--check` until it exits 0.
+4. **Sessions folder and gate**: create `<root>/sessions/` if it is missing
+   (with a `.gitkeep`). If the project's gate is not found by `worktree.sh`,
+   name it in `.ai-workflow.json` as `"session": {"gate": "<command>"}`.
+5. **`AGENTS.md` fallback**: add, unless it is there, the section the scaffold
+   writes:
+   ```
+   ## Sessions
+   Follow `.ai/reference/session-rules.md`. With no session adapter, run
+   project-workflow's `scripts/doctor.sh` at the start (exit 2: stop and say
+   why) and `scripts/handover.sh write` with the task report at the end.
+   ```
+6. **Check**: `bash $PW/doctor.sh` exits 0 or warns only; `doctor.sh --full`
+   before the push.
+7. **Land it**: one commit naming the task, pushed as that project's rules
+   say; end with `bash $PW/handover.sh write --task S###.T### < report`.
+
+Tried on a scratch clone of python-offline-kit (`S020.T011`): `--check` listed
+8 `reference/` files to add, 2 empty templates adopted and behind, and
+`00.CONVENTIONS.md` as a conflict; `--write` applied them and wrote the
+`.new`; `doctor.sh` stopped the clone as away from home, as it should.
+
+### The projects, 2026-12-13
+
+From `repo-home.sh audit` over `~/work`, `~/ai-work` and their Windows
+twins (`C:\Users\<user>\work`, `…\ai-work`), and `update-templates.sh
+--check` on copies of each project's managed files (`S020.T011`). Homes are
+`~/work/<path>`; a Windows-only project's is `C:\Users\<user>\work\<path>`
+(the audit prints the WSL form). A duplicate is retired by the owner after
+`repo-inventory` shows it holds nothing unpushed; nothing here moves or
+deletes a checkout.
+
+| Project (origin path) | Now | Before adoption (owner) | `--check` |
+|---|---|---|---|
+| `sigmarecon/python-offline-kit` | at home | nothing: adopt now | 10 add, 2 update, 1 conflict |
+| `sigmarecon/sigma-website` | at home; GitLab tracker | nothing: adopt now | 2 add, 7 update |
+| `sigmarecon/tools/llm-lab-console` | at home | nothing: adopt now | 2 add, 7 update |
+| a customer project under `customers/` | at home | nothing: adopt now | 1 add, 5 update |
+| `sigmarecon/sysadmin/infrastructure` | `~/work/sigmarecon/sigma-infrastructure`, with four worktrees beside it (`-estate`, `-noredirect`, `-s135`, `-s135t001`) | move it home; move or remove the worktrees into `<home>-worktrees/`; retire the Windows duplicate `C:\…\work\sigma-infrastructure` | 10 add, 1 update, 2 conflicts (Windows copy: 3) |
+| `sigmarecon/tools/ai-command-deck` | `~/ai-work/sigmarecon/tools/ai-command-deck`, and a Windows copy under `ai-work` | move one home, retire the other | 10 add, 2 update, 1 conflict (Windows copy: 3 conflicts) |
+| `sigmarecon/products/dashboard-studio` (ax206-dashboard) | Windows, `C:\…\ai-work\sigmarecon\ax206-dashboard`; a second clone nested in its `.ai/tmp/` | move it home (Windows form); retire the nested clone | 2 add, 2 update, 9 conflicts |
+| arsha-scraper | `~/work/arsha17/tools/arsha-scraper`: a `.ai/` but no git repository | make it a repository with an origin; then it has a home | not run |
+| the workstation-admin project named after its host | not found under these roots or the Windows home | say where it is | not run |
+| `armando.martires/ai-toolbox` | the source, adopted by `S020` itself; its recorded exception (`S019.T035`) | retire the Windows duplicate `C:\…\work\ai-toolbox`; check the leftover worktrees in `ai-toolbox-worktrees/` (`agent-*`, `S019.T021`, `S019.T027`) with `worktree.sh list` | not applicable |
+
+No `.ai/`, so only a move: `sigmarecon/tools/accounting` (Windows),
+`sigmarecon/sysadmin/unleashed` and `sigmarecon/tools/ai-command-deck-initial`
+(both under `~/ai-work`), and `armandomartires/am-branding` (Windows).
+asset-management has no `.ai/` either (`B-062`). None of the projects has the
+`AGENTS.md` *Sessions* section yet; the older ones (no `reference/`) lack
+`sessions/` too.
+
 ## Authenticating a push
 
 There are two remotes (ADR-0028): `origin`, the private project on the

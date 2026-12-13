@@ -11,7 +11,7 @@ Decision: ADR-0064. Each of `ai-toolbox-skills`, `ai-toolbox-agents` and `ai-too
 
 ## Cut a release
 
-1. Edit the version (and range) in `scripts/plugin-versions.json`.
+1. Edit the version (and range) in `scripts/plugin-versions.json`. If the release changes a project-workflow template that projects copy (`00.CONVENTIONS.md`, `reference/`, an empty template), its hash must be in `skills/project-workflow/scripts/template-hashes.txt` (`update-templates.sh --record-hashes`; the gate checks it), so projects can adopt it (ADR-0075).
 2. `python3 scripts/build-plugin.py` rewrites `plugins/` and the marketplace versions; commit the result.
 3. `python3 scripts/check-release.py --tag <plugin>--v<version>` must pass.
 4. Tag and push the tag. In `.gitlab/ci/release.yml`:
@@ -43,6 +43,10 @@ bash scripts/verify-release.sh ai-toolbox-skills--v0.1.0.tar.gz   # reads ...tar
 ```
 
 An artifact with no bundle, a changed artifact, or no identity configured exits non-zero. `COSIGN_CERT_IDENTITY_REGEXP` is accepted only when written `^...$` and not starting with a wildcard; `.*` is refused.
+
+## Reaching projects
+
+A release changes no project's copied templates (ADR-0075 clause 4). Each project's own agent updates them as a task in that project: the runbook's *Adopting the session model*.
 
 ## Not covered
 

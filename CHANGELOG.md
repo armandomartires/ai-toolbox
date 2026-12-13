@@ -1,5 +1,10 @@
 # Changelog
 
+## ai-toolbox-skills 0.2.0, ai-toolbox-agents 0.2.1 (released, S020.T011)
+- `ai-toolbox-skills` 0.2.0 ships the session operating model (`ADR-0073`): project-workflow 13.5.0 with `doctor.sh`, `handover.sh`, `repo-home.sh`, `update-templates.sh` and the skill-owned `worktree.sh`; the plugin's `hooks/hooks.json` runs the Claude Code session adapter. project-migration 6.5.0, vault-secrets 2.6.0.
+- `ai-toolbox-agents` 0.2.1 depends on `ai-toolbox-skills` `~0.2.0`; its roles carry the changes since 0.2.0, which was never tagged.
+- Existing projects adopt the model one at a time, each in its own session: the runbook's *Adopting the session model*.
+
 ## project-workflow 13.5.0, project-migration 6.5.0
 - `scripts/update-templates.sh` (`S020.T010`, `ADR-0075`): `--into REPO --check|--write` compares each managed template (`00.CONVENTIONS.md`, `reference/`, the empty templates) three ways: the hash in `<root>/.templates.lock`, the project's file and the release. It updates an unedited copy, keeps a local change, and writes a conflict as `<file>.new` (exit 1), which `--write --accept <path>` records once merged. It adopts a project with no lock by matching `scripts/template-hashes.txt`, the hash of every released template (`--record-hashes` adds to it; `--verify-hashes` checks it). It never deletes a file or touches a project-owned one.
 - Both scaffolds write `.templates.lock` (`--record`): `ai-project-scaffold.sh`, and `SKILL.md` step 4. `skill-maintenance.md` gives the update path and the release step.
@@ -12,7 +17,7 @@
 - The Codex session adapter (`S020.T008`, `ADR-0073` clause 6): `scripts/install.sh --client codex` merges `configs/codex/session-hooks.json` into the user's `~/.codex/hooks.json` (kept hooks and keys untouched; `--status` reports `hooks:session`). It runs the same `adapters/claude-code/` scripts, since Codex sends Claude Code's hook input; tested against codex-cli 0.154.0. Codex runs the hooks once the person trusts them with `/hooks`.
 - `session-end.sh` bounds `handover.sh check` at 2 s, inside Codex's 3 s SessionEnd budget.
 
-## project-workflow 13.3.0, ai-toolbox-skills plugin (unreleased)
+## project-workflow 13.3.0, ai-toolbox-skills plugin (released in 0.2.0)
 - The Claude Code session adapter (`S020.T007`, `ADR-0073` clause 6), in `skills/project-workflow/adapters/claude-code/` and wired by the `ai-toolbox-skills` plugin's new `hooks/hooks.json`. `SessionStart` (30 s) prints `doctor.sh`'s lines and `handover.sh read` into the context, leading with a stop instruction when doctor exits 2. `SessionEnd` (15 s) notes a missing or stale handover on a task branch. `PreToolUse` on Bash (60 s) runs `doctor.sh --full` before the session's first push, once per session (a stamp in the git dir), and reports a failure as `additionalContext` without deciding the permission. Each is silent outside a repository with the `.ai/` layer. Tested with Claude Code 2.1.337. `tests/test-session-hooks.sh` drives the built plugin's hooks.
 - The plugin's version is unchanged until its release (`S020.T011`, `docs/operations/releases.md`).
 

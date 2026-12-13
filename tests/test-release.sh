@@ -67,7 +67,9 @@ mk c
 mutate "$t/c/scripts/plugin-versions.json" "d['plugins']['ai-toolbox-skills']['version']='1.0.0'"
 mutate "$t/c/plugins/ai-toolbox-skills/.claude-plugin/plugin.json" "d['version']='1.0.0'"
 mutate "$t/c/.claude-plugin/marketplace.json" "[p for p in d['plugins'] if p['name']=='ai-toolbox-skills'][0].update(version='1.0.0')"
-neg "a dependency range the dependency no longer satisfies fails" c "needs ai-toolbox-skills ~0.1.0 but it is at 1.0.0"
+# The range is the released one, read from the rule, so a release never edits this test.
+range="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["plugins"]["ai-toolbox-agents"]["dependencies"]["ai-toolbox-skills"])' "$t/c/scripts/plugin-versions.json")"
+neg "a dependency range the dependency no longer satisfies fails" c "needs ai-toolbox-skills $range but it is at 1.0.0"
 mk d; mutate "$t/d/scripts/plugin-versions.json" "d['plugins']['ai-toolbox-gates']['version']='not-a-version'"
 neg "a version that is not semver fails" d "not X.Y.Z semver"
 mk e; mutate "$t/e/scripts/plugin-versions.json" "d['plugins']['ai-toolbox-gates']='0.1.0'"
