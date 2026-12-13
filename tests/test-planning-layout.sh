@@ -28,7 +28,7 @@ PLANNING_PY="${PLANNING_PY:-$here/tests/check-planning.py}"
 BACKLOG_PY="${BACKLOG_PY:-$here/scripts/check-backlog-closures.py}"
 EMIT_PY="${EMIT_PY:-$here/scripts/emit-agents.py}"
 SYNC_SH="${SYNC_SH:-$here/scripts/sync-templates.sh}"
-WORKTREE_SH="${WORKTREE_SH:-$here/scripts/worktree.sh}"
+WORKTREE_SH="${WORKTREE_SH:-$here/skills/project-workflow/scripts/worktree.sh}"
 
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT

@@ -757,7 +757,7 @@ Goal: One session operating model in every project (ADR-0073); approved 2026-12-
   .ai/tasks/S020.T001_WorktreeHookTakesEffect.md
 - [x] S020.T002 — Session rules written once, cross-repository rule included; ADR-0012 amended (ADR-0073)
   .ai/tasks/S020.T002_SessionRules.md
-- [ ] S020.T003 — worktree.sh ships with project-workflow, so every project gets it
+- [x] S020.T003 — worktree.sh ships with project-workflow, so every project gets it
   .ai/tasks/S020.T003_WorktreeToolingInSkill.md
 - [ ] S020.T004 — handover.sh writes and reads .ai/sessions/<task-id>.md on both trackers
   .ai/tasks/S020.T004_HandoverFile.md

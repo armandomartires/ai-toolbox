@@ -15,9 +15,10 @@ v=d.get("worktree_path", "")
 sys.stdout.write(v if isinstance(v, str) else "")' <<<"$input") || { echo "worktree-remove: stdin is not JSON" >&2; exit 1; }
 path=${path%$'\r'}
 [ -n "$path" ] || { echo "worktree-remove: no worktree_path in the hook input" >&2; exit 1; }
+toolbox="$(cd "$(dirname "$0")/../../.." && pwd)"
 repo="${CLAUDE_PROJECT_DIR:-}"
-[ -f "$repo/scripts/worktree.sh" ] || repo="$(cd "$(dirname "$0")/../../.." && pwd)"
-if bash "$repo/scripts/worktree.sh" remove "$path" >&2; then
+{ [ -n "$repo" ] && git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; } || repo="$toolbox"
+if bash "$toolbox/skills/project-workflow/scripts/worktree.sh" -C "$repo" remove "$path" >&2; then
   :
 else
   echo "worktree-remove: kept $path (see above)" >&2

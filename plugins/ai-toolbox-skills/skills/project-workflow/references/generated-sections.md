@@ -95,6 +95,8 @@ Optional, at the repository root, with the defaults below. An unknown section or
 }
 ```
 
+An optional top-level `"gate"` names the project's gate command, relative to the repository root (for example `"tests/validate.sh"`); `worktree.sh add` probes it in a new worktree, and without it falls back to `tests/validate.sh` where that exists.
+
 `fast_lane` and `author_repair` are specified in `agent-mr-flow.md`. Both are off by default, and `author_repair.enabled` is refused without `authorized_by` and a `pause_label`. The label lists are empty by default: the project names its own.
 
 ## Wiring it into CI

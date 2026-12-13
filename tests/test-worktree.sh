@@ -23,7 +23,9 @@
 # Usage: tests/test-worktree.sh [path/to/worktree.sh]   (a copy, for red proofs)
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-script="${1:-$here/scripts/worktree.sh}"
+# The owner is project-workflow's copy (S020.T003, ADR-0073); scripts/worktree.sh
+# is ai-toolbox's caller of it, proven by M4.
+script="${1:-$here/skills/project-workflow/scripts/worktree.sh}"
 [ -f "$script" ] || { echo "FAIL: no script at $script"; exit 1; }
 
 tmp="$(mktemp -d)"
@@ -43,7 +45,9 @@ git init -q --bare -b master "$tmp/origin.git"
 git init -q -b master "$tmp/repo"
 cd "$tmp/repo" || exit 1
 mkdir -p scripts tests
-cp "$script" scripts/worktree.sh
+# As in ai-toolbox: scripts/worktree.sh is the caller, the skill's copy the owner.
+cp "$here/scripts/worktree.sh" scripts/worktree.sh
+mkdir -p skills/project-workflow/scripts && cp "$script" skills/project-workflow/scripts/worktree.sh
 printf '#!/bin/sh\nexit 0\n' > tests/validate.sh
 mkdir -p configs/claude-code/hooks
 cp "$here"/configs/claude-code/hooks/*.sh configs/claude-code/hooks/
@@ -202,6 +206,46 @@ check "W11 add --from an unknown revision exits 2 and creates nothing"   "$( [ "
 git worktree remove "$wt/w11c" >/dev/null 2>&1
 out="$(scripts/worktree.sh add w11c --from "$main_head" 2>&1)"; rc=$?
 check "W11 resuming a branch ignores --from and says so"   "$( [ "$rc" -eq 0 ] && has_s "$out" 'ignoring --from'; echo $?)" "rc=$rc $out"
+
+# M (S020.T003): any project that uses project-workflow, not only ai-toolbox.
+# A trunk named main, an origin/HEAD naming it, no tests/validate.sh.
+git init -q --bare -b main "$tmp/m-origin.git"
+git init -q -b main "$tmp/m"
+( cd "$tmp/m" && mkdir scripts && cp "$script" scripts/worktree.sh && echo x > x && git add -A \
+  && git commit -qm init && git remote add origin "$tmp/m-origin.git" && git push -q origin main \
+  && git remote set-head origin main ) >/dev/null 2>&1
+unset WORKTREE_SKIP_GATE
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add S012.T001 2>&1)"; rc=$?
+check "M1 add works in a project whose trunk is main" \
+  "$([ "$rc" -eq 0 ] && [ -d "$tmp/m-worktrees/S012.T001" ] && git -C "$tmp/m" show-ref --verify --quiet refs/heads/agent/S012.T001; echo $?)" "rc=$rc $out"
+check "M1 the landing it prints rebases onto origin/main, and no gate is probed where none exists" \
+  "$(has_s "$out" 'origin/main' && ! has_s "$out" 'origin/master' && has_s "$out" 'no gate'; echo $?)" "$out"
+( cd "$tmp/m-worktrees/S012.T001" && echo y > y && git add y && git commit -qm y && git push -q origin HEAD:main ) >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh remove S012.T001 2>&1)"; rc=$?
+check "M2 remove deletes a branch landed on origin/main" \
+  "$([ "$rc" -eq 0 ] && ! git -C "$tmp/m" show-ref --verify --quiet refs/heads/agent/S012.T001 && has_s "$out" 'and branch agent/S012.T001'; echo $?)" "rc=$rc $out"
+( cd "$tmp/m" && bash scripts/worktree.sh add m3 && cd "$tmp/m-worktrees/m3" && echo z > z && git add z && git commit -qm z ) >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh remove m3 2>&1)"; rc=$?
+check "M3 remove still refuses a commit not on origin/main" \
+  "$([ "$rc" -ne 0 ] && [ -d "$tmp/m-worktrees/m3" ] && has_s "$out" 'not yet on origin/main'; echo $?)" "rc=$rc $out"
+export WORKTREE_SKIP_GATE=1
+
+# M4: ai-toolbox's scripts/worktree.sh calls the skill's copy, from any folder
+# of the checkout.
+git init -q -b master "$tmp/tb"
+( cd "$tmp/tb" && mkdir -p scripts skills/project-workflow/scripts && cp "$here/scripts/worktree.sh" scripts/ \
+  && cp "$script" skills/project-workflow/scripts/worktree.sh && git add -A && git commit -qm init ) >/dev/null 2>&1
+out="$(cd "$tmp/tb/skills" && bash ../scripts/worktree.sh add m4 2>&1)"; rc=$?
+check "M4 scripts/worktree.sh hands over to the skill's copy, from a subfolder" \
+  "$([ "$rc" -eq 0 ] && [ -d "$tmp/tb-worktrees/m4" ] && [ ! -e "$tmp/tb/skills-worktrees" ]; echo $?)" "rc=$rc $out"
+
+# M5: the WorktreeCreate hook serves a project with no scripts/worktree.sh of
+# its own, through the skill's copy beside the hook (here: $tmp/tb).
+mkdir -p "$tmp/tb/configs/claude-code/hooks" && cp "$here"/configs/claude-code/hooks/*.sh "$tmp/tb/configs/claude-code/hooks/"
+git init -q -b main "$tmp/n" && ( cd "$tmp/n" && echo n > n && git add n && git commit -qm n ) >/dev/null 2>&1
+out="$(printf '{"name":"m5"}' | CLAUDE_PROJECT_DIR="$tmp/n" bash "$tmp/tb/configs/claude-code/hooks/worktree-create.sh" 2>/dev/null)"; rc=$?
+check "M5 the create hook makes the sibling worktree with the skill's script" \
+  "$([ "$rc" -eq 0 ] && [ -d "$tmp/n-worktrees/m5" ] && [ "$(mm "$out")" = "$(mm "$tmp/n-worktrees/m5")" ]; echo $?)" "rc=$rc [$out]"
 
 if [ "$fails" -ne 0 ]; then
   echo "test-worktree.sh: $fails of $cases case(s) FAILED"; exit 1

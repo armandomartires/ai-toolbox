@@ -1,5 +1,9 @@
 # Changelog
 
+## project-workflow 12.2.0
+- `worktree.sh` is a project-workflow script (`S020.T003`, `ADR-0073`), so any project with the skill installed makes its task worktrees the same way: `worktree.sh [-C DIR] add S###.T###|list|remove`, run from the installed skill. It acts on the repository the current folder (or `-C`) is in, not the one the script sits in; its trunk is `origin/HEAD`'s branch, else `main`, else `master`; its gate probe runs `.ai-workflow.json`'s `gate`, else `tests/validate.sh`, and says "no gate declared" with neither; the landing it prints is a rebase onto the trunk, then the project's own step.
+- ai-toolbox's `scripts/worktree.sh` is now a caller of it, and the Claude Code worktree hooks run the skill's copy on `$CLAUDE_PROJECT_DIR` when it names a repository.
+
 ## project-workflow 12.1.0, project-migration 6.2.1
 - Session rules, written once (`S020.T002`, `ADR-0073`): `templates/reference/session-rules.md`, copied into every scaffolded `.ai/reference/` by both skills. A session works on one task at a time in that task's worktree, closes several only within one sprint, takes an unrelated topic to a new session, starts at the repository root and edits only its own repository. `00.CONVENTIONS.md` points to it in place of `session-handover.md`, which now links it; `ADR-0012` clause 2 is amended.
 - `new-artifact.sh --kind task --id S###.T###_Name` prints `worktree: worktree.sh add S###.T###` on stderr; stdout, `--filename` and `--template` are unchanged.

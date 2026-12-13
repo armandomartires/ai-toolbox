@@ -23,6 +23,16 @@ are ai-toolbox's ADR-0073; the handover contract they rely on is
 6. **Resumability stays the invariant.** Every task can be started cold from
    its brief, `20.PLAN.md` and `30.ROADMAP.md` (`session-handover.md`).
 
+## Where the scripts are
+
+They are `project-workflow`'s, run from the installed skill, never copied into
+the project: `~/.claude/skills/project-workflow/scripts/` (Claude Code),
+`~/.agents/skills/…` (Codex), `~/.config/opencode/skills/…` (OpenCode), or
+the `ai-toolbox-skills` plugin's `skills/project-workflow/scripts/`. A
+project may keep a one-line caller of its own (ai-toolbox's
+`scripts/worktree.sh`). `worktree.sh [-C <dir>] add|list|remove` acts on the
+repository the current folder is in; its trunk is `origin/HEAD`'s branch.
+
 ## Starting
 
 1. Check the working directory is the repository root and the branch is the
