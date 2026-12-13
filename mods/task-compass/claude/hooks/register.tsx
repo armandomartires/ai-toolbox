@@ -363,7 +363,37 @@ const loadGoals = async ($: EngineInterface, force = false) => {
 }
 
 /** A `.ai/` board as the model reads it: the open sprints and their tasks. */
-const aiBoardText = (list: Sprint[]) => {
+/** The most of a tool's description the engine passes the model: the rest is cut (S019.T034). */
+export const DESCRIPTION_MAX = 4096
+/** How far a board is folded to fit: 0 whole, 1 done sprints in a row as one line, 2 an open sprint's done stories as a count, 3 titles shortened. */
+type Fold = 0 | 1 | 2 | 3
+const FOLDS: Fold[] = [0, 1, 2, 3]
+const shorten = (text: string, max: number, fold: Fold) => (fold >= 3 && text.length > max ? `${text.slice(0, max - 1)}…` : text)
+
+/** An open sprint's stories: at fold 2 its done ones are one count line, the rest keep a line each. */
+const storyLines = (stories: Sprint['stories'], fold: Fold) => {
+  const line = (story: Sprint['stories'][number]) => `  ${story.id} ${shorten(story.title, 60, fold)} [${STATUS[story.status].label}]`
+  if (fold < 2) return stories.map(line)
+  const done = stories.filter(story => story.status === 'done').length
+  return [...(done > 0 ? [`  ${done} done, not listed`] : []), ...stories.filter(story => story.status !== 'done').map(line)]
+}
+
+/**
+ * The description: the instructions, then the board folded no further than it must be for the whole to fit in
+ * `DESCRIPTION_MAX`. Past the last fold, whole lines go from the end, and a last line says where the rest is.
+ */
+const fitted = (intro: string, board: (fold: Fold) => string, where: string) => {
+  for (const fold of FOLDS) {
+    const text = [intro, board(fold)].filter(Boolean).join('\n')
+    if (text.length <= DESCRIPTION_MAX) return text
+  }
+  const end = `… the board is cut here to fit; read ${where} for the rest.`
+  const lines = [intro, board(3)].filter(Boolean).join('\n').split('\n')
+  while (lines.length > 1 && [...lines, end].join('\n').length > DESCRIPTION_MAX) lines.pop()
+  return [...lines, end].join('\n').slice(0, DESCRIPTION_MAX)
+}
+
+const aiBoardText = (list: Sprint[], fold: Fold = 0) => {
   if (layerError) return `No plan is shown: ${layerError}.`
   const open = list.filter(sprint => sprint.isOpen)
   const note = layerNote ? ` (${layerNote})` : ''
@@ -372,33 +402,43 @@ const aiBoardText = (list: Sprint[]) => {
 
   return open
     .flatMap(sprint => [
-      `${[sprint.label ?? `S${sprint.n}`, sprint.title].filter(Boolean).join(' ')} [open]${sprint.goal ? ` goal: ${sprint.goal}` : ''}`,
-      ...sprint.stories.map(story => `  ${story.id} ${story.title} [${STATUS[story.status].label}]`),
+      `${[sprint.label ?? `S${sprint.n}`, shorten(sprint.title, 60, fold)].filter(Boolean).join(' ')} [open]${sprint.goal ? ` goal: ${shorten(sprint.goal, 100, fold)}` : ''}`,
+      ...storyLines(sprint.stories, fold),
     ])
     .concat(layerNote ? [`Note: ${layerNote}.`] : [])
     .join('\n')
 }
 
-const boardText = (list: Sprint[], from: Source = boardSource) =>
+const boardText = (list: Sprint[], from: Source = boardSource, fold: Fold = 0) =>
   from === 'forge'
     ? forgeNow ? `${forgeNow.error ?? forgeBody(forgeNow)}${strayNote(forgeNow)}` : ''
     : from === 'ai'
-    ? aiBoardText(list)
-    : goalsBoardText(list)
+    ? aiBoardText(list, fold)
+    : goalsBoardText(list, fold)
 
-const goalsBoardText = (list: Sprint[]) =>
-  list
-    .flatMap(sprint =>
-      sprint.status === 'done'
-        ? [`Sprint ${sprint.n} ${sprint.title} [done]`]
-        : [
-            `Sprint ${sprint.n} ${sprint.title} [${STATUS[sprint.status].label}]${sprint.goal ? ` goal: ${sprint.goal}` : ''}`,
-            ...sprint.stories.map(
-              story => `  ${story.id} ${story.title} [${STATUS[story.status].label}]`,
-            ),
-          ],
+const goalsBoardText = (list: Sprint[], fold: Fold = 0) => {
+  const lines: string[] = []
+  // From fold 1, done sprints in a row are one line naming their range.
+  let run: Sprint[] = []
+  const flush = () => {
+    if (run.length === 1 || (run.length > 1 && fold < 1)) run.forEach(sprint => lines.push(`Sprint ${sprint.n} ${shorten(sprint.title, 60, fold)} [done]`))
+    else if (run.length > 1) lines.push(`Sprints ${run[0]!.n}–${run[run.length - 1]!.n} [done]`)
+    run = []
+  }
+  for (const sprint of list) {
+    if (sprint.status === 'done') {
+      run.push(sprint)
+      continue
+    }
+    flush()
+    lines.push(
+      `Sprint ${sprint.n} ${shorten(sprint.title, 60, fold)} [${STATUS[sprint.status].label}]${sprint.goal ? ` goal: ${shorten(sprint.goal, 100, fold)}` : ''}`,
+      ...storyLines(sprint.stories, fold),
     )
-    .join('\n')
+  }
+  flush()
+  return lines.join('\n')
+}
 
 /** Tells the person, through the model, that a root GOALS.md is a copy nothing reads any more. */
 const leftoverNote = () =>
@@ -418,21 +458,24 @@ const storyDescription = (list: Sprint[]) =>
   boardSource === 'forge' && forgeNow
     ? forgeNow.error
       ? `${problem(forgeNow.error)} This tool writes nothing and calls no forge.`
-      : [
+      : fitted(
           `This project tracks its work on ${forgeNow.tracker} ${forgeNow.path} (tracker.conf), so its Compass pane shows a state card read from ${forgeNow.where}, not a sprint board. This tool writes nothing and calls no forge: the tasks are issues there, and the project's own rules keep the state file current. What the card holds:`,
-          boardText(list),
-        ].join('\n')
+          () => boardText(list),
+          forgeNow.where,
+        )
     : boardSource === 'ai'
-    ? [
+    ? fitted(
         `Record which task of this project's .ai/ plan${aiRoot ? ` (${aiRoot})` : ''} you are working on, for the person's Compass pane: call this with the task's id, e.g. "S087.T004", when you start one, and again when you move to another. This tool writes nothing. A task's status lives in the **Status**: line of its brief in the plan's tasks folder; change it there under the project's own rules, and the pane follows within seconds. Open sprints and their tasks:`,
-        aiBoardText(list),
-      ].join('\n')
+        fold => aiBoardText(list, fold),
+        aiRoot ? join(aiRoot, 'tasks') : '.ai/tasks',
+      )
     : list.length === 0
     ? `Update the person's sprint board (${GOALS_FILE}) and their Compass pane. No ${GOALS_FILE} with sprints was found in the session's folder when this was written. If the person has one, or starts one with /goals init, call this all the same with a story id (<sprint>.<story>, e.g. "1.2") and a status: each call reads the file afresh and says which ids exist.${leftoverNote()}`
-    : [
+    : fitted(
         `Update the person's sprint board (${GOALS_FILE}) and their Compass pane. The person relies on you to keep it current and does no upkeep of their own, so do it unprompted as you work: call this with a story id and a status when you start a story (in_progress), hand it over for review (review), finish it (done) or get stuck (blocked); without a status it only marks the story you are working on. Use review only for work the person still has to look at; a story in review is done once they have seen it and moved on without asking for changes, so set it to done then, at the latest when you next call this. Call it again only when the story or its status changes. When you take on work the board has no story for, add one first: a "- [ ] <story>" line under the sprint it belongs to in ${goalsAt || GOALS_FILE}, details indented under it.${leftoverNote()} The board:`,
-        boardText(list),
-      ].join('\n')
+        fold => goalsBoardText(list, fold),
+        goalsAt || GOALS_FILE,
+      )
 
 const registerStoryTool = async ($: EngineInterface) =>
   $.tool.register({

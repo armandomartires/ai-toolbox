@@ -1,5 +1,9 @@
 # Changelog
 
+## task-compass 0.15.3
+- The `story` tool's description fits the 4096 characters of a tool description that reach the model (`S019.T034`). On this repo's board it was 5503, so the backlog sprint at its end was never read. The board is folded only as far as it must be: done sprints in a row become one line (`Sprints 1–18 [done]`), then an open sprint's done stories a count (`33 done, not listed`), then titles are shortened; past that, whole lines go from the end with a line naming where the rest is. A board that fits is described as before. Here the description is now 1708 characters.
+- Tested in the mod test kit; not yet seen live.
+
 ## task-compass 0.15.2
 - The 0.15.1 live check failed on a desktop pane (`S019.T032`): the Sprints frame closed after the legend's first row and the open story card's bottom edge ran through the legend. The board now lays the legend's rows out itself (`legendLayout`, one non-wrapping Box per row, `legendRows` its length) instead of leaving the wrapping to the host, and the open card is outlined by the shared kit's new `outline()`, four edges anchored to the card's own box, with a cell to spare on its width so its right edge stays inside the frame. No legend item shrinks or wraps inside its row, and the card's text wraps two cells short on a desktop, so a box measured a cell narrow neither re-wraps a line nor grows past the rows counted. `kit.frame` is unchanged; `hooks/design.tsx` is copied to every mod.
 - Tested in the mod test kit; not yet seen live.

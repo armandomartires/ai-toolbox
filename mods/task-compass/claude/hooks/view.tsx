@@ -184,7 +184,7 @@ const isEngineElement = (value: unknown) => typeof value === 'object' && value !
 const skippedOf = (note: string) => `${/^\d+ rows?/.exec(note)?.[0] ?? 'some rows'} skipped`
 
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it after the legend, so the person sees which copy draws the board. */
-export const VERSION = '0.15.2'
+export const VERSION = '0.15.3'
 
 /**
  * A forge project's state card, read from its `20.PLAN.md`: the Plan panel
