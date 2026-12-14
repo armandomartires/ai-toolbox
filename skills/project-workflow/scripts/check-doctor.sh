@@ -111,10 +111,16 @@ git -C "$W" add tools && git -C "$W" commit -qm vendored
 doc "$W"
 check "D20 a vendored copy at another version: a vendored warning, fix by the agent, no copies warning" \
   "$([ "$rc" -eq 1 ] && grep -q '^WARN vendored: .*9.0.0 at tools/project-workflow.*FIX (agent): in this task.*vendor-skill.sh' <<<"$out" && ! grep -q '^WARN copies' <<<"$out"; echo $?)" "rc=$rc $out"
+# The same with the repository under $HOME, as on a real host (S019.T051).
+HOME="$T/work" doc "$W"
+check "D20b under \$HOME: the vendored copy is still named by its repository path" \
+  "$([ "$rc" -eq 1 ] && grep -q '^WARN vendored: .*9.0.0 at tools/project-workflow\. ' <<<"$out"; echo $?)" "rc=$rc $out"
 mkdir -p "$W/skills" && git -C "$W" mv tools/project-workflow skills/project-workflow
 git -C "$W" commit -qm source
 doc "$W"
 check "D20 the skill's own source (skills/project-workflow, no VENDORED.md): no warning" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
+HOME="$T/work" doc "$W"
+check "D20b under \$HOME: the skill's own source is still no warning" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
 git -C "$W" rm -rq skills && git -C "$W" commit -qm unvendor
 
 # An adopted project (a templates lock) behind the running release gets one

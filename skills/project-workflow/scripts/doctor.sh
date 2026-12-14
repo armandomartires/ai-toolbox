@@ -142,7 +142,9 @@ if [ -n "$running" ]; then
       meta="${f%/skills/project-workflow/SKILL.md}.meta.json"
       grep -qE '"installation_preference" *: *"available"' "$meta" 2>/dev/null && continue ;;
     esac
-    d=${f%/SKILL.md}; d=${d/#$HOME/\~}
+    # The repository's prefix comes off before $HOME becomes ~, or under $HOME
+    # neither case below matches (S019.T051).
+    d=${f%/SKILL.md}
     # One in this repository is the agent's to re-vendor, in the task at hand
     # (S019.T050); one on the host is the owner's.
     # The skill's own source (ai-toolbox's skills/project-workflow, with no
@@ -152,6 +154,7 @@ if [ -n "$running" ]; then
       [ "$d" = skills/project-workflow ] && [ ! -f "$top/$d/VENDORED.md" ] && continue
       vend="${vend:+$vend, }$v at $d"; continue ;;
     esac
+    d=${d/#$HOME/\~}
     diff="${diff:+$diff, }$v at $d"
   done <<<"$copies"
   [ -z "$diff" ] || warn "copies: project-workflow $running is running, but $diff. FIX (owner): turn a synced plugin off in the claude.ai organization library, and update or remove the others (runbook, Stale copies of project-workflow)"

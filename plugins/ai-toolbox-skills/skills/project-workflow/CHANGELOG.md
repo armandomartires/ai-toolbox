@@ -18,6 +18,13 @@ released together: a version bump that changes a template is a release.
 
 Earlier releases: git history of `skills/project-workflow/SKILL.md`.
 
+## 13.7.1 — 2026-12-14 (S019.T051)
+
+- `doctor.sh` names a vendored copy by its repository path when the repository
+  is under `$HOME`, and no longer takes ai-toolbox's own source for one there.
+
+Adopted projects: re-vendor a vendored copy; the templates are unchanged.
+
 ## 13.7.0 — 2026-12-14 (S019.T050)
 
 - `worktree.sh list` marks a desktop-app worktree (`.claude/worktrees/<slug>`)

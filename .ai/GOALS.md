@@ -780,6 +780,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T049_BuildPluginExecBit.md
 - [x] S019.T050 — Second-pass findings: app worktrees, release catch-up, closing a brief in its MR
   .ai/tasks/S019.T050_SecondPassFindings.md
+- [x] S019.T051 — doctor.sh names a vendored copy by its repository path under $HOME too
+  .ai/tasks/S019.T051_VendoredPathUnderHome.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
