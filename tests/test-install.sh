@@ -642,6 +642,9 @@ cp -r "$here/agents/critic" "$FR/agents/critic"
 cp -r "$here/mcp-servers/gates/src" "$here/mcp-servers/gates/pyproject.toml" "$FR/mcp-servers/gates/"
 printf -- '---\r\nname: only\r\ndescription: x\r\n---\r\nbody\r\n' > "$FR/skills/only/SKILL.md"
 printf -- '---\nname: mod-dev\ndescription: x\n---\nbody\n' > "$FR/skills/mod-dev/SKILL.md"
+mkdir -p "$FR/skills/only/scripts"
+printf '#!/bin/sh\necho run\n' > "$FR/skills/only/scripts/run.sh"; chmod 755 "$FR/skills/only/scripts/run.sh"
+printf 'plain\n' > "$FR/skills/only/scripts/notes.txt"; chmod 644 "$FR/skills/only/scripts/notes.txt"
 fbo="$(cd "$FR" && python3 scripts/build-plugin.py 2>&1)"
 p9a="$(python3 -c '
 import os, sys
@@ -654,6 +657,22 @@ crlf="$(python3 -c '
 import glob, sys
 print(sum(bytes([13]) in open(f, "rb").read() for f in glob.glob(sys.argv[1] + "/plugins/*/*/*.md")))' "$here")"
 check "P9b the committed agent and skill files hold no CR" "$([ "$crlf" = 0 ]; echo $?)" "$crlf"
+# The working file keeps its source's executable bit (B-081, S019.T048's
+# rebuild): the build used to rewrite every file at the default mode and set
+# the bit in the index only. The Windows host has no modes to compare.
+if [ "$WIN" -eq 0 ]; then
+  FB="$FR/plugins/ai-toolbox-skills/skills/only/scripts"
+  check "P9c the build gives an executable source's copy its executable bit" "$([ -x "$FB/run.sh" ]; echo $?)" "$(ls -l "$FB/run.sh" 2>&1)"
+  check "P9d ... and a plain source's copy none" "$([ ! -x "$FB/notes.txt" ]; echo $?)" "$(ls -l "$FB/notes.txt" 2>&1)"
+  # Where git tracks modes, --check fails a built file whose bit was cleared.
+  GR="$tmp/gitroot"; rm -rf "$GR"; cp -r "$FR" "$GR"
+  (cd "$GR" && git init -q && git config core.fileMode true && git add -A && python3 scripts/build-plugin.py >/dev/null 2>&1 \
+     && git add -A && python3 scripts/build-plugin.py --check >/dev/null 2>&1)
+  check "P9e --check passes on a fresh build in a repository that tracks modes" "$?"
+  chmod -x "$GR/plugins/ai-toolbox-skills/skills/only/scripts/run.sh"
+  (cd "$GR" && python3 scripts/build-plugin.py --check >/dev/null 2>&1)
+  check "P9f --check fails when a built file lost its executable bit there" "$([ $? -ne 0 ]; echo $?)"
+fi
 
 # Drift: plugins/ must equal a fresh build; an edit or a missing file fails,
 # a line-ending change alone does not.

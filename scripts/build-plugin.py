@@ -150,7 +150,10 @@ def source_exec(prefix):
 
 
 def copy_file(src, dst, execs, rel_src, rel_dst):
-    """Copy with LF line endings for text; record the executable bit."""
+    """Copy with LF line endings for text; record the executable bit and give
+    the written file the same one. The index mode alone (set in main for a
+    checkout without modes) left a mode-only diff wherever git tracks modes
+    (B-081)."""
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(src, "rb") as f:
         data = f.read()
@@ -158,8 +161,13 @@ def copy_file(src, dst, execs, rel_src, rel_dst):
         data = data.replace(b"\r\n", b"\n")
     with open(dst, "wb") as f:
         f.write(data)
+    mode = os.stat(dst).st_mode & 0o777
     if rel_src in execs[0]:
         execs[1].add(rel_dst)
+        mode |= (mode & 0o444) >> 2  # x wherever r: 0644 -> 0755
+    else:
+        mode &= ~0o111
+    os.chmod(dst, mode)
 
 
 def copy_tree(src, dst, execs, rel_src, rel_dst):
@@ -183,6 +191,22 @@ def index_modes():
         meta, path = l.split("\t", 1)
         m[path[len("plugins/"):]] = meta.startswith("100755")
     return m
+
+
+def worktree_modes(root, execs):
+    """Built files under root whose executable bit is not what the build gives
+    them, as 'wmode:<path>'; nothing where git does not track modes (a /mnt/c
+    checkout, the Windows host) or there is no repository to ask."""
+    if (vcs("config", "--bool", "core.fileMode") or "").strip() != "true":
+        return []
+    bad = []
+    for d, _, files in os.walk(root):
+        for f in files:
+            p = os.path.join(d, f)
+            rel = os.path.relpath(p, root).replace(os.sep, "/")
+            if os.access(p, os.X_OK) != (rel in execs):
+                bad.append("wmode:" + rel)
+    return bad
 
 
 def write(path, text):
@@ -394,6 +418,7 @@ def main():
             tracked = index_modes()
             if tracked is not None:
                 d += ["mode:" + p for p, x in tracked.items() if (p in execs) != x]
+            d += worktree_modes(have, execs)
             if d:
                 print("plugins/ is stale (run scripts/build-plugin.py): "
                       + ", ".join(sorted(d)[:10]) + (" ..." if len(d) > 10 else ""),

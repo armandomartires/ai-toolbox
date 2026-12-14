@@ -776,6 +776,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T047_HandoverAlwaysWritten.md
 - [x] S019.T048 — project-migration's guidance names sessions, reviews and brief sections as project-workflow's schemas do
   .ai/tasks/S019.T048_GovernanceSpecDrift.md
+- [x] S019.T049 — build-plugin.py keeps each built file's executable bit, and --check catches a wrong one (B-081)
+  .ai/tasks/S019.T049_BuildPluginExecBit.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -821,8 +823,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-079 Hand-made workflow artifacts could be generated views
   .ai/35.AD_HOC_TASKS.md
 - B-080 A Pi session adapter, once Pi is a client
-  .ai/35.AD_HOC_TASKS.md
-- B-081 build-plugin.py writes plugin files without their executable bit where git tracks modes
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
   .ai/35.AD_HOC_TASKS.md

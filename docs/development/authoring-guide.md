@@ -2,7 +2,8 @@
 
 ## Skills
 Editing `skills/` or `agents/` also needs `python3 scripts/build-plugin.py`,
-which regenerates `plugins/`; `tests/test-install.sh` fails while it is stale.
+which regenerates `plugins/`, each file with its source's executable bit;
+`tests/test-install.sh` fails while it is stale, a wrong bit included.
 
 SKILL.md is required, case-sensitive. No README.md inside skill folders.
 `tests/validate.sh` enforces the **Gated** column below. Rows marked *no* are
