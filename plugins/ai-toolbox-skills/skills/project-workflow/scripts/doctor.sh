@@ -97,7 +97,7 @@ if [ -z "$trunk" ]; then
   if git -C "$top" show-ref --verify --quiet refs/heads/main; then trunk=main; else trunk=master; fi
 fi
 case "$top" in
-  */.claude/worktrees/*) note "worktree: $top is an app-made worktree, not the task's: run worktree.sh add S###.T### and work in that path; never edit this one, the app removes it when the session is archived (session-rules.md)" ;;
+  */.claude/worktrees/*) note "worktree: $top is an app-made worktree, not the task's: run worktree.sh add S###.T### and work in that path; never edit this one; archiving the session leaves it, worktree.sh remove <slug> clears it after (session-rules.md)" ;;
   "$main")
     why=""
     [ "$branch" = "$trunk" ] || why="on ${branch:-a detached HEAD}, not $trunk"
@@ -123,7 +123,7 @@ esac
 ver_of() { sed -n 's/^[[:space:]]*version:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' "$1" 2>/dev/null | head -1; }
 running="$(ver_of "$HERE/../SKILL.md")"
 if [ -n "$running" ]; then
-  diff=""
+  diff=""; vend=""
   copies=$(
     for f in "$HOME/.claude/skills/project-workflow/SKILL.md" \
              "$HOME/.agents/skills/project-workflow/SKILL.md" \
@@ -142,10 +142,32 @@ if [ -n "$running" ]; then
       meta="${f%/skills/project-workflow/SKILL.md}.meta.json"
       grep -qE '"installation_preference" *: *"available"' "$meta" 2>/dev/null && continue ;;
     esac
-    d=${f%/SKILL.md}; d=${d/#$HOME/\~}; d=${d/#$top\//}
+    d=${f%/SKILL.md}; d=${d/#$HOME/\~}
+    # One in this repository is the agent's to re-vendor, in the task at hand
+    # (S019.T050); one on the host is the owner's.
+    # The skill's own source (ai-toolbox's skills/project-workflow, with no
+    # VENDORED.md) is neither: it is the release being made.
+    case "$f" in "$top"/*)
+      d=${d#"$top"/}
+      [ "$d" = skills/project-workflow ] && [ ! -f "$top/$d/VENDORED.md" ] && continue
+      vend="${vend:+$vend, }$v at $d"; continue ;;
+    esac
     diff="${diff:+$diff, }$v at $d"
   done <<<"$copies"
-  [ -z "$diff" ] || warn "copies: project-workflow $running is running, but $diff. FIX (owner): turn a synced plugin off in the claude.ai organization library, update or remove the others, and re-vendor a vendored copy with vendor-skill.sh (runbook, Stale copies of project-workflow)"
+  [ -z "$diff" ] || warn "copies: project-workflow $running is running, but $diff. FIX (owner): turn a synced plugin off in the claude.ai organization library, and update or remove the others (runbook, Stale copies of project-workflow)"
+  [ -z "$vend" ] || warn "vendored: project-workflow $running is running, but this repository vendors $vend. FIX (agent): in this task, bash $HERE/vendor-skill.sh --into . --dest <its path> --write, then the gate"
+fi
+
+# templates (S019.T050): an adopted project (it has a templates lock) whose
+# copied templates are behind the running release. One command catches up;
+# the skill's CHANGELOG.md says what each release asks of adopted projects.
+pw_root=$(python3 -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get("root",".ai").strip("/") or ".ai")
+except Exception: print(".ai")' "$top/.ai-layout.json" 2>/dev/null)
+if [ -n "$running" ] && [ -f "$top/${pw_root:-.ai}/.templates.lock" ]; then
+  lockv=$(sed -n 's/^skill-version //p' "$top/${pw_root:-.ai}/.templates.lock" | head -1)
+  ut=$(bash "$HERE/update-templates.sh" --into "$top" --check 2>&1) ||
+    warn "templates: behind project-workflow $running (lock ${lockv:-unknown}): $(printf '%s' "$ut" | tail -1 | sed 's/^update-templates.sh: //'). FIX (agent): in a task, bash $HERE/update-templates.sh --into . --write (what each release asks: $(cd "$HERE/.." && pwd)/CHANGELOG.md)"
 fi
 
 # tracker and config

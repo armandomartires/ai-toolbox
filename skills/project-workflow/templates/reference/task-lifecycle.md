@@ -22,6 +22,8 @@ The status is one of `not started`, `in progress`, `review`, `blocked`, `complet
 
 **The brief's `**Status**:` line is the only place a task's state is written.** Start it with one of those words. `20.PLAN.md` and `30.ROADMAP.md` are generated from it (`generated-sections.md`): closing a task is editing its brief and running `ai_index.py generate`, never editing the plan or roadmap by hand.
 
+**On a branch that takes merge requests only, a task closes in its own merge request.** Its last commit sets the brief to `completed`, so the merge completes it; `review` is for a task waiting on the owner with no merge request yet. A follow-up merge request only to close a brief is for a task merged without that line.
+
 ## Promoting an ad-hoc item
 
 1. Create the task brief.

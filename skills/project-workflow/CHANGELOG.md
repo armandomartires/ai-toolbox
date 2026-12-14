@@ -1,0 +1,65 @@
+# project-workflow — what each release asks of adopted projects
+
+Newest first. Every entry ends with one `Adopted projects:` line: the one
+thing a project that adopted the session model does to catch up, or `nothing
+to do`. A release changes no project by itself (ADR-0075 clause 4); the start
+check (`doctor.sh`) warns `templates: behind` when a project's copied templates
+are older than the running release, and `vendored:` when its vendored copy is.
+
+Catching up is one task in the project, never a hand edit:
+
+```
+bash $PW/update-templates.sh --into . --write
+bash $PW/vendor-skill.sh --into . --dest <its vendored path> --write   # only if it vendors one
+```
+
+While the rollout is in progress, template changes are held on master and
+released together: a version bump that changes a template is a release.
+
+Earlier releases: git history of `skills/project-workflow/SKILL.md`.
+
+## 13.7.0 — 2026-12-14 (S019.T050)
+
+- `worktree.sh list` marks a desktop-app worktree (`.claude/worktrees/<slug>`)
+  as an expected start, not NESTED; `remove <slug>` finds it by name.
+- `doctor.sh`: a stale copy vendored in the repository is `FIX (agent)`
+  (`vendored:`); a project whose copied templates are behind gets one
+  `templates:` warning naming the catch-up command.
+- Templates: `session-rules.md` (archiving a session does not remove its app
+  worktree; a brief is `completed` in its own merge request) and
+  `task-lifecycle.md` (the same rule).
+
+Adopted projects: run `update-templates.sh --into . --write`, and re-vendor a vendored copy.
+
+## 13.6.4 — 2026-12-14 (S019.T047)
+
+- Every task writes and commits its handover, adapter or not.
+- Template: `session-rules.md`. The scaffold's `AGENTS.md` Sessions sentence changed.
+
+Adopted projects: run `update-templates.sh --into . --write`, re-vendor a vendored copy, and replace `AGENTS.md`'s Sessions sentence with the scaffold's.
+
+## 13.6.3 — 2026-12-14 (S019.T041)
+
+- `doctor.sh` skips a synced plugin that is only available to install.
+
+Adopted projects: nothing to do.
+
+## 13.6.2 — 2026-12-14 (S019.T040)
+
+- The start check counts the skill's source template as its session rules (ai-toolbox only).
+
+Adopted projects: nothing to do.
+
+## 13.6.1 — 2026-12-14 (S019.T039)
+
+- The start check names `session-rules.md` only where it exists.
+
+Adopted projects: nothing to do.
+
+## 13.6.0 — 2026-12-14 (S019.T038)
+
+- The pilot's findings: `session.gate` as a list, `session.branch_tool`, the
+  `copies` and `main checkout` warnings, the app-worktree note.
+- Templates: `session-rules.md`, `generated-sections.md`.
+
+Adopted projects: run `update-templates.sh --into . --write`, and re-vendor a vendored copy.

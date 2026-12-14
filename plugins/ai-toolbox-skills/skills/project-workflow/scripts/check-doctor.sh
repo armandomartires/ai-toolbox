@@ -84,7 +84,7 @@ check "D16 up to date again: the note says so, exit 0" "$([ "$rc" -eq 0 ] && gre
 git -C "$M" worktree add -q -b claude/bold-oak "$M/.claude/worktrees/bold-oak" >/dev/null 2>&1
 doc "$M/.claude/worktrees/bold-oak"
 check "D6 an app-made worktree on claude/*: a note with the instruction, exit 0 (S019.T038)" \
-  "$([ "$rc" -eq 0 ] && grep -q '^note worktree: .*app-made.*worktree.sh add.*never edit this one' <<<"$out"; echo $?)" "rc=$rc $out"
+  "$([ "$rc" -eq 0 ] && grep -q '^note worktree: .*app-made.*worktree.sh add.*never edit this one; archiving the session leaves it, worktree.sh remove <slug>' <<<"$out"; echo $?)" "rc=$rc $out"
 git -C "$M" worktree add -q -b agent/claude/S001.T005 "$M-worktrees/S001.T005" >/dev/null 2>&1
 doc "$M-worktrees/S001.T005"
 check "D17 a task worktree on agent/<tool>/S###.T###: exit 0" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
@@ -103,6 +103,34 @@ doc "$W"
 check "D19 a synced copy installed automatically: still a copies warning" \
   "$([ "$rc" -eq 1 ] && grep -q '^WARN copies: .*2.1.0 at ~/.claude/plugins/synced/org1/oldpw' <<<"$out"; echo $?)" "rc=$rc $out"
 rm -rf "$HOME/.claude"
+# A copy vendored in this repository is the agent's to re-vendor, not the
+# owner's (S019.T050); the skill's own source tree is neither.
+mkdir -p "$W/tools/project-workflow"
+printf -- '---\nname: project-workflow\nmetadata:\n  version: "9.0.0"\n---\n' > "$W/tools/project-workflow/SKILL.md"
+git -C "$W" add tools && git -C "$W" commit -qm vendored
+doc "$W"
+check "D20 a vendored copy at another version: a vendored warning, fix by the agent, no copies warning" \
+  "$([ "$rc" -eq 1 ] && grep -q '^WARN vendored: .*9.0.0 at tools/project-workflow.*FIX (agent): in this task.*vendor-skill.sh' <<<"$out" && ! grep -q '^WARN copies' <<<"$out"; echo $?)" "rc=$rc $out"
+mkdir -p "$W/skills" && git -C "$W" mv tools/project-workflow skills/project-workflow
+git -C "$W" commit -qm source
+doc "$W"
+check "D20 the skill's own source (skills/project-workflow, no VENDORED.md): no warning" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
+git -C "$W" rm -rq skills && git -C "$W" commit -qm unvendor
+
+# An adopted project (a templates lock) behind the running release gets one
+# warning naming the command that catches up (S019.T050).
+mkdir -p "$W/.ai"
+bash "$HERE/update-templates.sh" --into "$W" --write >/dev/null 2>&1
+doc "$W"
+check "D21 templates current with the release: no templates warning" \
+  "$([ "$rc" -eq 0 ] && ! grep -q '^WARN templates' <<<"$out"; echo $?)" "rc=$rc $out"
+echo "an earlier release" > "$W/.ai/reference/tracker.md"
+h=$(sha256sum "$W/.ai/reference/tracker.md" | cut -d' ' -f1)
+sed -i "s|^[0-9a-f]*  reference/tracker.md\$|$h  reference/tracker.md|" "$W/.ai/.templates.lock"
+doc "$W"
+check "D21 templates behind the release: one warning with the catch-up command and the CHANGELOG" \
+  "$([ "$rc" -eq 1 ] && [ "$(grep -c '^WARN templates' <<<"$out")" -eq 1 ] && grep -q '^WARN templates: behind .*FIX (agent): in a task, .*update-templates.sh --into . --write .*CHANGELOG.md' <<<"$out"; echo $?)" "rc=$rc $out"
+rm -rf "$W/.ai"
 
 printf '{"session": {"bogus": 1}}\n' > "$W/.ai-workflow.json"
 doc "$W"

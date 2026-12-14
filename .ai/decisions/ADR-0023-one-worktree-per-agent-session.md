@@ -46,6 +46,13 @@ the human's decision. Two additions; no clause is changed and clause 5 holds.
   fixable from this repository: in WSL the task's worktree is
   `worktree.sh add S###.T###`, and the session works there by path
   (`ADR-0073`).
+- **Amended 2026-12-14** (`S019.T050`, the owner's decision): **an app-made
+  worktree is a session's expected starting point, not a nested violation.**
+  `worktree.sh list` marks `<repo>/.claude/worktrees/<slug>` `app worktree`,
+  never NESTED or foreign, and `remove <slug>` finds it by name under the same
+  refusal. Archiving the session does **not** remove it (seen 2026-12-14 in
+  llm-lab-console); `worktree.sh remove <slug>` does. Other nested worktrees
+  stay forbidden.
 
 **What ratification covers.** All five Decision clauses. **Clause 2 is the one
 that needed the signature**, and it is the one that changes a stated rule in

@@ -15,10 +15,13 @@
 #                                     branch starts at <rev>, else at
 #                                     origin/<trunk> after a fetch
 #   worktree.sh list                  every worktree; marks the main checkout,
+#                                     a harness's own (app worktree), other
 #                                     NESTED ones and foreign branch prefixes
 #   worktree.sh remove <name|path>    remove it (a name, or a path to ANY
 #                                     worktree: claude/*, codex/*, detached),
-#                                     refusing if work would be lost
+#                                     refusing if work would be lost; a name
+#                                     is looked up beside the repository, then
+#                                     among the app's (.claude/worktrees/)
 #
 # Owned by project-workflow (ADR-0073 in ai-toolbox): run it from the installed
 # skill in any project. The trunk is origin/HEAD's branch, else main, else
@@ -222,9 +225,11 @@ print("list" if isinstance(v,list) else "")' 2>/dev/null)
       function emit() {
         if (p == "") return
         m = ""
+        app = 0
         if (p == repo) m = "   <- main checkout"
+        else if (index(p, repo "/.claude/worktrees/") == 1) { app = 1; m = "   <- app worktree (expected start; never work in it)" }
         else if (index(p, repo "/") == 1) m = "   <- NESTED (inside the repo; ADR-0023 forbids this)"
-        if (p != repo && b != "(detached)" && index(b, "agent/") != 1) m = m "   <- foreign prefix"
+        if (p != repo && !app && b != "(detached)" && index(b, "agent/") != 1) m = m "   <- foreign prefix"
         printf "  %-60s %s%s\n", p, b, m
       }
       /^worktree /{p=substr($0,10)}
@@ -249,7 +254,13 @@ print("list" if isinstance(v,list) else "")' 2>/dev/null)
         path="${path%/}" ;;
       *)
         name_ok "$arg" || { echo "worktree.sh: need a name of [A-Za-z0-9._-] or a path" >&2; exit 2; }
-        path="$WT_ROOT/$arg" ;;
+        path="$WT_ROOT/$arg"
+        # A harness's own worktree (the desktop app's .claude/worktrees/<slug>),
+        # by name too: archiving a session leaves it behind (S019.T050).
+        if ! git worktree list --porcelain | grep -qxF "worktree $path" &&
+           git worktree list --porcelain | grep -qxF "worktree $REPO/.claude/worktrees/$arg"; then
+          path="$REPO/.claude/worktrees/$arg"
+        fi ;;
     esac
 
     # What git itself says this worktree is: its branch, or detached, and

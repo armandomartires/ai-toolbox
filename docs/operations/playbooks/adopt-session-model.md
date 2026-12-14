@@ -6,9 +6,12 @@ per project. The runbook's *Adopting the session model* section says which
 projects can adopt now and which need a move first; do its *Once per host*
 steps before you send it.
 
-The commands were checked against `ai-toolbox-skills` 0.2.0 on a scratch
-project (`S020.T012`), then revised for 0.2.1 after the first real adoption,
-llm-lab-console (`S019.T038`). Where they diverge, the runbook wins.
+Checked against `ai-toolbox-skills` 0.2.7 (`project-workflow` 13.7.0): first
+on a scratch project (`S020.T012`), then revised after llm-lab-console's
+adoption (`S019.T038`) and its second pass (`S019.T050`).
+`scripts/check-adoption-prompt.py` fails once a release is newer than the one
+named here, so a copy that names an older release is an old copy. Where the
+commands diverge, the runbook wins.
 
 ---
 
@@ -18,7 +21,7 @@ For: the managing agent of any ongoing project
 From: Armando (owner), drafted with Claude on 2026-12-13, revised 2026-12-14
 
 You manage this repository. Bring it onto the session operating model that
-ai-toolbox ships in `ai-toolbox-skills` 0.2.5 (`project-workflow` 13.6.4),
+ai-toolbox ships in `ai-toolbox-skills` 0.2.7 (`project-workflow` 13.7.0),
 without disturbing work in flight.
 
 Follow this repository's own rules throughout: AGENTS.md, the conventions
@@ -72,8 +75,8 @@ adoption cannot pass step 5: step 1 stops for it.
 
 If this session started in a worktree the app made (`.claude/worktrees/<slug>`
 on `claude/<slug>`), that is expected: never edit, commit in or land it. Work
-in the task's worktree (step 2) by its path. The app removes its own worktree
-when I archive the session.
+in the task's worktree (step 2) by its path. Archiving the session does not
+remove the app's worktree; `worktree.sh remove <slug>` does, afterwards.
 
 The ai-toolbox runbook decides the adoption steps:
 <https://github.com/armandomartires/ai-toolbox/blob/master/docs/operations/runbook.md#adopting-the-session-model>.
@@ -186,8 +189,8 @@ failed fetch starts it at the last-fetched one and says so. Work there.
    - `"home_exception": "<why>"`, only if I have agreed that this checkout
      stays away from its home.
 5. **Vendored copy.** If step 1 found a copy of `project-workflow` vendored
-   here, re-vendor it in this task so CI runs the same version as the
-   templates: `bash $PW/vendor-skill.sh --into . --dest <its path> --write`
+   here, re-vendoring it is your step, in this task, not a follow-up and not
+   mine, so CI runs the same version as the templates: `bash $PW/vendor-skill.sh --into . --dest <its path> --write`
    (add `--adopt` if it has no `VENDORED.md`). Run the project's gate after.
 6. **Plan tables.** If they are hand-written, add the adoption task's row by
    hand and write the brief of the follow-up task that converts them.
@@ -207,7 +210,8 @@ For each worktree, branch and session found in step 1, propose one of:
 
 Wait for my answer on anything you did not start yourself. Then remove each
 worktree whose branch is merged, with `bash $PW/worktree.sh remove <name>`. It
-refuses when work would be lost.
+refuses when work would be lost. An app-made worktree (`.claude/worktrees/<slug>`)
+goes the same way, by its slug: archiving its session does not remove it.
 
 ### 4. Move the checkout (only if it is away from home)
 
@@ -240,13 +244,17 @@ from me. Adoption is done when that session:
 - can state the current objective and the next action, from the repository
   and the latest handover (`bash $PW/handover.sh read`) alone;
 - finds that `doctor.sh` passed at its start with exit 0 (`note` lines
-  only), or exit 1 whose every warning is an owner step already listed in
-  your report.
+  only, the app-worktree note among them), or exit 1 whose every warning is
+  an owner step already listed in your report. A `vendored:` or `templates:`
+  warning is never one: the vendored copy and the templates are current
+  before the proof.
 
 ## Finish
 
 Close the adoption task with the standard task report, written to its
-handover with `handover.sh write`. Do not report it done before you have read
+handover with `handover.sh write`. Where the default branch takes merge
+requests only, set the brief to `completed` in the task's own merge request:
+merging it completes the task, with no second merge request to close it. Do not report it done before you have read
 the result of its pipeline or merge request checks: put that result in the
 report, or the reason you could not read it. Add:
 

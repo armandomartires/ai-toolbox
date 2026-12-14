@@ -821,8 +821,9 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.5
-(project-workflow 13.6.4, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.7
+(project-workflow 13.7.0, after the llm-lab-console pilot, `S019.T038`, and its
+second pass, `S019.T050`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one
 task there**. This repository edits no other.
 
@@ -842,8 +843,10 @@ task there**. This repository edits no other.
 
 #### Stale copies of project-workflow
 
-`doctor.sh` warns `copies:` when a copy a session can load, or one vendored
-in the project, is at another version than the one running. By kind:
+`doctor.sh` warns `copies:` when a copy a session on this host can load is
+at another version than the one running, an owner step; and `vendored:` when
+the project vendors one, the agent's step in the task at hand (`S019.T050`).
+By kind:
 
 - A **synced plugin** (`~/.claude/plugins/synced/<org>/<plugin>/`) comes
   from claude.ai: the organization library or the account's own uploads.
@@ -859,8 +862,29 @@ in the project, is at another version than the one running. By kind:
 - A **linked skill** (`~/.claude/skills/`, `~/.agents/skills/`,
   `~/.config/opencode/skills/`): pull the ai-toolbox checkout it links to,
   then `scripts/install.sh`.
-- A **vendored copy** in a project, which its CI runs: re-vendor it in that
-  project's adoption task, `bash $PW/vendor-skill.sh --into . --write`.
+- A **vendored copy** in a project, which its CI runs: the project's agent
+  re-vendors it in its adoption or catch-up task,
+  `bash $PW/vendor-skill.sh --into . --dest <its path> --write`.
+
+#### After a release
+
+Each release of project-workflow says in its `CHANGELOG.md` what it asks of
+adopted projects, or `nothing to do`; `scripts/check-release-notes.py` fails
+a version with no entry. In an adopted project (one with `.templates.lock`),
+`doctor.sh` warns `templates: behind` once its copied templates are older
+than the running release, and names the command: `bash $PW/update-templates.sh
+--into . --write`, in a task of that project. While the rollout is in
+progress, template changes are batched: they reach projects only in a
+release, so one catch-up task covers several.
+
+#### The desktop app's worktrees
+
+The desktop app on WSL starts each session in `<repo>/.claude/worktrees/<slug>`
+on `claude/<slug>`; `ADR-0023`'s hook cannot move it. That is the session's
+expected start (`ADR-0023`, amended by `S019.T050`): `worktree.sh list` marks
+it `app worktree`, the session works in its task's worktree by path, and
+archiving the session does **not** remove it. Afterwards, `bash
+$PW/worktree.sh remove <slug>` does, refusing while it holds work.
 
 The scripts below are project-workflow's, run from the installed skill
 (`~/.claude/skills/project-workflow/scripts/`, or the client's equivalent);

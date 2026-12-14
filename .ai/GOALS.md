@@ -778,6 +778,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T048_GovernanceSpecDrift.md
 - [x] S019.T049 — build-plugin.py keeps each built file's executable bit, and --check catches a wrong one (B-081)
   .ai/tasks/S019.T049_BuildPluginExecBit.md
+- [x] S019.T050 — Second-pass findings: app worktrees, release catch-up, closing a brief in its MR
+  .ai/tasks/S019.T050_SecondPassFindings.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

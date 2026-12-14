@@ -166,6 +166,21 @@ out="$(scripts/worktree.sh remove "$wt/fq" 2>&1)"; rc=$?
 check "W9 a branch outside agent/claude/codex/worktree-* is refused"   "$( [ "$rc" -eq 1 ] && [ -d "$wt/fq" ] && git show-ref --verify --quiet refs/heads/feature/q; echo $?)" "$out"
 git worktree remove --force "$wt/fq" >/dev/null 2>&1; git branch -D feature/q >/dev/null 2>&1
 
+# W9b (S019.T050): a desktop-app worktree (.claude/worktrees/<slug>) is listed
+# as expected, not NESTED or foreign, and `remove <slug>` finds it by name,
+# still refusing when work would be lost.
+git worktree add -q -b claude/calm-fox "$tmp/repo/.claude/worktrees/calm-fox" >/dev/null 2>&1
+git worktree add -q -b claude/busy-owl "$tmp/repo/.claude/worktrees/busy-owl" >/dev/null 2>&1
+(cd "$tmp/repo/.claude/worktrees/busy-owl" && echo o > o && git add o && git commit -qm o) >/dev/null 2>&1
+out="$(scripts/worktree.sh list 2>&1)"
+app_line="$(grep -F "worktrees/calm-fox" <<<"$out" | head -1)"
+check "W9b list calls an app worktree expected, not NESTED or foreign"   "$(has_s "$app_line" 'app worktree' && ! has_s "$app_line" NESTED && ! has_s "$app_line" 'foreign prefix'; echo $?)" "$out"
+out="$(scripts/worktree.sh remove calm-fox 2>&1)"; rc=$?
+check "W9b remove <slug> removes a clean app worktree and its branch"   "$( [ "$rc" -eq 0 ] && [ ! -e "$tmp/repo/.claude/worktrees/calm-fox" ] && ! git show-ref --verify --quiet refs/heads/claude/calm-fox; echo $?)" "$out"
+out="$(scripts/worktree.sh remove busy-owl 2>&1)"; rc=$?
+check "W9b remove <slug> refuses an app worktree with an unlanded commit"   "$( [ "$rc" -eq 1 ] && [ -d "$tmp/repo/.claude/worktrees/busy-owl" ]; echo $?)" "$out"
+git worktree remove --force "$tmp/repo/.claude/worktrees/busy-owl" >/dev/null 2>&1; git branch -D claude/busy-owl >/dev/null 2>&1
+
 # W10: the hooks, fed JSON the way Claude Code does, through this host's python3.
 slug=bold-oak-a3f2
 so="$tmp/hook.stderr"

@@ -1484,10 +1484,15 @@ fi
 # The adoption prompt (S020.T012) goes to other projects' agents unchanged.
 # WHAT THIS PROVES: it keeps no draft placeholder, and every $PW script,
 # subcommand, flag and skill file it names exists in project-workflow as
-# shipped. WHAT IT DOES NOT PROVE: that the steps are right; that was the
+# shipped, and the release it names is the current one (S019.T050). WHAT IT
+# DOES NOT PROVE: that the steps are right; that was the
 # scratch-project run recorded in the brief.
 python3 scripts/check-adoption-prompt.py --self-test || { echo "ADOPTION-PROMPT: self-test failed"; fail=1; }
 python3 scripts/check-adoption-prompt.py || fail=1
+# project-workflow's CHANGELOG.md (S019.T050): every release says what it asks
+# of adopted projects, so a version bump with no entry fails here.
+python3 scripts/check-release-notes.py --self-test || { echo "RELEASE-NOTES: self-test failed"; fail=1; }
+python3 scripts/check-release-notes.py || fail=1
 if ! TRACKER_MODE="$(bash skills/project-workflow/scripts/tracker.sh check 2>&1)" \
    || [ "$TRACKER_MODE" != files ]; then
   echo "TRACKER: this repository's tracker.conf must say files (ADR-0037); got: $TRACKER_MODE"

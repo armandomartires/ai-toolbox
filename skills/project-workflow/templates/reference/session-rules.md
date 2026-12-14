@@ -69,9 +69,9 @@ create a worktree per session under their own name (Claude Code's desktop app
 in WSL: `.claude/worktrees/<slug>` on `claude/<slug>`); the session starts
 there, which is expected. Make the task's worktree with `worktree.sh add
 S###.T###` and work in it by its path. Never edit, commit in or land the
-harness's worktree: the app removes it, and its branch, when the owner
-archives the session. One left behind with no commits of its own goes with
-`worktree.sh remove <its path>`.
+harness's worktree. Archiving the session does not remove it: once the
+session is archived, `worktree.sh remove <slug>` does, and refuses while it
+holds work that would be lost.
 
 The task's branch is `agent/S###.T###`, or `agent/<tool>/S###.T###` where
 `.ai-workflow.json` sets `session.branch_tool` (a merge service that expects
@@ -95,3 +95,7 @@ Vault check, which logs in; the start check sends no token.
    request of its own, off the default branch: it qualifies for the docs-only
    fast lane where that is on (`agent-mr-flow.md`), and beside code it does
    not.
+4. Where the default branch takes merge requests only, the task's own merge
+   request sets its brief to `completed`: merging it completes the task, and a
+   rejected one never lands. A second merge request only closes a task merged
+   without that line (`task-lifecycle.md`).
