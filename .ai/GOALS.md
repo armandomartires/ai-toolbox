@@ -760,6 +760,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T039_StartCheckRulesLine.md
 - [x] S019.T040 — The start check names the skill's source template in ai-toolbox itself
   .ai/tasks/S019.T040_StartCheckSourceRules.md
+- [x] S019.T041 — doctor.sh's copies warning skips synced plugins only available to install
+  .ai/tasks/S019.T041_CopiesSkipAvailable.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

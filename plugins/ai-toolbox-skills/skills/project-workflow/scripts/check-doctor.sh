@@ -93,6 +93,15 @@ printf -- '---\nname: project-workflow\nmetadata:\n  version: "2.1.0"\n---\n' > 
 doc "$W"
 check "D18 a synced plugin copy at another version: a warning naming it, fix by the owner" \
   "$([ "$rc" -eq 1 ] && grep -q '^WARN copies: .*2.1.0 at ~/.claude/plugins/synced/org1/oldpw/skills/project-workflow.*FIX (owner)' <<<"$out"; echo $?)" "rc=$rc $out"
+# Synced but only "available": downloaded, never loaded (S019.T041).
+printf '{"server_plugin_id":"p1","marketplace_name":"My Uploads","installation_preference":"available","marketplace_kind":"account_uploads"}' > "$HOME/.claude/plugins/synced/org1/oldpw.meta.json"
+doc "$W"
+check "D19 a synced copy only available to install: no copies warning, exit 0" \
+  "$([ "$rc" -eq 0 ] && ! grep -q '^WARN copies' <<<"$out"; echo $?)" "rc=$rc $out"
+printf '{"server_plugin_id":"p1","marketplace_name":"Organization library","installation_preference":"auto_install","marketplace_kind":"org_library"}' > "$HOME/.claude/plugins/synced/org1/oldpw.meta.json"
+doc "$W"
+check "D19 a synced copy installed automatically: still a copies warning" \
+  "$([ "$rc" -eq 1 ] && grep -q '^WARN copies: .*2.1.0 at ~/.claude/plugins/synced/org1/oldpw' <<<"$out"; echo $?)" "rc=$rc $out"
 rm -rf "$HOME/.claude"
 
 printf '{"session": {"bogus": 1}}\n' > "$W/.ai-workflow.json"

@@ -821,8 +821,8 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.3
-(project-workflow 13.6.2, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.4
+(project-workflow 13.6.3, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one
 task there**. This repository edits no other.
 
@@ -846,10 +846,14 @@ task there**. This repository edits no other.
 in the project, is at another version than the one running. By kind:
 
 - A **synced plugin** (`~/.claude/plugins/synced/<org>/<plugin>/`) comes
-  from the claude.ai organization library. Turn it off on claude.ai, where
-  it is enabled: a synced plugin is downloaded again at each launch, so
-  deleting its folder does nothing, and `syncClaudeAiPlugins: false` would
-  stop every synced plugin, not one.
+  from claude.ai: the organization library or the account's own uploads.
+  Every one is downloaded, but a session loads only those whose
+  `<plugin>.meta.json` says `"installation_preference":"auto_install"`; one
+  that says `"available"` is not loaded, and `doctor.sh` skips it
+  (`S019.T041`). Turn a loaded one off in the organization library on
+  claude.ai: it is downloaded again at each launch, so deleting its folder
+  does nothing, and `syncClaudeAiPlugins: false` would stop every synced
+  plugin, not one.
 - A **marketplace plugin** (`~/.claude/plugins/cache/...`): `claude plugin
   uninstall <plugin>`, or update it.
 - A **linked skill** (`~/.claude/skills/`, `~/.agents/skills/`,

@@ -16,7 +16,8 @@
 #       default branch, has uncommitted changes, or is behind the last-fetched
 #       origin/<default> (S019.T038);
 #     - copies of project-workflow a session can load, or one vendored in the
-#       repository, differ in version from the one running (S019.T038);
+#       repository, differ in version from the one running (S019.T038); a
+#       synced plugin only "available" to install is not loaded (S019.T041);
 #     - tracker.sh check fails; .ai-layout.json or .ai-workflow.json does not
 #       parse or is refused by ai_index.py; the repository has no origin;
 #     - Vault, where the project uses it (secrets.conf backend vault, or a
@@ -135,10 +136,16 @@ if [ -n "$running" ]; then
   )
   while IFS= read -r f; do
     v=$(ver_of "$f"); [ -n "$v" ] && [ "$v" != "$running" ] || continue
+    # A synced plugin is downloaded whether or not it is on; its <plugin>.meta.json
+    # says "available" when a session does not load it (S019.T041).
+    case "$f" in "$HOME"/.claude/plugins/synced/*)
+      meta="${f%/skills/project-workflow/SKILL.md}.meta.json"
+      grep -qE '"installation_preference" *: *"available"' "$meta" 2>/dev/null && continue ;;
+    esac
     d=${f%/SKILL.md}; d=${d/#$HOME/\~}; d=${d/#$top\//}
     diff="${diff:+$diff, }$v at $d"
   done <<<"$copies"
-  [ -z "$diff" ] || warn "copies: project-workflow $running is running, but $diff. FIX (owner): turn synced plugin copies off on claude.ai, update or remove the others, and re-vendor a vendored copy with vendor-skill.sh (runbook, Stale copies of project-workflow)"
+  [ -z "$diff" ] || warn "copies: project-workflow $running is running, but $diff. FIX (owner): turn a synced plugin off in the claude.ai organization library, update or remove the others, and re-vendor a vendored copy with vendor-skill.sh (runbook, Stale copies of project-workflow)"
 fi
 
 # tracker and config
