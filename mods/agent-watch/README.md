@@ -67,6 +67,8 @@ Since 0.14.0 (`S019.T023`) the pane shows each agent's model (a short name: `opu
 
 ## Not yet verified
 
+Version 0.15.1 (`S019.T042`): with no surface attached, the pane's open at a session's start and a press on the band (its step, queue and ORCH words, and an agent's glyph) say nothing. Before, the rejected `$.ui.open` or `$.ui.view` left `agent-watch ui.open: no-surface: …` in the transcript, seen at the start of a desktop-app session on 2026-12-14. Tested in the mod test kit.
+
 Version 0.15.0 (`S019.T031`): the mod follows your Claude Code theme through theme keys (`ADR-0071`): the design module is the shared `design.tsx`, no hex colour is left, no fill is painted (the selected row is primary and bold), and `/agent-watch theme dark|light|auto` is gone (a `theme` argument now opens the pane like any other). The sunburst is monochrome (above); the terminal's braille cells use the default colour and dot patterns. Tested in the mod test kit; not yet seen live.
 
 Versions 0.14.1 and 0.14.2 (`S019.T023`): tokens with no model record (an agent counted before 0.14.0) are written `tok unpriced` in `/agent-watch cost` and make the pane's COST read `$x+`, never a plain figure that leaves them out. Tested in the mod test kit; 0.14.0 was seen live on 2026-12-12.

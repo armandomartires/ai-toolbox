@@ -122,8 +122,9 @@ export const register: Register = on => {
     // The pane first: a session the desktop app hosts through the SDK reports
     // no person at the prompt, yet draws panes, and with no surface to draw
     // it the pane waits undrawn. `/agents` is a name Claude Code ships, so the
-    // command is `/agent-watch`.
-    void $.ui.open({ id: PANE, title: TITLE })
+    // command is `/agent-watch`. With no surface attached the open rejects
+    // (`no-surface`), and nothing is said (S019.T042).
+    void $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
     await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: '[cost]' })
     await refresh($).catch(() => undefined)
 

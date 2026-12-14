@@ -25,6 +25,13 @@ const policy = atom({ plugin: 'task-orchestrator', key: 'policy' } as const, 'ba
 /** The widest the meter grows; it shrinks with the band. */
 const BAR_MAX = 20
 
+/**
+ * A press's ask for the pane or a transcript, settled here: with no surface
+ * attached the engine rejects it (`no-surface`), and the band then says
+ * nothing rather than leave an error in the transcript (S019.T042).
+ */
+const quietly = (asked: Promise<unknown>) => void asked.catch(() => undefined)
+
 /** The state a ledger task is drawn in: the Sessions panel's own words, so its glyph and colour are the panel's. */
 const taskState = (status: string) => (status === 'queued' ? 'pending' : status)
 
@@ -85,11 +92,11 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   // opens the Agents pane. No hotkeys: a bare digit in an empty composer
   // would press one.
   const icons = running.map(row => (
-    <Button key={`band-agent-${row.id}`} plain onPress={() => void $.ui.view({ agentId: row.id })}>
+    <Button key={`band-agent-${row.id}`} plain onPress={() => quietly($.ui.view({ agentId: row.id }))}>
       <Text {...paint(memberTone(sessions, row.id))}>{`${iconOf('agent', row.status, tick)} `}</Text>
     </Button>
   ))
-  const openPane = () => void $.ui.open({ id: PANE, title: TITLE })
+  const openPane = () => quietly($.ui.open({ id: PANE, title: TITLE }))
 
   // Orchestration on with nothing tracked: the band says it is on and idle.
   if (total === 0 && running.length === 0 && !isRun) {
@@ -112,7 +119,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
       const text = <Text {...paint(stateTone(taskState(task.status), ledgerBadge(task.status)))}>{stateGlyph(taskState(task.status), ledgerBadge(task.status))}</Text>
       // A running mark opens its agent's transcript.
       return task.status === 'running' && task.agentId !== undefined ? (
-        <Button key={`band-agent-${task.agentId}`} plain onPress={() => void $.ui.view({ agentId: task.agentId })}>
+        <Button key={`band-agent-${task.agentId}`} plain onPress={() => quietly($.ui.view({ agentId: task.agentId }))}>
           {text}
         </Button>
       ) : (
@@ -132,7 +139,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
     const workers = workersOf(orchTasks)
     const others = running.filter(row => !isOrchWorker(row, workers))
     const otherIcons = others.map(row => (
-      <Button key={`band-agent-${row.id}`} plain onPress={() => void $.ui.view({ agentId: row.id })}>
+      <Button key={`band-agent-${row.id}`} plain onPress={() => quietly($.ui.view({ agentId: row.id }))}>
         <Text {...paint(memberTone(sessions, row.id))}>{`${iconOf('agent', row.status, tick)} `}</Text>
       </Button>
     ))
