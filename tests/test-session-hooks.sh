@@ -135,5 +135,23 @@ run PreToolUse "$(P s3 "$W" 'git push')"
 check "P5 a failing full check is told to the model, not a denial" \
   "$([ "$rc" -eq 0 ] && [[ "$out" == *additionalContext* ]] && [[ "$out" == *"WARN vault"* ]] && ! grep -qE '"permissionDecision"' <<<"$out"; echo $?)" "rc=$rc $out"
 
+# P6 (S019.T052): a session in the desktop app's worktree, which holds a stale
+# vendored copy, pushes from its task's worktree: the check runs there.
+printf 'import sys\nopen("%s", "a").write(" ".join(sys.argv[1:]) + "\\n")\nprint("vault: stub reachable")\n' "$CALLS" > "$T/vault_secrets.py"
+A="$M/.claude/worktrees/calm-fox"
+git -C "$M" worktree add -q -b claude/calm-fox "$A" >/dev/null 2>&1
+mkdir -p "$A/tools/project-workflow"
+printf -- '---\nname: project-workflow\nmetadata:\n  version: "9.0.0"\n---\n' > "$A/tools/project-workflow/SKILL.md"
+( cd "$A" && git add -A && git commit -qm stale ) >/dev/null
+run PreToolUse "$(P s6 "$A" "cd $W && git push origin HEAD:main")"
+check "P6 cd <task worktree> && git push: checked there, not in the app's worktree" \
+  "$([ "$rc" -eq 0 ] && [[ "$out" != *vendored* ]] && [ -e "$(git -C "$W" rev-parse --absolute-git-dir)/project-workflow-doctor-full.s6" ]; echo $?)" "rc=$rc $out"
+run PreToolUse "$(P s7 "$A" "git -C $W push origin HEAD:main")"
+check "P6 git -C <task worktree> push: checked there" \
+  "$([ "$rc" -eq 0 ] && [[ "$out" != *vendored* ]] && [ -e "$(git -C "$W" rev-parse --absolute-git-dir)/project-workflow-doctor-full.s7" ]; echo $?)" "rc=$rc $out"
+run PreToolUse "$(P s8 "$A" "git push origin HEAD:claude/calm-fox")"
+check "P6 a plain push from the app's worktree is checked there (the fixture is real)" \
+  "$([ "$rc" -eq 0 ] && [[ "$out" == *"WARN vendored"* ]]; echo $?)" "rc=$rc $out"
+
 echo "test-session-hooks.sh: $cases cases, $fails failed"
 [ "$fails" -eq 0 ]

@@ -18,6 +18,14 @@ released together: a version bump that changes a template is a release.
 
 Earlier releases: git history of `skills/project-workflow/SKILL.md`.
 
+## 13.7.2 — 2026-12-14 (S019.T052)
+
+- The pre-push check (`adapters/claude-code/pre-push.sh`) runs `doctor.sh
+  --full` in the folder the push names (`cd <path> &&`, `git -C <path>`), not
+  in the session's folder, the desktop app's worktree.
+
+Adopted projects: re-vendor a vendored copy; the templates are unchanged.
+
 ## 13.7.1 — 2026-12-14 (S019.T051)
 
 - `doctor.sh` names a vendored copy by its repository path when the repository
