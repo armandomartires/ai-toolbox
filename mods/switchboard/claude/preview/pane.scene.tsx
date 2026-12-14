@@ -18,24 +18,27 @@ const populate = async ($: EngineInterface, on: On) => {
   on('session.usage', () => ({
     value: { context: { breakdown: { skills: { skillFrontmatter: ['legal:brief', 'legal:review-contract', 'sales:call-prep', 'sales:forecast', 'loop', 'review'].map(name => ({ name })), }, mcpTools: [] } } } as never,
   }))
+  // The plugin folders: the four repo mods load from the checkout at /p (mods/<name>/claude), my-experiment from a
+  // folder of its own. Each declares its topic (my-experiment none: OTHER) and the version the session loads.
   const files: Record<string, string> = {}
-  for (const [name, category] of [['switchboard', 'configuration'], ['agent-watch', 'observability'], ['task-compass', 'planning'], ['task-orchestrator', 'orchestration'], ['my-experiment', '']]) {
-    files[`/mods/${name}/.claude-plugin/plugin.json`] = JSON.stringify(category ? { name, category } : { name })
-    files[`/mods/${name}/hooks/hooks.json`] = '{}'
-  }
-  // The Versions section: a checkout at /p whose manifests are ahead of agent-watch's loaded copy, level with the rest.
-  for (const [name, loaded, manifest] of [['switchboard', '0.8.0', '0.8.0'], ['agent-watch', '0.12.1', '0.13.1'], ['task-compass', '1.0.0', '1.0.0'], ['task-orchestrator', '0.4.0', '0.4.0']]) {
-    files[`/mods/${name}/.claude-plugin/plugin.json`] = JSON.stringify({ name, version: loaded })
-    files[`/p/mods/${name}/claude/.claude-plugin/plugin.json`] = JSON.stringify({ name, version: manifest })
+  const dirs: string[] = []
+  for (const [name, category, version] of [['switchboard', 'configuration', '0.8.0'], ['agent-watch', 'observability', '0.12.1'], ['task-compass', 'planning', '1.0.0'], ['task-orchestrator', 'orchestration', '0.4.0'], ['my-experiment', '', '']]) {
+    const dir = name === 'my-experiment' ? `/mods/${name}` : `/p/mods/${name}/claude`
+    dirs.push(dir)
+    files[`${dir}/.claude-plugin/plugin.json`] = JSON.stringify({ name, ...(category ? { category } : {}), ...(version ? { version } : {}) })
+    files[`${dir}/hooks/hooks.json`] = '{}'
   }
   files['/p/mods/_template/claude/.claude-plugin/plugin.json'] = '{"name":"template","version":"0.1.0"}'
-  mock.env(on, { CLAUDE_CODE_PLUGIN_DIRS: '/mods' })
+  mock.env(on, { CLAUDE_CODE_PLUGIN_DIRS: dirs.join(':') })
   // The Windows CLI hands a path over as `C:\mods\...`; the fixtures are POSIX.
   const posix = (path: string) => path.replace(/^[A-Za-z]:/, '').replaceAll(String.fromCharCode(92), '/')
   on('fs.exists', (_, e) => ({ value: posix(e.path) in files }))
   on('fs.read', (_, e) => (posix(e.path) in files ? { value: files[posix(e.path)] as string } : { deny: 'ENOENT' }))
-  on('fs.list', (_, e) => ({ value: posix(e.path) === '/p/mods' ? ['_template', 'switchboard', 'agent-watch', 'task-compass', 'task-orchestrator'].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) : posix(e.path) === '/mods' ? ['switchboard', 'agent-watch', 'task-compass', 'task-orchestrator', 'my-experiment'].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) : [] }))
+  on('fs.list', (_, e) => ({ value: posix(e.path) === '/p/mods' ? ['_template', 'switchboard', 'agent-watch', 'task-compass', 'task-orchestrator'].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) : [] }))
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  // The Versions section: once the session has loaded agent-watch 0.12.1, the checkout's manifest moves on to 0.13.1,
+  // so its row is stale; the other three stay level with what loaded.
+  files['/p/mods/agent-watch/claude/.claude-plugin/plugin.json'] = JSON.stringify({ name: 'agent-watch', category: 'observability', version: '0.13.1' })
   await $.command.run({ command: 'switchboard', args: 'off mod agent-watch' } as never)
   await $.command.run({ command: 'switchboard', args: 'off skill sales:forecast' } as never)
   await $.command.run({ command: 'switchboard', args: 'list' } as never)

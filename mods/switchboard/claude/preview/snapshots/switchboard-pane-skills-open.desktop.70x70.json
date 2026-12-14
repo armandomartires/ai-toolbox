@@ -1,0 +1,3920 @@
+{
+ "actions": [],
+ "columns": 70,
+ "mod": "switchboard",
+ "rows": 70,
+ "scene": "Switchboard pane, SKILLS open",
+ "surface": "desktop",
+ "tree": {
+  "children": [
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "promptBorder",
+           "borderStyle": "single",
+           "height": 3,
+           "left": -1,
+           "position": "absolute",
+           "top": 0,
+           "width": 72
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "height": 1,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "top": 0,
+         "width": 70
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "promptBorder",
+           "borderStyle": "single",
+           "bottom": 0,
+           "height": 3,
+           "left": -1,
+           "position": "absolute",
+           "width": 72
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "height": 1,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "width": 70
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "promptBorder",
+           "borderStyle": "single",
+           "bottom": -1,
+           "left": 0,
+           "position": "absolute",
+           "top": -1,
+           "width": 3
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "top": 0,
+         "width": 1
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "promptBorder",
+           "borderStyle": "single",
+           "bottom": -1,
+           "position": "absolute",
+           "right": 0,
+           "top": -1,
+           "width": 3
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "right": 0,
+         "top": 0,
+         "width": 1
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "height": 3,
+           "left": -1,
+           "position": "absolute",
+           "top": 0,
+           "width": 72
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "height": 1,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "top": 0,
+         "width": 2
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "bottom": -1,
+           "left": 0,
+           "position": "absolute",
+           "top": -1,
+           "width": 3
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "height": 1,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "top": 0,
+         "width": 1
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "height": 3,
+           "position": "absolute",
+           "right": -1,
+           "top": 0,
+           "width": 72
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "height": 1,
+         "overflow": "hidden",
+         "position": "absolute",
+         "right": 0,
+         "top": 0,
+         "width": 2
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "bottom": -1,
+           "position": "absolute",
+           "right": 0,
+           "top": -1,
+           "width": 3
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "height": 1,
+         "overflow": "hidden",
+         "position": "absolute",
+         "right": 0,
+         "top": 0,
+         "width": 1
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "bottom": 0,
+           "height": 3,
+           "left": -1,
+           "position": "absolute",
+           "width": 72
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "height": 1,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "width": 2
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "bottom": -1,
+           "left": 0,
+           "position": "absolute",
+           "top": -1,
+           "width": 3
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "height": 1,
+         "left": 0,
+         "overflow": "hidden",
+         "position": "absolute",
+         "width": 1
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "bottom": 0,
+           "height": 3,
+           "position": "absolute",
+           "right": -1,
+           "width": 72
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "height": 1,
+         "overflow": "hidden",
+         "position": "absolute",
+         "right": 0,
+         "width": 2
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "text",
+           "borderStyle": "single",
+           "bottom": -1,
+           "position": "absolute",
+           "right": 0,
+           "top": -1,
+           "width": 3
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "height": 1,
+         "overflow": "hidden",
+         "position": "absolute",
+         "right": 0,
+         "width": 1
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "children": [
+           "SWITCHBOARD"
+          ],
+          "props": {
+           "bold": true,
+           "color": "text",
+           "weight": "bold",
+           "wrap": "truncate-end"
+          },
+          "type": "Text"
+         },
+         {
+          "children": [
+           {
+            "children": [
+             "2 OFF"
+            ],
+            "props": {
+             "color": "subtle",
+             "dimColor": true,
+             "size": "caption",
+             "tabular": true
+            },
+            "type": "Text"
+           }
+          ],
+          "props": {
+           "flexShrink": 0,
+           "marginLeft": 1
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "flexDirection": "row",
+         "justifyContent": "space-between",
+         "width": 66
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "props": {
+           "borderColor": "promptBorder",
+           "borderStyle": "single",
+           "height": 3,
+           "left": -1,
+           "position": "absolute",
+           "top": 0,
+           "width": 68
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "height": 1,
+         "overflow": "hidden",
+         "width": 66
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "MODS"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "5"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "size": "title",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   },
+                   {
+                    "children": [
+                     "NEXT SESSION"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "column",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "paddingLeft": 0,
+                 "width": 15
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "props": {
+                   "borderColor": "promptBorder",
+                   "borderStyle": "single",
+                   "bottom": -1,
+                   "left": 0,
+                   "position": "absolute",
+                   "top": -1,
+                   "width": 3
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "overflow": "hidden",
+                 "width": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "SKILLS"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "6"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "size": "title",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   },
+                   {
+                    "children": [
+                     "NEXT TURN"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "column",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "paddingLeft": 1,
+                 "width": 15
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "props": {
+                   "borderColor": "promptBorder",
+                   "borderStyle": "single",
+                   "bottom": -1,
+                   "left": 0,
+                   "position": "absolute",
+                   "top": -1,
+                   "width": 3
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "overflow": "hidden",
+                 "width": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "CONNECTORS"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "2"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "size": "title",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   },
+                   {
+                    "children": [
+                     "AT ONCE"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "column",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "paddingLeft": 1,
+                 "width": 15
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "props": {
+                   "borderColor": "promptBorder",
+                   "borderStyle": "single",
+                   "bottom": -1,
+                   "left": 0,
+                   "position": "absolute",
+                   "top": -1,
+                   "width": 3
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "overflow": "hidden",
+                 "width": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "OFF"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "2"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "size": "title",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   },
+                   {
+                    "children": [
+                     "OF 13"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "column",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "paddingLeft": 1,
+                 "width": 15
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "width": 66
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "marginTop": 1
+            },
+            "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   "▾"
+                  ],
+                  "props": {
+                   "color": "inactive"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " MODS"
+                  ],
+                  "props": {
+                   "bold": true,
+                   "color": "text",
+                   "weight": "semibold",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "      "
+                        ],
+                        "props": {
+                         "color": "inactive"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "press": {
+                       "plugin": "switchboard"
+                      },
+                      "props": {
+                       "key": "section-mod",
+                       "label": "      ",
+                       "plain": true
+                      },
+                      "type": "Button"
+                     }
+                    ],
+                    "props": {
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "height": 1,
+                   "left": 0,
+                   "overflow": "hidden",
+                   "position": "absolute",
+                   "top": 0,
+                   "width": "100%"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "5 · ○ 1 OFF"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "marginLeft": 1
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "key": "section-mod-head"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               "Takes effect from the next session or reload."
+              ],
+              "props": {
+               "color": "subtle",
+               "dimColor": true,
+               "size": "caption",
+               "wrap": "wrap"
+              },
+              "type": "Text"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " CONFIGURATION"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "               "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-mod:configuration",
+                         "label": "               ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "1"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 50
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 48
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-mod:configuration-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "alt": "SWITCHBOARD ALWAYS ON",
+                       "height": 14,
+                       "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.5\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"0.5\"/></svg>",
+                       "width": 28
+                      },
+                      "type": "Svg"
+                     },
+                     {
+                      "children": [
+                       " SWITCHBOARD"
+                      ],
+                      "props": {
+                       "color": "subtle",
+                       "dimColor": true,
+                       "wrap": "truncate-end"
+                      },
+                      "type": "Text"
+                     },
+                     {
+                      "children": [
+                       "  ALWAYS ON"
+                      ],
+                      "props": {
+                       "color": "subtle",
+                       "dimColor": true,
+                       "size": "caption"
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "alignItems": "center",
+                     "flexDirection": "row"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " OBSERVABILITY"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "               "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-mod:observability",
+                         "label": "               ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "1 · ○ 1 OFF"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 40
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 38
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-mod:observability-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "AGENT-WATCH OFF",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.7\" stroke-width=\"1\"/><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.7\" stroke-width=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " AGENT-WATCH"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  OFF"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                  "
+                            ],
+                            "props": {
+                             "color": "inactive"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "mod-agent-watch",
+                           "label": "                  ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "  ▲"
+                    ],
+                    "props": {
+                     "color": "warning",
+                     "size": "caption"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " off from the next session"
+                    ],
+                    "props": {
+                     "color": "warning",
+                     "size": "caption"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " ORCHESTRATION"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "               "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-mod:orchestration",
+                         "label": "               ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "1"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 50
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 48
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-mod:orchestration-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "TASK-ORCHESTRATOR ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " TASK-ORCHESTRATOR"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                       "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "mod-task-orchestrator",
+                           "label": "                       ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " PLANNING"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "          "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-mod:planning",
+                         "label": "          ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "1"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 55
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 53
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-mod:planning-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "TASK-COMPASS ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " TASK-COMPASS"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                  "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "mod-task-compass",
+                           "label": "                  ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " OTHER"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "       "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-mod:Other",
+                         "label": "       ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "1"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 58
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 56
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-mod:Other-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "MY-EXPERIMENT ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " MY-EXPERIMENT"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                   "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "mod-my-experiment",
+                           "label": "                   ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "flexDirection": "column",
+             "marginTop": 1
+            },
+            "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   "▾"
+                  ],
+                  "props": {
+                   "color": "inactive"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " VERSIONS"
+                  ],
+                  "props": {
+                   "bold": true,
+                   "color": "text",
+                   "weight": "semibold",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "          "
+                        ],
+                        "props": {
+                         "color": "inactive"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "press": {
+                       "plugin": "switchboard"
+                      },
+                      "props": {
+                       "key": "section-versions",
+                       "label": "          ",
+                       "plain": true
+                      },
+                      "type": "Button"
+                     }
+                    ],
+                    "props": {
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "height": 1,
+                   "left": 0,
+                   "overflow": "hidden",
+                   "position": "absolute",
+                   "top": 0,
+                   "width": "100%"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "4 · ▲ 1"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "marginLeft": 1
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "key": "section-versions-head"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               "Loaded version beside the manifest's, for each mod of this checkout."
+              ],
+              "props": {
+               "color": "subtle",
+               "dimColor": true,
+               "size": "caption",
+               "wrap": "wrap"
+              },
+              "type": "Text"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▲"
+                    ],
+                    "props": {
+                     "color": "warning"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "key": "version-agent-watch-mark",
+                   "width": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "AGENT-WATCH"
+                    ],
+                    "props": {
+                     "color": "inactive",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "width": 12
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "LOADED"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "0.12.1"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "columnGap": 1,
+                   "flexDirection": "row",
+                   "flexShrink": 0
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "MANIFEST"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "0.13.1"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "columnGap": 1,
+                   "flexDirection": "row",
+                   "flexShrink": 0
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "columnGap": 1,
+                 "flexDirection": "row"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 "  ▲ stale: restart or /reload-plugins to load 0.13.1"
+                ],
+                "props": {
+                 "color": "warning",
+                 "size": "caption",
+                 "wrap": "wrap"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "column"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "props": {
+                   "flexShrink": 0,
+                   "key": "version-switchboard-mark",
+                   "width": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "SWITCHBOARD"
+                    ],
+                    "props": {
+                     "color": "inactive",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "width": 12
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "VERSION"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "0.8.0"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "columnGap": 1,
+                   "flexDirection": "row",
+                   "flexShrink": 0
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "columnGap": 1,
+                 "flexDirection": "row"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "props": {
+                   "flexShrink": 0,
+                   "key": "version-task-compass-mark",
+                   "width": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "TASK-COMPASS"
+                    ],
+                    "props": {
+                     "color": "inactive",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "width": 12
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "VERSION"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "1.0.0"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "columnGap": 1,
+                   "flexDirection": "row",
+                   "flexShrink": 0
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "columnGap": 1,
+                 "flexDirection": "row"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "props": {
+                   "flexShrink": 0,
+                   "key": "version-task-orchestrator-mark",
+                   "width": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "TASK-ORCHESTRATOR"
+                    ],
+                    "props": {
+                     "color": "inactive",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "width": 12
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "VERSION"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       "0.4.0"
+                      ],
+                      "props": {
+                       "color": "text",
+                       "tabular": true
+                      },
+                      "type": "Text"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "columnGap": 1,
+                   "flexDirection": "row",
+                   "flexShrink": 0
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "columnGap": 1,
+                 "flexDirection": "row"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column"
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "flexDirection": "column",
+             "marginTop": 1
+            },
+            "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   "▾"
+                  ],
+                  "props": {
+                   "color": "inactive"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " SKILLS"
+                  ],
+                  "props": {
+                   "bold": true,
+                   "color": "text",
+                   "weight": "semibold",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "        "
+                        ],
+                        "props": {
+                         "color": "inactive"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "press": {
+                       "plugin": "switchboard"
+                      },
+                      "props": {
+                       "key": "section-skill",
+                       "label": "        ",
+                       "plain": true
+                      },
+                      "type": "Button"
+                     }
+                    ],
+                    "props": {
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "height": 1,
+                   "left": 0,
+                   "overflow": "hidden",
+                   "position": "absolute",
+                   "top": 0,
+                   "width": "100%"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "6 · ○ 1 OFF"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "marginLeft": 1
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "key": "section-skill-head"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               "Takes effect from the next turn."
+              ],
+              "props": {
+               "color": "subtle",
+               "dimColor": true,
+               "size": "caption",
+               "wrap": "wrap"
+              },
+              "type": "Text"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " LEGAL"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "       "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-skill:legal",
+                         "label": "       ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "2"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 58
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 56
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-skill:legal-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "LEGAL:BRIEF ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " LEGAL:BRIEF"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                 "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "skill-legal:brief",
+                           "label": "                 ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "LEGAL:REVIEW-CONTRACT ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " LEGAL:REVIEW-CONTRACT"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "                           "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "skill-legal:review-contract",
+                           "label": "                           ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▸"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " SALES"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "       "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-skill:sales",
+                         "label": "       ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "2 · ○ 1 OFF"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 48
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 46
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-skill:sales-head"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "▾"
+                    ],
+                    "props": {
+                     "color": "inactive"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     " STANDALONE"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "wrap": "truncate-end"
+                    },
+                    "type": "Text"
+                   },
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           "            "
+                          ],
+                          "props": {
+                           "color": "inactive"
+                          },
+                          "type": "Text"
+                         }
+                        ],
+                        "press": {
+                         "plugin": "switchboard"
+                        },
+                        "props": {
+                         "key": "group-skill:Standalone",
+                         "label": "            ",
+                         "plain": true
+                        },
+                        "type": "Button"
+                       }
+                      ],
+                      "props": {
+                       "flexShrink": 0
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "left": 0,
+                     "overflow": "hidden",
+                     "position": "absolute",
+                     "top": 0,
+                     "width": "100%"
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row",
+                   "flexShrink": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     "2"
+                    ],
+                    "props": {
+                     "color": "subtle",
+                     "dimColor": true,
+                     "size": "caption",
+                     "tabular": true
+                    },
+                    "type": "Text"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 0,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "props": {
+                       "borderColor": "promptBorder",
+                       "borderStyle": "single",
+                       "height": 3,
+                       "left": -1,
+                       "position": "absolute",
+                       "top": 0,
+                       "width": 53
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "height": 1,
+                     "overflow": "hidden",
+                     "width": 51
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexShrink": 1,
+                   "marginLeft": 1
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "key": "group-skill:Standalone-head"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "LOOP ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " LOOP"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "          "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "skill-loop",
+                           "label": "          ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "props": {
+                         "alt": "REVIEW ON",
+                         "height": 14,
+                         "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"28\" height=\"14\" viewBox=\"0 0 28 14\"><rect x=\"0.5\" y=\"0.5\" width=\"27\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"1\" stroke-width=\"1\"/><rect x=\"17\" y=\"3\" width=\"8\" height=\"8\" fill=\"currentColor\" fill-opacity=\"1\"/></svg>",
+                         "width": 28
+                        },
+                        "type": "Svg"
+                       },
+                       {
+                        "children": [
+                         " REVIEW"
+                        ],
+                        "props": {
+                         "color": "inactive",
+                         "wrap": "truncate-end"
+                        },
+                        "type": "Text"
+                       },
+                       {
+                        "children": [
+                         "  ON"
+                        ],
+                        "props": {
+                         "color": "subtle",
+                         "dimColor": true,
+                         "size": "caption"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "props": {
+                       "alignItems": "center",
+                       "flexDirection": "row"
+                      },
+                      "type": "Box"
+                     },
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             "            "
+                            ],
+                            "props": {
+                             "color": "text"
+                            },
+                            "type": "Text"
+                           }
+                          ],
+                          "press": {
+                           "plugin": "switchboard"
+                          },
+                          "props": {
+                           "key": "skill-review",
+                           "label": "            ",
+                           "plain": true
+                          },
+                          "type": "Button"
+                         }
+                        ],
+                        "props": {
+                         "flexShrink": 0
+                        },
+                        "type": "Box"
+                       }
+                      ],
+                      "props": {
+                       "height": 1,
+                       "left": 0,
+                       "overflow": "hidden",
+                       "position": "absolute",
+                       "top": 0,
+                       "width": "100%"
+                      },
+                      "type": "Box"
+                     }
+                    ],
+                    "props": {
+                     "flexDirection": "row",
+                     "flexShrink": 1
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "flexDirection": "row"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "column"
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "column",
+               "marginTop": 1
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "flexDirection": "column",
+             "marginTop": 1
+            },
+            "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   "▸"
+                  ],
+                  "props": {
+                   "color": "inactive"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   " CONNECTORS"
+                  ],
+                  "props": {
+                   "bold": true,
+                   "color": "text",
+                   "weight": "semibold",
+                   "wrap": "truncate-end"
+                  },
+                  "type": "Text"
+                 },
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         "            "
+                        ],
+                        "props": {
+                         "color": "inactive"
+                        },
+                        "type": "Text"
+                       }
+                      ],
+                      "press": {
+                       "plugin": "switchboard"
+                      },
+                      "props": {
+                       "key": "section-connector",
+                       "label": "            ",
+                       "plain": true
+                      },
+                      "type": "Button"
+                     }
+                    ],
+                    "props": {
+                     "flexShrink": 0
+                    },
+                    "type": "Box"
+                   }
+                  ],
+                  "props": {
+                   "height": 1,
+                   "left": 0,
+                   "overflow": "hidden",
+                   "position": "absolute",
+                   "top": 0,
+                   "width": "100%"
+                  },
+                  "type": "Box"
+                 }
+                ],
+                "props": {
+                 "flexDirection": "row",
+                 "flexShrink": 1
+                },
+                "type": "Box"
+               },
+               {
+                "children": [
+                 {
+                  "children": [
+                   "2"
+                  ],
+                  "props": {
+                   "color": "subtle",
+                   "dimColor": true,
+                   "size": "caption",
+                   "tabular": true
+                  },
+                  "type": "Text"
+                 }
+                ],
+                "props": {
+                 "flexShrink": 0,
+                 "marginLeft": 1
+                },
+                "type": "Box"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "key": "section-connector-head"
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "flexDirection": "column",
+             "marginTop": 1
+            },
+            "type": "Box"
+           },
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 "○"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption"
+                },
+                "type": "Text"
+               },
+               {
+                "children": [
+                 " OFF"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "key": "legend-off"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 "▲"
+                ],
+                "props": {
+                 "color": "warning",
+                 "size": "caption"
+                },
+                "type": "Text"
+               },
+               {
+                "children": [
+                 " CAUTION"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexDirection": "row",
+               "key": "legend-caution"
+              },
+              "type": "Box"
+             },
+             {
+              "children": [
+               {
+                "children": [
+                 "SWITCHBOARD 0.10.0"
+                ],
+                "props": {
+                 "color": "subtle",
+                 "dimColor": true,
+                 "size": "caption"
+                },
+                "type": "Text"
+               }
+              ],
+              "props": {
+               "flexGrow": 1,
+               "justifyContent": "flex-end",
+               "key": "switchboard-version"
+              },
+              "type": "Box"
+             }
+            ],
+            "props": {
+             "columnGap": 2,
+             "flexDirection": "row",
+             "flexWrap": "wrap",
+             "marginTop": 1
+            },
+            "type": "Box"
+           }
+          ],
+          "props": {
+           "flexDirection": "column"
+          },
+          "type": "Box"
+         }
+        ],
+        "props": {
+         "flexDirection": "column",
+         "key": "switchboard-handle-body"
+        },
+        "type": "Box"
+       }
+      ],
+      "props": {
+       "flexDirection": "column",
+       "paddingX": 2,
+       "paddingY": 1,
+       "width": 70
+      },
+      "type": "Box"
+     },
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "props": {
+           "alt": "Resize handle",
+           "height": 3,
+           "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"3\" viewBox=\"0 0 64 3\"><rect width=\"64\" height=\"3\" fill=\"currentColor\" fill-opacity=\"0.7\"/></svg>",
+           "width": 64
+          },
+          "type": "Svg"
+         }
+        ],
+        "props": {
+         "bottom": 0,
+         "flexDirection": "row",
+         "justifyContent": "center",
+         "key": "switchboard-handle-bar",
+         "left": 0,
+         "position": "absolute",
+         "width": "100%"
+        },
+        "type": "Box"
+       },
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [
+             "DRAG ↕ TO SIZE"
+            ],
+            "props": {
+             "color": "text",
+             "size": "caption"
+            },
+            "type": "Text"
+           }
+          ],
+          "props": {
+           "borderColor": "promptBorder",
+           "borderStyle": "single",
+           "paddingX": 1
+          },
+          "type": "Box"
+         }
+        ],
+        "hover": {
+         "display": "flex"
+        },
+        "props": {
+         "bottom": 1,
+         "display": "none",
+         "flexDirection": "row",
+         "justifyContent": "center",
+         "left": 0,
+         "position": "absolute",
+         "width": "100%"
+        },
+        "type": "Box"
+       },
+       {
+        "client": {
+         "plugin": "switchboard"
+        },
+        "props": {
+         "height": 1,
+         "key": "switchboard-handle",
+         "module": "hooks/handle.tsx",
+         "props": {
+          "bracket": "text",
+          "edge": "promptBorder",
+          "hot": "suggestion",
+          "isAuto": true,
+          "isFramed": true,
+          "line": "inactive",
+          "min": 4,
+          "rows": 48,
+          "surface": "desktop",
+          "text": "subtle"
+         },
+         "width": "100%"
+        },
+        "type": "Client"
+       }
+      ],
+      "props": {
+       "bottom": 0,
+       "height": 1,
+       "key": "switchboard-handle-slot",
+       "left": 0,
+       "position": "absolute",
+       "width": 70
+      },
+      "type": "Box"
+     }
+    ],
+    "props": {
+     "flexDirection": "column",
+     "key": "switchboard-handle-frame",
+     "width": 70
+    },
+    "type": "Box"
+   }
+  ],
+  "part": {
+   "plugin": "switchboard"
+  },
+  "props": {
+   "flexDirection": "column",
+   "minHeight": 70
+  },
+  "type": "Box"
+ }
+}
