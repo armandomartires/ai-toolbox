@@ -52,6 +52,18 @@ const engine = (on: On, listed: { value: AgentInfo[] }): Said => {
   return said
 }
 
+/**
+ * What the engine draws in agent-watch's band row beneath its hook: here, one marked Text.
+ * The engine asks each plugin for its own row of the band (`e.plugin`) and stacks them,
+ * so a stand-in hooked on every render would draw a row of its own beside agent-watch's.
+ * Named for agent-watch's row, it is what agent-watch's `next(e)` resolves to.
+ */
+const engineBand = (on: On) =>
+  on('ui.render', { component: 'AbovePrompt', plugin: 'agent-watch' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
 const STOP = { stop_hook_active: false, agent_id: 'id-Find hooks', agent_transcript_path: '/t', agent_type: 'Explore' }
 
 test('the pane shows a spawned agent under this session, running, then ended', async ($, on) => {
@@ -304,11 +316,7 @@ test('the band shows the task list as a bar and the running agents, and nothing 
   const listed = { value: [] as AgentInfo[] }
   engine(on, listed)
   on('tool.call', () => ({ result: {} }))
-  // Beneath the mod the engine draws its own band: here, one marked Text.
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
 
   // Nothing tracked: the band is left to the engine.
@@ -417,10 +425,7 @@ test('with an open run the band follows the ledger: marks, n/m TASKS, the runnin
   const clock = mock.clock(on, { now: 1_000 })
   const said = engine(on, { value: [] })
   on('tool.call', () => ({ result: {} }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   // The app's task list is ticked off at every turn end: the band must not read it.
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Plan', status: 'in_progress' }] } as AppTool)
@@ -479,10 +484,7 @@ test('a run that is not open leaves the band to the task list, counted as the pa
   const listed = { value: [] as AgentInfo[] }
   engine(on, listed)
   on('tool.call', () => ({ result: {} }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   // Every task ended and no task list: the band is the engine's.
   let ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -579,10 +581,7 @@ const orchOnMidRun: Register = on => {
 test('orchestration on with nothing to show draws ORCH <POLICY> · IDLE, and off leaves the band to the engine', { plugins: [{ name: 'task-orchestrator', register: orchOn }] }, async ($, on) => {
   const said = engine(on, { value: [] })
   on('tool.call', () => ({ result: {} }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   let ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /ORCH BALANCED · IDLE/ }))?.props.color).toBe(KEY.label)
@@ -602,10 +601,7 @@ test('orchestration on with nothing to show draws ORCH <POLICY> · IDLE, and off
 test('orchestration off with nothing to show leaves the band to the engine', async ($, on) => {
   engine(on, { value: [] })
   on('tool.call', () => ({ result: {} }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ type: 'Text' }))?.text).toBe('engine')
@@ -639,10 +635,7 @@ test('with a task list and no run the band ends with ORCH <POLICY> while it is o
   mock.clock(on, { now: 1_000 })
   engine(on, { value: [] })
   on('tool.call', () => ({ result: {} }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   await $.tool.call({
     tool: 'mcp__ccd_turn__update_plan',
@@ -777,10 +770,7 @@ test('band buttons open the agent and the pane; the status line counts the runni
   const listed = { value: [] as AgentInfo[] }
   const said = engine(on, listed)
   on('tool.call', () => ({ result: {} }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
+  engineBand(on)
   await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Draw the band', status: 'in_progress' }] } as AppTool)
   await $.agent.spawn({ prompt: 'look', description: 'Find hooks', subagentType: 'Explore' } as AgentSpawnInput)

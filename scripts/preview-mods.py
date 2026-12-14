@@ -108,8 +108,13 @@ def scratch_copy(mod, request):
 def build(mod, request=None):
     """(drawings, errors) for one mod; `request` narrows it to the drawings asked for."""
     dst = scratch_copy(mod, request)
-    run = subprocess.run(["claude", "plugin", "test", dst], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
-    text = run.stdout + run.stderr
+    # Into a file, not a pipe: through a pipe the kit's output ends early (555,816 of
+    # 723,865 bytes for agent-watch's 11 drawings, Claude Code 2.1.347), losing the last
+    # drawings, so their snapshots read as having none (S019.T043).
+    with tempfile.TemporaryFile() as out:
+        subprocess.run(["claude", "plugin", "test", dst], stdout=out, stderr=subprocess.STDOUT, timeout=600)
+        out.seek(0)
+        text = out.read().decode("utf-8", errors="replace")
     drawings = []
     for chunk in MARK.findall(text):
         drawings.extend(json.loads(urllib.parse.unquote(chunk)))

@@ -65,7 +65,8 @@ const BARE_FIRST = { name: 'task-compass', tier: 'prepend', register: compassWit
 /** The engine beneath the mods (the shared one), and below it what the engine draws for a pane no plugin answers: the bottom of the chain. */
 const engine = (on: On, listed: { value: AgentInfo[] }, base: boolean | 'engine' = true, tool: (call: Record<string, unknown>) => unknown = () => ({})) => {
   shared(on, listed, tool)
-  // Without it the kit throws there, as the real engine might (unverified).
+  // Nothing beneath: the kit resolves next(e) to core's own drawing ({ type: 'engine' }).
+  // It once rejected there; a hook beneath that throws is skipped, so it cannot be made to.
   if (!base) return
   // Core's own drawing, as the engine's types have the last hook answer: what next(e) resolves to for the innermost hook.
   if (base === 'engine') {
@@ -207,7 +208,7 @@ test('known limit: a Compass pane that loads first and does not call next(e) hid
   await ui.unmount()
 })
 
-test("with nothing beneath agent-watch's hook, next(e) rejects, the panel still draws alone and the debug log says why", async ($, on) => {
+test("with nothing beneath agent-watch's hook, next(e) resolves core's own drawing, the panel draws alone and the debug log says so", async ($, on) => {
   const logged: { text: string; to: string }[] = []
   on('ui.log', (_, e) => {
     logged.push({ text: e.text, to: e.to })
@@ -217,9 +218,9 @@ test("with nothing beneath agent-watch's hook, next(e) rejects, the panel still 
   const ui = await $.ui.mount(mountProps('task-compass', 'desktop', 'task-compass'))
   expect(await has(ui, /^SESSIONS$/)).toBe(true)
   expect(await has(ui, /Explore · Scan docs/)).toBe(true)
-  // The error is hidden from the screen, not from the debug log.
-  expect(logged.length).toBeGreaterThan(0)
-  expect(logged.every(one => one.to === 'debug' && /^agent-watch: next\(e\) rejected: /.test(one.text))).toBe(true)
+  // Core's drawing is left out of the pane, and only the debug log names it.
+  expect(await ui.find({ type: 'engine' } as never)).toBeUndefined()
+  expect(logged).toEqual([{ text: 'agent-watch: next(e) resolved object (type engine)', to: 'debug' }])
   await ui.unmount()
 })
 
