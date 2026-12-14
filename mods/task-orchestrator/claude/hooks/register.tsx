@@ -8,7 +8,7 @@ import type { Ledger, Task } from './ledger'
 import { detectOverrides, effortMismatchNote, overridesText } from './overrides'
 import { enableBlocker, providerById, providersText } from './providers'
 import { gate, isBlocked, route } from './router'
-import { DEFAULT_CONFIG, EFFORTS, POLICIES, READ_ONLY_TOOLS, ROLE_PROFILES, TASK_CLASSES, WORKER_DENIED_TOOLS, WRITER_TOOLS, familyRank, mergeConfig, profileName, roleOfProfile, routesUnder } from './routing'
+import { ANSWER_MARGIN_MS, DEFAULT_CONFIG, EFFORTS, POLICIES, READ_ONLY_TOOLS, ROLE_PROFILES, TASK_CLASSES, WORKER_DENIED_TOOLS, WRITER_TOOLS, collectWaitText, familyRank, mergeConfig, profileName, roleOfProfile, routesUnder } from './routing'
 import type { Config, Effort, Limits, Policy, Role, TaskClass } from './routing'
 import { forget, keep, restore } from './keep'
 import { remember } from './design'
@@ -47,10 +47,10 @@ const STORE_AUDIT = `${PLUGIN}:audit`
 const AUDIT_ROWS = 200
 const CONFIG_FILE = `.claude/${PLUGIN}.json`
 const POLL_MS = 1_000
-/** What collect leaves of its hook's budget for the answer after the last sleep. */
-const ANSWER_MARGIN_MS = 1_500
-/** A hook's budget when the engine states none (an unmetered `next`): the ten seconds a hook has. */
+/** A hook's budget when the engine states none (an unmetered `next`): the shorter of HookBudget's two, so a wait fits either. */
 const HOOK_BUDGET_MS = 10_000
+/** The hook budget this session reads (HookBudget's `ms`), at session.start; 0 until then or where nothing meters. */
+let hookBudgetMs = 0
 
 /** The config in force: defaults, the home file, the store, the person's live choices, then the project file's narrowing. */
 let config: Config = DEFAULT_CONFIG
@@ -337,7 +337,7 @@ const routingView = (): OrchestrateOutput['routes'] =>
   })
 
 /** What the collect limit is: a ceiling, below which the hook's own budget caps each call. */
-const collectCeiling = (ms: number): string => `collect waits at most ${Math.round(ms / 1000)}s, a ceiling the ten-second hook budget caps (a call answers sooner and is made again)`
+const collectCeiling = (ms: number): string => `collect waits at most ${Math.round(ms / 1000)}s, a ceiling the hook budget caps: one call waits ${collectWaitText(hookBudgetMs)}, answers sooner when it can and is made again`
 
 const limitsText = () =>
   `limits: ${config.limits.maxConcurrent} concurrent, ${config.limits.maxRetries} retries, ${config.limits.maxEscalations} escalation(s); ${collectCeiling(config.limits.collectTimeoutMs)}`
@@ -1059,7 +1059,7 @@ const isPending = (rows: Ledger, task: Task, unread: ReadonlyMap<string, string[
 const answerCollect = async ($: EngineInterface, input: DispatchInput, wait: { remainingMs: number; signal: AbortSignal }): Promise<{ result: string }> => {
   const ids = strings(input.ids)
   const timeoutMs = typeof input.timeoutMs === 'number' && input.timeoutMs > 0 ? Math.min(input.timeoutMs, config.limits.collectTimeoutMs) : config.limits.collectTimeoutMs
-  // An unmetered `next` states no budget (Infinity): the hook still has its ten seconds.
+  // An unmetered `next` states no budget (Infinity): the hook still has one, at least the shorter of the two.
   const budgetMs = Number.isFinite(wait.remainingMs) ? wait.remainingMs : HOOK_BUDGET_MS
   const targets = (rows: Ledger) => (ids.length ? rows.filter(task => ids.includes(task.id)) : rows)
   // The targets and every task they wait on, so a session a named task is queued behind is read during the wait too.
@@ -1083,7 +1083,7 @@ const answerCollect = async ($: EngineInterface, input: DispatchInput, wait: { r
   let startedAt = 0
   let interrupted: string | undefined
   try {
-    // Every `$.clock.sleep` is billed to the hook's ten-second budget, the one
+    // Every `$.clock.sleep` is billed to the hook's budget (10 or 40 s), the one
     // `$` call that is: past it the hook is skipped and the call goes unanswered
     // (B-065). So the wait ends while the budget still holds the answer.
     startedAt = await $.clock.now()
@@ -1349,6 +1349,8 @@ const setProvider = async ($: EngineInterface, args: string[], env: Record<strin
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     personTurn = false
+    // Read before the tools are registered: their descriptions state collect's wait from it (S019.T046).
+    hookBudgetMs = next.budget.ms
     // Recorded, not cleared: a reload's start can land inside the person's turn, after their prompt (B-073).
     await traced($, 'session.start')
     coordinatorEffort = undefined
@@ -1370,7 +1372,7 @@ export const register: Register = on => {
       await $.command.register({ name: 'orchestrate', description: 'Lead-coordinator mode: on, off, status, trace, policy, routing, models, opt-in, providers, cancel, reset', argumentHint: 'on|off|status|trace|policy <economy|balanced|quality>|routing|models|opt-in <high-effort|frontier> [off]|providers [enable|disable <id>]|cancel [<task>|all]|reset' })
       await $.tool.register({
         name: 'dispatch',
-        description: `Delegate one bounded task to a real isolated subagent (or, with runAs "session", a Code-tab session you start by the hand-off the answer names) chosen by the routing table (model and effort per task class), under the orchestrator's limits: ${config.limits.maxConcurrent} concurrent workers, workers never delegate, one non-isolated writer at a time, ${config.limits.maxRetries} retries and ${config.limits.maxEscalations} escalation per task. Returns the task's line; the report arrives through collect, once the task's end note arrives (never poll; collect waits about eight seconds at most, whatever the ${config.limits.collectTimeoutMs} ms collect limit says: it is a ceiling the hook budget caps). Only while /orchestrate is on, whose context holds the coordinator protocol.`,
+        description: `Delegate one bounded task to a real isolated subagent (or, with runAs "session", a Code-tab session you start by the hand-off the answer names) chosen by the routing table (model and effort per task class), under the orchestrator's limits: ${config.limits.maxConcurrent} concurrent workers, workers never delegate, one non-isolated writer at a time, ${config.limits.maxRetries} retries and ${config.limits.maxEscalations} escalation per task. Returns the task's line; the report arrives through collect, once the task's end note arrives (never poll; collect waits ${collectWaitText(hookBudgetMs)}, whatever the ${config.limits.collectTimeoutMs} ms collect limit says: it is a ceiling the hook budget caps). Only while /orchestrate is on, whose context holds the coordinator protocol.`,
         inputSchema: {
           type: 'object',
           properties: {
@@ -1397,7 +1399,7 @@ ${classGuide()}` },
       })
       await $.tool.register({
         name: 'collect',
-        description: 'Return the reports of the named tasks (or every one), waiting about eight seconds at most (the hook budget; the collectTimeoutMs limit is a ceiling above that, never reached): status, findings, files, checks actually run, evidence, risks, next. Call it once per task end note, never in a loop. A report prints once; name its id to print it again.',
+        description: `Return the reports of the named tasks (or every one), waiting ${collectWaitText(hookBudgetMs)} (the hook budget less a margin; the collectTimeoutMs limit is a ceiling above that, never reached): status, findings, files, checks actually run, evidence, risks, next. Call it once per task end note, never in a loop. A report prints once; name its id to print it again.`,
         inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } }, timeoutMs: { type: 'number' } } },
         isDeferred: false,
       })

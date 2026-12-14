@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { escalate, fallback, gate, isBlocked, route } from './router'
-import { DEFAULT_CONFIG, ROLE_PROFILES, familyOf, mergeConfig, profileName, roleOfProfile, routesUnder } from './routing'
+import { ANSWER_MARGIN_MS, DEFAULT_CONFIG, ROLE_PROFILES, collectWaitText, familyOf, mergeConfig, profileName, roleOfProfile, routesUnder } from './routing'
 import type { Config } from './routing'
 
 const none = { unavailable: [] as string[] }
@@ -200,4 +200,20 @@ test('a limit of 0 concurrent workers is refused, and a __proto__ providers key 
   expect(proto.config.providers.openai).toEqual({ enabled: true })
   expect(Object.keys(proto.config.providers)).toEqual(['openai', 'grok'])
   expect(proto.refused).toEqual(['providers.__proto__: not a provider id'])
+})
+
+// HookBudget's `ms` is 10 s, or 40 s in a build with no JIT (Claude Code 2.1.346 on): what the model reads of
+// collect's wait follows the one the session reads, less the answer's margin (S019.T046).
+test('collect\'s wait is stated from the hook budget: about 8 seconds under 10 s, about 38 under 40 s', () => {
+  expect(ANSWER_MARGIN_MS).toBe(1_500)
+  expect(collectWaitText(10_000)).toBe('about 8 seconds at most')
+  expect(collectWaitText(40_000)).toBe('about 38 seconds at most')
+})
+
+test('with no budget stated (an unmetered next), collect\'s wait names no figure, so it holds under either budget', () => {
+  for (const unstated of [0, Infinity, Number.NaN]) {
+    const text = collectWaitText(unstated)
+    expect(text).not.toMatch(/\d/)
+    expect(text).toContain('hook budget')
+  }
 })

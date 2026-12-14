@@ -102,9 +102,23 @@ export type Limits = {
   maxConcurrent: number
   maxRetries: number
   maxEscalations: number
-  /** The ceiling on how long `collect` waits before it answers with what it has: the hook's own budget (ten seconds) caps each call below it. */
+  /** The ceiling on how long `collect` waits before it answers with what it has: the hook's own budget (HookBudget's `ms`) caps each call below it. */
   collectTimeoutMs: number
 }
+
+/** What `collect` leaves of its hook's budget for the answer after its last sleep. */
+export const ANSWER_MARGIN_MS = 1_500
+
+/**
+ * How long one `collect` call waits at most, as the model and the person read it: the hook budget the session
+ * reads (HookBudget's `ms`: 10 s, or 40 s in a build with no JIT) less ANSWER_MARGIN_MS, in whole seconds rounded
+ * down (about 8, or about 38). A budget not stated (0 on an unmetered `next`) gets wording with no figure, true
+ * under either budget (S019.T046).
+ */
+export const collectWaitText = (budgetMs: number): string =>
+  Number.isFinite(budgetMs) && budgetMs > ANSWER_MARGIN_MS
+    ? `about ${Math.floor((budgetMs - ANSWER_MARGIN_MS) / 1_000)} seconds at most`
+    : 'a few seconds at most, its hook budget less a margin'
 
 export const DEFAULT_LIMITS: Limits = {
   maxConcurrent: 3,

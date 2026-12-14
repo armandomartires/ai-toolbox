@@ -2227,17 +2227,27 @@ test('maxNesting is no setting: a file naming it changes nothing, and a worker m
   expect(denied.deny).not.toContain('nesting limit')
 })
 
-test('the collect limit is stated as a ceiling the hook budget caps (R5)', async ($, on) => {
+test('the collect limit is stated as a ceiling the hook budget caps, at the wait that budget allows (R5, S019.T046)', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   mock.env(on, {})
   const world = engine(on)
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
   const routing = ((await $.command.run({ command: 'orchestrate', args: 'routing' } as never)) as { text: string }).text
-  expect(routing).toContain('collect waits at most 600s, a ceiling the ten-second hook budget caps')
   const tool = (name: string) => String((world.tools.find(one => (one as { name?: string }).name === name) as { description?: string } | undefined)?.description)
-  expect(tool('collect')).toContain('ceiling')
-  expect(tool('dispatch')).toContain('ceiling')
+  // The kit's build has one of HookBudget's two budgets; every text states the same wait, from the one it has.
+  const wait = /about (8|38) seconds at most/.exec(tool('collect'))
+  expect(wait).not.toBeNull()
+  const stated = `about ${wait?.[1]} seconds at most`
+  expect(routing).toContain(`collect waits at most 600s, a ceiling the hook budget caps: one call waits ${stated}`)
+  expect(tool('dispatch')).toContain(`collect waits ${stated}`)
+  for (const text of [routing, tool('collect'), tool('dispatch')]) {
+    expect(text).toContain('ceiling')
+    expect(text).not.toMatch(/ten-second|ten seconds|eight seconds/)
+  }
+  // The engine passes the model the first 4096 characters of a description (S019.T034).
+  expect(tool('collect').length).toBeLessThanOrEqual(4_096)
+  expect(tool('dispatch').length).toBeLessThanOrEqual(4_096)
 })
 
 test('an adopted Agent call whose stop is refused: the note says the stop was refused, names the agent and says it runs unfenced (TASK-0265 review B1)', async ($, on) => {
