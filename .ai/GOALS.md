@@ -766,6 +766,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T042_BandNoSurface.md
 - [x] S019.T043 — agent-watch's kit passes again, and its preview reads every drawing
   .ai/tasks/S019.T043_AgentWatchKitGreen.md
+- [x] S019.T044 — task-orchestrator's kit passes again under the 40-second hook budget
+  .ai/tasks/S019.T044_OrchestratorKitGreen.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

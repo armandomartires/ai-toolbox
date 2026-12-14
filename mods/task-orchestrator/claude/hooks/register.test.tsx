@@ -120,6 +120,15 @@ const engine = (on: On, options: { settings?: unknown; denySpawn?: string; noVer
 
 const dispatch = (input: Record<string, unknown>) => ({ tool: 'mcp__task-orchestrator__dispatch', ...input })
 
+/**
+ * How far a test moves the mocked clock to see collect's wait end: past the hook's budget in any build
+ * (HookBudget's `ms`: 40 s in a build with no JIT, otherwise 10). collect sets its deadline from the budget it
+ * reads, and a sleep short of the deadline stays held until an advance crosses it. Claude Code 2.1.346 runs the
+ * kit at 40 s, past the 12 s these tests used to advance (S019.T044). Finite, so a collect that waited past its
+ * budget still hangs, and the test's own time limit fails it.
+ */
+const PAST_BUDGET_MS = 42_000
+
 /** The text of `answer` from the line starting `from` on. */
 const byLine = (answer: string, from: string) => answer.slice(answer.indexOf(from))
 
@@ -161,7 +170,7 @@ test('dispatch routes, registers the profile with model and effort, spawns a rea
   expect(String(got.result)).toContain('run: done')
 })
 
-// Its own time limit outlasts the hook's ten-second budget, so an overrun shows as one.
+// Its own time limit outlasts the hook's budget in a build with JIT, so an overrun shows as one there.
 test('collect on a running task answers inside its hook budget, which every sleep is billed to (B-065)', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = mock.clock(on, { now: 1_000 })
   mock.store(on)
@@ -170,10 +179,10 @@ test('collect on a running task answers inside its hook budget, which every slee
   await $.command.run({ command: 'orchestrate', args: 'on' })
   await $.tool.call(dispatch({ id: 'T1', class: 'lookup', objective: 'Find the parser' }))
 
-  // Asked to wait ten minutes, it stops before ten seconds of sleep and says
-  // so; 0.4.2 slept on, overran, and the call reached nothing that answers it.
+  // Asked to wait ten minutes, it stops before its hook's budget of sleep and
+  // says so; 0.4.2 slept on, overran, and the call reached nothing that answers it.
   const pending = $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: ['T1'], timeoutMs: 600_000 })
-  await clock.advance(12_000)
+  await clock.advance(PAST_BUDGET_MS)
   const got = String((await pending).result)
   expect(got).toContain('T1 → scout')
   expect(got).toContain('still running: do not poll')
@@ -952,7 +961,7 @@ test("collect reads a session task through get_session and list_events, and prin
   // A running task is waited on until the hook's budget is nearly spent.
   const got = async (id: string) => {
     const pending = $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: [id], timeoutMs: 600_000 })
-    await clock.advance(12_000)
+    await clock.advance(PAST_BUDGET_MS)
     return String((await pending).result)
   }
 
@@ -1132,7 +1141,7 @@ test('collect records the model and effort get_session states as observed, and s
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
   const collectFor = async (id: string) => {
     const pending = $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: [id], timeoutMs: 600_000 })
-    await clock.advance(12_000)
+    await clock.advance(PAST_BUDGET_MS)
     await pending
   }
   await $.command.run({ command: 'orchestrate', args: 'on' })
@@ -1156,7 +1165,7 @@ test('get_session stating another effort than the requested one is noted as a mi
   await say($, PERSON)
   await $.tool.call(startSession({ prompt: byLine(String((await $.tool.call(session('T1'))).result), '# Assignment T1') }))
   const pending = $.tool.call({ tool: 'mcp__task-orchestrator__collect', ids: ['T1'], timeoutMs: 600_000 })
-  await clock.advance(12_000)
+  await clock.advance(PAST_BUDGET_MS)
   await pending
   const shown = await status($)
   expect(shown).toContain('observed claude-sonnet-5-5/high')
@@ -1503,7 +1512,7 @@ test('a collect of a queued task behind a running session waits for the session,
   expect(world.spawned).toHaveLength(0)
   const before = clock.now()
   const pending = $.tool.call({ tool: COLLECT, ids: ['R'], timeoutMs: 600_000 } as never)
-  await clock.advance(12_000)
+  await clock.advance(PAST_BUDGET_MS)
   const got = String((await pending).result)
   // T1 is not among the ids, but R waits on it: it was read each pass until it ended, and R started then.
   expect(reads).toBe(3)
@@ -1561,7 +1570,7 @@ test('get_session that lacks the model or effort on one read is read again until
   await $.tool.call(startSession({ prompt: byLine(String((await $.tool.call(session('T1'))).result), '# Assignment T1') }))
   const collectOnce = async () => {
     const pending = $.tool.call({ tool: COLLECT, ids: ['T1'], timeoutMs: 600_000 } as never)
-    await clock.advance(12_000)
+    await clock.advance(PAST_BUDGET_MS)
     await pending
   }
   await collectOnce()
