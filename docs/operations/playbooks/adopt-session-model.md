@@ -18,7 +18,7 @@ For: the managing agent of any ongoing project
 From: Armando (owner), drafted with Claude on 2026-12-13, revised 2026-12-14
 
 You manage this repository. Bring it onto the session operating model that
-ai-toolbox ships in `ai-toolbox-skills` 0.2.1 (`project-workflow` 13.6.0),
+ai-toolbox ships in `ai-toolbox-skills` 0.2.2 (`project-workflow` 13.6.1),
 without disturbing work in flight.
 
 Follow this repository's own rules throughout: AGENTS.md, the conventions
@@ -65,7 +65,8 @@ Two scripts support them:
   your last step.
 
 The session adapters run the start check for you: your session opened with a
-note headed "Session start check". The end hook only flags a missing handover.
+note headed "Session start check". Until this adoption lands, its first line
+says the session model is not adopted here. The end hook only flags a missing handover.
 OpenCode has no end hook, and Pi has no adapter. Without that note, the
 adoption cannot pass step 5: step 1 stops for it.
 

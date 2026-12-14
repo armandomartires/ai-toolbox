@@ -80,6 +80,21 @@ run SessionStart "$(J s1 "$T/plain" SessionStart)"
 check "S3 a repository with no .ai/ layer: silent, exit 0" "$([ "$rc" -eq 0 ] && [ -z "$out" ]; echo $?)" "rc=$rc [$out]"
 run SessionStart "$(J s1 "$T" SessionStart)"
 check "S3 outside any repository: silent, exit 0" "$([ "$rc" -eq 0 ] && [ -z "$out" ]; echo $?)" "rc=$rc [$out]"
+# The first line names the rules file only where it exists (S019.T039).
+first() { printf '%s' "$out" | grep -m1 '^Session start check'; }
+run SessionStart "$(J s1 "$W" SessionStart)"
+check "S4 not adopted: the first line names no missing rules file, and the playbook" \
+  "$([[ "$(first)" == *"not adopted here"* ]] && [[ "$(first)" == *"adopt-session-model.md"* ]] && [[ "$(first)" != *"; .ai/reference/session-rules.md):"* ]]; echo $?)" "$(first)"
+mkdir -p "$W/.ai/reference" && echo rules > "$W/.ai/reference/session-rules.md"
+run SessionStart "$(J s1 "$W" SessionStart)"
+check "S4 adopted: the first line names .ai/reference/session-rules.md" \
+  "$([[ "$(first)" == *"; .ai/reference/session-rules.md):" ]]; echo $?)" "$(first)"
+rm -rf "$W/.ai/reference"
+L="$T/work/grp/laid"
+git init -q -b main "$L" && ( cd "$L" && mkdir -p gov/reference && echo rules > gov/reference/session-rules.md && printf '{"root": "gov/"}\n' > .ai-layout.json && echo x > x && git add -A && git commit -qm i ) >/dev/null
+run SessionStart "$(J s1 "$L" SessionStart)"
+check "S4 a layout root: the first line names gov/reference/session-rules.md" \
+  "$([[ "$(first)" == *"; gov/reference/session-rules.md):" ]]; echo $?)" "$(first)"
 
 run SessionEnd "$(printf '{"session_id":"s1","cwd":"%s","hook_event_name":"SessionEnd","reason":"other"}' "$W")"
 check "E1 an end with a current handover: exit 0, nothing said" "$([ "$rc" -eq 0 ] && [ -z "$out$err" ]; echo $?)" "rc=$rc [$out] [$err]"

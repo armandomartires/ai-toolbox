@@ -821,8 +821,8 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.1
-(project-workflow 13.6.0, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.2
+(project-workflow 13.6.1, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one
 task there**. This repository edits no other.
 

@@ -13,7 +13,14 @@ doc="$(bash "$SCRIPTS/doctor.sh" -C "$HOOK_CWD" 2>&1)"; drc=$?
 if [ "$drc" -eq 2 ]; then
   echo "This session must not go on: project-workflow's doctor.sh stopped it (exit 2). Tell the owner why, quoting the STOP lines below, and do nothing else until they answer."
 fi
-echo "Session start check (project-workflow doctor.sh, exit $drc; .ai/reference/session-rules.md):"
+# The rules file only where it exists: the adapter runs in every project with
+# the layer, adopted or not (S019.T039).
+rules="$PW_ROOT/reference/session-rules.md"
+if [ -f "$PW_TOP/$rules" ]; then
+  echo "Session start check (project-workflow doctor.sh, exit $drc; $rules):"
+else
+  echo "Session start check (project-workflow doctor.sh, exit $drc; the session model is not adopted here: no $rules yet; ai-toolbox's playbook adopt-session-model.md adopts it):"
+fi
 printf '%s\n' "$doc"
 if ho="$(bash "$SCRIPTS/handover.sh" -C "$HOOK_CWD" read 2>/dev/null)"; then
   echo
