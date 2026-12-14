@@ -767,17 +767,17 @@ Goal: One session operating model in every project (ADR-0073); approved 2026-12-
   .ai/tasks/S020.T005_RepoHome.md
 - [x] S020.T006 — doctor.sh: stops on a wrong root or home, warns on the rest, no Vault token
   .ai/tasks/S020.T006_Doctor.md
-- [ ] S020.T007 — Claude Code adapter: SessionStart and SessionEnd in the plugin
+- [x] S020.T007 — Claude Code adapter: SessionStart and SessionEnd in the plugin
   .ai/tasks/S020.T007_ClaudeCodeAdapter.md
-- [ ] S020.T008 — Codex adapter: hooks.json SessionStart and SessionEnd
+- [x] S020.T008 — Codex adapter: hooks.json SessionStart and SessionEnd
   .ai/tasks/S020.T008_CodexAdapter.md
-- [ ] S020.T009 — OpenCode adapter: a 1.x plugin, start only
+- [x] S020.T009 — OpenCode adapter: a 1.x plugin, start only
   .ai/tasks/S020.T009_OpenCodeAdapter.md
-- [ ] S020.T010 — update-templates.sh: copied templates updated three-way (ADR-0075)
+- [x] S020.T010 — update-templates.sh: copied templates updated three-way (ADR-0075)
   .ai/tasks/S020.T010_TemplateUpdate.md
-- [ ] S020.T011 — Release, and the update path for existing projects
+- [x] S020.T011 — Release, and the update path for existing projects
   .ai/tasks/S020.T011_Rollout.md
-- [ ] S020.T012 — The adoption prompt, filled and checked against the release
+- [x] S020.T012 — The adoption prompt, filled and checked against the release
   .ai/tasks/S020.T012_AdoptionPrompt.md
 
 ## Backlog — open items
@@ -799,4 +799,8 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-080 A Pi session adapter, once Pi is a client
   .ai/35.AD_HOC_TASKS.md
 - B-081 build-plugin.py writes plugin files without their executable bit where git tracks modes
+  .ai/35.AD_HOC_TASKS.md
+- B-082 The session model beside the "Two workflow profiles" plan: reconcile them
+  .ai/35.AD_HOC_TASKS.md
+- B-083 doctor.sh warns at every start in a clean main checkout
   .ai/35.AD_HOC_TASKS.md
