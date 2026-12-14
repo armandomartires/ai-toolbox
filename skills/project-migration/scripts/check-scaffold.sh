@@ -98,6 +98,28 @@ check "AGENTS.md, README.md and ADR-0001 name no retired path or id scheme" "$([
 check "tracker.sh reads the files scaffold as files" \
   "$([ "$(bash "$PW/scripts/tracker.sh" check --repo "$F" 2>&1)" = files ]; echo $?)"
 
+# ---- the hand-written guidance agrees with project-workflow's schemas (S019.T048) ----
+# governance-spec.md and SKILL.md are prose, not generated: they name the
+# session and review file names, the brief's sections and the project map as
+# project-workflow's schemas and this scaffold do, and no retired name.
+SPEC="$SKILL/references/governance-spec.md"
+for k in session review; do
+  pat="$(sed -n 's/^filename_pattern: //p' "$PW/schemas/$k.md")"
+  idp="$(sed -n 's/^id_placeholder: //p' "$PW/schemas/$k.md")"
+  name="${pat#*/}"; name="${name/\{id\}/$idp}"
+  grep -qF "$name" "$SPEC"
+  check "governance-spec.md names the $k file as its schema does ($name)" $?
+done
+bad="$(grep -nE 'SESSION-|YYYY-MM-DD-slug' "$SPEC" || true)"
+check "governance-spec.md names no retired session or review file name" "$([ -z "$bad" ]; echo $?)" "$bad"
+missing=""
+while IFS= read -r sec; do
+  grep -qF "$sec" "$SPEC" || missing="$missing [$sec]"
+done < <(awk '/^## /{s=substr($0,4)} /^!required true/{print s}' "$PW/schemas/task.md")
+check "governance-spec.md names every required section of a brief" "$([ -z "$missing" ]; echo $?)" "missing:$missing"
+bad="$(grep -n 'PROJECT_MAP' "$SKILL/SKILL.md" "$SPEC" || true)"
+check "SKILL.md names the project map the scaffold writes (docs/project-map.md)" "$([ -z "$bad" ]; echo $?)" "$bad"
+
 # ---- idempotence --------------------------------------------------------------------
 snapshot "$F" >"$T/snap1"
 bash "$SCAFFOLD" "$F" --no-git --force >"$T/out2" 2>&1

@@ -774,6 +774,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T046_OrchestratorBudgetWording.md
 - [x] S019.T047 — Every task writes its handover, adapter or not, and the gate checks it
   .ai/tasks/S019.T047_HandoverAlwaysWritten.md
+- [x] S019.T048 — project-migration's guidance names sessions, reviews and brief sections as project-workflow's schemas do
+  .ai/tasks/S019.T048_GovernanceSpecDrift.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

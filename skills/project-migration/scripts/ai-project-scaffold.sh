@@ -395,7 +395,7 @@ mkfile .ai/decisions/ADR-0001-repo-structure.md <<EOF
 
 **Status**: accepted
 **Date**: $(date +%Y-%m-%d)
-**Sprint / task**: scaffold
+**Sprint / task**: \`scaffold\`
 
 ## Context
 The project needs a structure understandable by humans and by programming

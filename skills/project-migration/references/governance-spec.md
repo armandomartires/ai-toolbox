@@ -11,8 +11,8 @@ AGENTS.md  CLAUDE.md(@AGENTS.md import)  README.md  CHANGELOG.md  .gitignore  tr
   30.ROADMAP.md  35.AD_HOC_TASKS.md                                     [files]
   decisions/  ADR-0001-*.md
   tasks/      S###.T###_Name.md                                         [files]
-  reviews/    S###-checkpoint.md  YYYY-MM-DD-slug.md                    [files]
-  sessions/   SESSION-*.md                                              [files]
+  reviews/    S###-checkpoint.md                                        [files]
+  sessions/   S###.T###.md   each task's latest handover (ADR-0073)
   reference/  on-demand detail, copied from project-workflow
   id-map.tsv  archive/          only after migrate-layout.py moved an older layout
 docs/  project-map.md  glossary.md  architecture/ development/ operations/ deployment/
@@ -49,8 +49,8 @@ These files are read every session, so they hold the current state only. History
 | File | Holds | Budget |
 |---|---|---|
 | `10.CURRENT_STATE.md` | Where the project is, components and their state, open items, standing decisions (as ADR links), environment and how to run the gate | ≤ 200 lines |
-| `20.PLAN.md` | The open sprint only: tasks in flight, blocked, recently completed, next up. Generated between markers from the briefs | ≤ 80 lines |
-| `30.ROADMAP.md` | The `S###_Name` sprint table (generated between markers; old closed rows roll off to `archive/30.ROADMAP.archive.md`), next up, and decisions explicitly deferred | — |
+| `20.PLAN.md` | The open sprint only: tasks in flight, blocked, recently completed (the last three sprints), next up. From the briefs: generated between markers, or shown by `ai_index.py show` under the view | `index.plan_budget_bytes` in `.ai-workflow.json`, if set |
+| `30.ROADMAP.md` | The `S###_Name` sprint table (generated between markers, or shown under the view; old closed rows roll off to `archive/30.ROADMAP.archive.md`), next up, and decisions explicitly deferred | `index.roadmap_budget_bytes`, if set |
 | `35.AD_HOC_TASKS.md` | One `### N. Title` entry per finding that is real and out of scope now | — |
 | `40.RISK_REGISTER.md` | Rated risks and a `Last reviewed` date, walked at every sprint checkpoint | — |
 | `docs/project-map.md` | Modules, entry points, data flows, integrations, fragile areas: relationships, not file lists | — |
@@ -69,11 +69,11 @@ A repository on the layout this skill used to scaffold (`.ai/context/`, `.ai/pla
 
 Do not write these from an outline. Generate each one from project-workflow's schema with `skills/project-workflow/scripts/new-artifact.sh --kind task|adr|review|session`, and check it with `check-artifact.sh`. This skill holds no schema of them.
 
-**A task brief**: sprint-prefixed id `S###.T###_Name`, the bold header fields, then Goal, Inputs, Plan, Verification and Outputs, plus a required `## Acceptance criteria` where the repository's gate asks for one (ADR-0066, clause 4). The statuses and their meaning on a forge are project-workflow's `reference/task-lifecycle.md` and `tracker.md`. A task is not `done` while a validation is missing, a criterion is unmet, or the change is not committed and pushed. Briefs written before a migration keep their old shape: they are history.
+**A task brief**: `tasks/S###.T###_Name.md`, the bold header fields, then Goal, Inputs, Plan, Acceptance criteria, Verification and Outputs / handover, all required, and an optional Status notes (project-workflow's `schemas/task.md`). The statuses and their meaning on a forge are project-workflow's `reference/task-lifecycle.md` and `tracker.md`. A task is not `done` while a validation is missing, a criterion is unmet, or the change is not committed and pushed. Briefs written before a migration keep their old shape: they are history.
 
-**An ADR** records a lasting decision: a framework, data model, auth, deployment, an environment, an integration, a compatibility trade-off. It does not record small changes. It is `decisions/ADR-NNNN-short-title.md`, opens with `**Status**:` and `**Date**:`, and the next number is the next free one.
+**An ADR** records a lasting decision: a framework, data model, auth, deployment, an environment, an integration, a compatibility trade-off. It does not record small changes. It is `decisions/ADR-NNNN-short-title.md`, opens with `**Status**:`, `**Date**:` and `**Sprint / task**:`, and the next number is the next free one (`new-artifact.sh --kind adr` picks it).
 
-**A session record** is a short field list, not a transcript.
+**A session handover** is `sessions/S###.T###.md`, one per task on both trackers, rewritten by `handover.sh write` at each session end: who, where, then the task report, not a transcript (ADR-0073). A **review** is `reviews/S###-checkpoint.md`, written once at a sprint's end.
 
 ## Work cycle
 

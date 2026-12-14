@@ -4,7 +4,7 @@ description: "Retrofit an existing repository into project-workflow's one planni
 license: MIT
 metadata:
   author: armando.martires
-  version: 6.5.1
+  version: 6.5.2
 ---
 
 # Project migration to the one planning convention
@@ -71,7 +71,7 @@ The layout found sets the path: none, Phase 2; the older one, Phase 3 (a dry run
 
 ## Phase 3 — Move content selectively
 
-- Do not repackage working code into `src/` unless the project is under heavy active development. Leave the layout, document it in `PROJECT_MAP.md`, and record the deliberate choice in an ADR.
+- Do not repackage working code into `src/` unless the project is under heavy active development. Leave the layout, document it in `docs/project-map.md`, and record the deliberate choice in an ADR.
 - **A repository on the older layout** (`.ai/context/`, `.ai/planning/`, `.ai/templates/`, `tasks/TODO.md`, `TASK-####` briefs) moves with `skills/project-workflow/scripts/migrate-layout.py` (ADR-0066), never by hand:
   1. Dry run first: `python3 "<skill dir>/../project-workflow/scripts/migrate-layout.py" --repo .`. It prints the old-to-new map (layout, `S###.T###` ids taken from the repository's own `TODO.md` sprint headings, `ADR-NNNN-` file names) and changes nothing. Show the map to the person and stop for approval; resolve every brief it lists as unassigned (a brief no sprint heading names is never guessed).
   2. On a clean tree and a migration branch, `python3 "<skill dir>/../project-workflow/scripts/migrate-layout.py" --repo . --write` (`--skip-unassigned` leaves unassigned briefs where they are). It moves every file with `git mv`, writes `.ai/id-map.tsv`, rewrites path references but never an id written in prose, and removes `tasks/TODO.md` and `templates/`. Commit that alone.
