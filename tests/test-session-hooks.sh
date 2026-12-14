@@ -95,6 +95,16 @@ git init -q -b main "$L" && ( cd "$L" && mkdir -p gov/reference && echo rules > 
 run SessionStart "$(J s1 "$L" SessionStart)"
 check "S4 a layout root: the first line names gov/reference/session-rules.md" \
   "$([[ "$(first)" == *"; gov/reference/session-rules.md):" ]]; echo $?)" "$(first)"
+# The skill's source repository keeps the template, not a copy (S019.T040).
+mkdir -p "$W/skills/project-workflow/templates/reference" && echo rules > "$W/skills/project-workflow/templates/reference/session-rules.md"
+run SessionStart "$(J s1 "$W" SessionStart)"
+check "S5 the skill's source repository: the first line names its template" \
+  "$([[ "$(first)" == *"; skills/project-workflow/templates/reference/session-rules.md):" ]]; echo $?)" "$(first)"
+rm -rf "$W/skills"; mkdir -p "$W/tools/project-workflow/templates/reference" && echo rules > "$W/tools/project-workflow/templates/reference/session-rules.md"
+run SessionStart "$(J s1 "$W" SessionStart)"
+check "S5 a vendored copy is not an adoption: still not adopted here" \
+  "$([[ "$(first)" == *"not adopted here"* ]]; echo $?)" "$(first)"
+rm -rf "$W/tools"
 
 run SessionEnd "$(printf '{"session_id":"s1","cwd":"%s","hook_event_name":"SessionEnd","reason":"other"}' "$W")"
 check "E1 an end with a current handover: exit 0, nothing said" "$([ "$rc" -eq 0 ] && [ -z "$out$err" ]; echo $?)" "rc=$rc [$out] [$err]"

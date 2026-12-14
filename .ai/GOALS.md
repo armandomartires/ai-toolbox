@@ -758,6 +758,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T038_PilotFindingsSessionModel.md
 - [x] S019.T039 — The start check names session-rules.md only where it exists
   .ai/tasks/S019.T039_StartCheckRulesLine.md
+- [x] S019.T040 — The start check names the skill's source template in ai-toolbox itself
+  .ai/tasks/S019.T040_StartCheckSourceRules.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

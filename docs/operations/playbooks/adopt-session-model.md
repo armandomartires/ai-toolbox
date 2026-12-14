@@ -18,7 +18,7 @@ For: the managing agent of any ongoing project
 From: Armando (owner), drafted with Claude on 2026-12-13, revised 2026-12-14
 
 You manage this repository. Bring it onto the session operating model that
-ai-toolbox ships in `ai-toolbox-skills` 0.2.2 (`project-workflow` 13.6.1),
+ai-toolbox ships in `ai-toolbox-skills` 0.2.3 (`project-workflow` 13.6.2),
 without disturbing work in flight.
 
 Follow this repository's own rules throughout: AGENTS.md, the conventions

@@ -14,8 +14,12 @@ if [ "$drc" -eq 2 ]; then
   echo "This session must not go on: project-workflow's doctor.sh stopped it (exit 2). Tell the owner why, quoting the STOP lines below, and do nothing else until they answer."
 fi
 # The rules file only where it exists: the adapter runs in every project with
-# the layer, adopted or not (S019.T039).
+# the layer, adopted or not (S019.T039). The skill's source repository follows
+# its template, which it keeps in place of a copy (S019.T040); a vendored copy
+# of the skill elsewhere does not count.
 rules="$PW_ROOT/reference/session-rules.md"
+src="skills/project-workflow/templates/reference/session-rules.md"
+[ -f "$PW_TOP/$rules" ] || [ ! -f "$PW_TOP/$src" ] || rules="$src"
 if [ -f "$PW_TOP/$rules" ]; then
   echo "Session start check (project-workflow doctor.sh, exit $drc; $rules):"
 else
