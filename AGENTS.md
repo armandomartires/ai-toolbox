@@ -60,8 +60,8 @@ Components: `skills/` `mcp-servers/` `loops/` `mods/` `prompts/` `agents/`
 - Never delete or overwrite human changes without authorization.
 - **Two agent sessions must never share this checkout.** Each takes a worktree
   on its task's branch (`scripts/worktree.sh add S###.T###`, resumable), lands
-  by rebase (ADR-0023; runbook) and follows `session-rules.md` (ADR-0073). With
-  no session adapter, run `doctor.sh` at start and `handover.sh write` at the end.
+  by rebase (ADR-0023; runbook) and follows `session-rules.md` (ADR-0073). Each task
+  commits its `handover.sh write`; adapters only check it. No adapter: `doctor.sh` first.
 - Remotes (ADR-0028): `origin`, the intranet GitLab, is primary; `github` is
   its **public** mirror. Everything committed is world-readable, so the
   intranet hostname never goes in a tracked file: write `$GITLAB_URL`,

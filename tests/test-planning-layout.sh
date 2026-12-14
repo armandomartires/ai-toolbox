@@ -153,6 +153,15 @@ done
 fresh; sed -i '/^## Outputs \/ handover$/d' "$T/x/.ai/tasks/S012.T001_Current.md"
 planning handover "$T/x"; check "P2 a brief without its Outputs section fails the handover check" \
   "$([ $? -ne 0 ] && has "missing '## Outputs / handover'"; echo $?)" "$OUT"
+# A completed brief in range needs its committed handover (S019.T047, ADR-0073 clause 4).
+fresh; sed 's/^\*\*Status\*\*:.*/**Status**: completed/' "$T/x/.ai/tasks/S012.T002_Fresh.md" > "$T/x/.ai/tasks/S021.T001_Later.md"
+planning handover "$T/x"; check "P2b a completed brief from S021 on with no sessions/ handover fails" \
+  "$([ $? -ne 0 ] && has "S021.T001_Later.md: completed with no handover .ai/sessions/S021.T001.md"; echo $?)" "$OUT"
+mkdir -p "$T/x/.ai/sessions" && echo "# S021.T001 — Handover" > "$T/x/.ai/sessions/S021.T001.md"
+planning handover "$T/x"; check "P2b with its handover it passes" $? "$OUT"
+sed 's/^\*\*Status\*\*:.*/**Status**: in progress/' "$T/x/.ai/tasks/S012.T002_Fresh.md" > "$T/x/.ai/tasks/S021.T002_Open.md"
+cp "$T/x/.ai/tasks/S021.T001_Later.md" "$T/x/.ai/tasks/S019.T035_Before.md"
+planning handover "$T/x"; check "P2b an open brief, and a completed one before the boundary, need none" $? "$OUT"
 fresh; seq 1 201 > "$T/x/.ai/10.CURRENT_STATE.md"
 planning live "$T/x"; check "P3 a CURRENT_STATE over 200 lines fails the budget" \
   "$([ $? -ne 0 ] && has "over its budget of 200"; echo $?)" "$OUT"

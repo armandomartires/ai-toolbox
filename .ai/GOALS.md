@@ -772,6 +772,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T045_SwitchboardSnapshots.md
 - [x] S019.T046 — task-orchestrator states collect's wait from the hook budget it reads, not a fixed ten seconds
   .ai/tasks/S019.T046_OrchestratorBudgetWording.md
+- [x] S019.T047 — Every task writes its handover, adapter or not, and the gate checks it
+  .ai/tasks/S019.T047_HandoverAlwaysWritten.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

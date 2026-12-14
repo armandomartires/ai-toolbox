@@ -41,7 +41,8 @@ skill's `adapters/`: Claude Code's hooks (from `install.sh` or the plugin)
 and Codex's `~/.codex/hooks.json` run `doctor.sh` and `handover.sh read` at the start,
 `handover.sh check` at the end, and `doctor.sh --full` before the first push;
 OpenCode's plugin runs only the start, since OpenCode 1.x has no end event.
-Without an adapter's end, *Ending* below is the agent's own step.
+No adapter writes the handover: *Ending* below is always the agent's own
+step, with an adapter or without one.
 
 ## Where a repository lives
 

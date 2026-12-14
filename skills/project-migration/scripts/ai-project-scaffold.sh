@@ -348,9 +348,10 @@ Generate every artifact from project-workflow's schemas with its
 `new-artifact.sh --kind task|adr|review`; never copy one and imitate it.
 
 ## Sessions
-Follow `.ai/reference/session-rules.md`. With no session adapter, run
-project-workflow's `scripts/doctor.sh` at the start (exit 2: stop and say
-why) and `scripts/handover.sh write` with the task report at the end.
+Follow `.ai/reference/session-rules.md`. End every task with project-workflow's
+`scripts/handover.sh write` and the task report, committed with the task's last
+commit; a session adapter only reads and checks it. With no adapter, also run
+`scripts/doctor.sh` at the start (exit 2: stop and say why).
 EOF
 fi # AGENTS_MD_EXISTED
 

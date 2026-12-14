@@ -18,7 +18,7 @@ For: the managing agent of any ongoing project
 From: Armando (owner), drafted with Claude on 2026-12-13, revised 2026-12-14
 
 You manage this repository. Bring it onto the session operating model that
-ai-toolbox ships in `ai-toolbox-skills` 0.2.4 (`project-workflow` 13.6.3),
+ai-toolbox ships in `ai-toolbox-skills` 0.2.5 (`project-workflow` 13.6.4),
 without disturbing work in flight.
 
 Follow this repository's own rules throughout: AGENTS.md, the conventions
@@ -170,9 +170,10 @@ failed fetch starts it at the last-fetched one and says so. Work there.
    copy the rules themselves:
    ```
    ## Sessions
-   Follow `.ai/reference/session-rules.md`. With no session adapter, run
-   project-workflow's `scripts/doctor.sh` at the start (exit 2: stop and say
-   why) and `scripts/handover.sh write` with the task report at the end.
+   Follow `.ai/reference/session-rules.md`. End every task with project-workflow's
+   `scripts/handover.sh write` and the task report, committed with the task's last
+   commit; a session adapter only reads and checks it. With no adapter, also run
+   `scripts/doctor.sh` at the start (exit 2: stop and say why).
    ```
 4. **Site values.** Only where a default does not fit, set them in
    `.ai-workflow.json` under `"session"`:

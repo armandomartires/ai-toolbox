@@ -821,8 +821,8 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.4
-(project-workflow 13.6.3, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.5
+(project-workflow 13.6.4, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one
 task there**. This repository edits no other.
 
@@ -891,9 +891,10 @@ unchanged for every project.
    writes:
    ```
    ## Sessions
-   Follow `.ai/reference/session-rules.md`. With no session adapter, run
-   project-workflow's `scripts/doctor.sh` at the start (exit 2: stop and say
-   why) and `scripts/handover.sh write` with the task report at the end.
+   Follow `.ai/reference/session-rules.md`. End every task with project-workflow's
+   `scripts/handover.sh write` and the task report, committed with the task's last
+   commit; a session adapter only reads and checks it. With no adapter, also run
+   `scripts/doctor.sh` at the start (exit 2: stop and say why).
    ```
 6. **Check**: `bash $PW/doctor.sh` exits 0 or warns only; `doctor.sh --full`
    before the push.

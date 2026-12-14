@@ -46,6 +46,13 @@ FIRST_PW_SESSION = "SESSION-20261114"   # a SESSION file from this name on: sess
 # Never add a name here.
 LEGACY_DESIGN_BRIEFS = ("ansible-ops-brief.md", "task-compass-ai-planning-brief.md")
 REQUIRED = ["## Inputs", "## Outputs / handover"]
+# A completed brief needs its committed handover, `.ai/sessions/<id>.md` (ADR-0073
+# clause 4), from the first task each sprint closed with handover.sh (S020.T004,
+# and S019.T036 after it); every task of a later sprint. Earlier sprints predate
+# handover.sh (S019.T047). Never lower a boundary.
+SESSION_HANDOVER_FROM = {19: 36, 20: 4}
+SESSION_HANDOVER_ALL_FROM_SPRINT = 21
+STATUS = re.compile(r"^\*\*Status\*\*:\s*(.+?)\s*$", re.M)
 NEW_TASK = re.compile(r"^S(\d{3})\.T(\d{3})_")
 
 
@@ -138,6 +145,18 @@ def check_handover(lay):
             n = lay.old_task_number(name)
             if n is None or n >= FIRST_CONTRACT_TASK:
                 check(os.path.join(dirpath, name), rel)
+            m = NEW_TASK.match(name)
+            sprint, task = int(m.group(1)), int(m.group(2))
+            if sprint < SESSION_HANDOVER_ALL_FROM_SPRINT and task < SESSION_HANDOVER_FROM.get(sprint, 10**6):
+                continue
+            with open(os.path.join(dirpath, name), encoding="utf-8") as fh:
+                st = STATUS.search(fh.read())
+            tid = name[:9]
+            if st and st.group(1).strip("` ").lower() == "completed" \
+                    and not os.path.isfile(lay.p(".ai/sessions/%s.md" % tid)):
+                bad.append("%s: completed with no handover .ai/sessions/%s.md -- write it with "
+                           "handover.sh write --task %s and commit it with the task (ADR-0073 clause 4)"
+                           % (rel, tid, tid))
     return bad
 
 
