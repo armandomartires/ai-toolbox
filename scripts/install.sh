@@ -53,7 +53,8 @@
 #
 # Worktree hooks (TASK-0261, ADR-0023). The claude-code step also merges
 # configs/claude-code/settings.hooks.json (WorktreeCreate and WorktreeRemove,
-# which put Claude Code's worktrees beside the repo, not inside it) into
+# which put Claude Code's worktrees beside the repo, not inside it, and the
+# PreToolUse push-delete guard, S019.T037) into
 # THIS checkout's .claude/settings.json, created if absent. Other hooks are
 # kept, and a file that does not parse is never written.
 #
@@ -643,6 +644,26 @@ def merge(have, want):
     return out
 
 
+# Rules an earlier fragment wrote and a later one dropped: removed from the
+# target, so a re-install does not keep them. `Bash(git push * :*)` never meant
+# what it said (a trailing `:*` is Claude Code's legacy wildcard); the
+# push-delete guard hook replaced it (S019.T037).
+RETIRED = {"deny": ["Bash(git push * :*)"]}
+
+
+def retire(d):
+    p = d.get("permissions")
+    if not isinstance(p, dict):
+        return d
+    p2 = dict(p)
+    for key, gone in RETIRED.items():
+        if isinstance(p2.get(key), list):
+            p2[key] = [x for x in p2[key] if x not in gone]
+    out = dict(d)
+    out["permissions"] = p2
+    return out
+
+
 data = {}
 if os.path.exists(target):
     try:
@@ -656,7 +677,7 @@ if os.path.exists(target):
     if not isinstance(data, dict):
         print("ERROR: %s is not a JSON object; not written." % target, file=sys.stderr)
         sys.exit(1)
-new = data
+new = retire(data)
 for fr in frags:
     with open(fr, encoding="utf-8") as f:
         new = merge(new, json.load(f))

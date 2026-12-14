@@ -425,13 +425,14 @@ cmds = lambda e: [x["command"] for g in h.get(e, []) for x in g["hooks"]]
 ok = d["model"] == "m" and cmds("Stop")[0] == "mystop" and len(cmds("Stop")) == 2 and "stop-fast-check.sh" in cmds("Stop")[1] and cmds("WorktreeCreate")[0] == "mine" \
   and len(cmds("WorktreeCreate")) == 2 and "worktree-create.sh" in cmds("WorktreeCreate")[1] \
   and len(cmds("WorktreeRemove")) == 1 and "worktree-remove.sh" in cmds("WorktreeRemove")[0] \
+  and len(cmds("PreToolUse")) == 1 and "push-delete-guard.sh" in cmds("PreToolUse")[0] \
   and "$CLAUDE_PROJECT_DIR" not in cmds("WorktreeCreate")[1] \
   and "/configs/claude-code/hooks/worktree-create.sh" in cmds("WorktreeCreate")[1] \
   and cmds("WorktreeCreate")[1].split(chr(34))[1][0] in "/CDEcde" \
   and (not os.environ.get("MSYSTEM") or (cmds("WorktreeCreate")[1].startswith(chr(34))
        and "\\bin\\bash.exe\" \"" in cmds("WorktreeCreate")[1] and "exec " not in cmds("WorktreeCreate")[1]))
 sys.stdout.write("yes" if ok else "no")' "$PS" 2>&1)"
-check "H2 the fragment is merged beside an existing hook and other keys, the absolute path in place of the variable" "$([ "$rc" -eq 0 ] && [ "$merged" = yes ] && has "$out" 'hooks added: WorktreeCreate, Stop, WorktreeRemove'; echo $?)" "$out $merged"
+check "H2 the fragment (worktree, Stop, push-delete guard) is merged beside an existing hook and other keys, the absolute path in place of the variable" "$([ "$rc" -eq 0 ] && [ "$merged" = yes ] && has "$out" 'hooks added: WorktreeCreate, Stop, PreToolUse, WorktreeRemove'; echo $?)" "$out $merged"
 before="$(cat "$PS")"
 inst --client claude-code
 check "H3 a second run is a no-op" "$([ "$rc" -eq 0 ] && [ "$(cat "$PS")" = "$before" ] && lacks "$out" 'hooks added'; echo $?)" "$out"
@@ -454,7 +455,7 @@ check "Q0 both fragments exist in the repo" "$([ -f "$PF" ] && [ -f "$SF" ]; ech
 [ -f "$PF" ] && cp "$PF" "$RPF"
 [ -f "$SF" ] && cp "$SF" "$RSF"
 rm -rf "$R/.claude"; mkdir -p "$R/.claude"
-printf '{"model": "m", "permissions": {"allow": ["Bash(ls*)"], "deny": ["Read(./secret.txt)"]}}\n' > "$PS"
+printf '{"model": "m", "permissions": {"allow": ["Bash(ls*)"], "deny": ["Read(./secret.txt)", "Bash(git push * :*)"]}}\n' > "$PS"
 inst --client claude-code
 perm_ok="$(python3 -c '
 import json, sys
@@ -466,13 +467,14 @@ ok = d["model"] == "m" and "sandbox" not in d \
   and all(dn.count(x) == 1 for x in ("Read(**/.env)", "Read(**/.env.local)",
       "Bash(git push --force *)", "Bash(git push -f *)", "Bash(git push * -f *)",
       "Bash(git push * --force)", "Bash(git push * +*)", "Bash(git push * --mirror*)",
-      "Bash(git push * --delete*)", "Bash(git push * :*)")) \
+      "Bash(git push * --delete*)")) \
+  and "Bash(git push * :*)" not in dn \
   and not any("example" in x or x == "Read(**/.env*)" for x in dn) \
   and not any(x.startswith("Bash(git push") and "lease" in x for x in dn) \
   and all(ask.count(x) == 1 for x in ("Bash(git push*)", "Bash(git -C * push*)",
       "Bash(git -c * push*)", "WebFetch"))
 sys.stdout.write("yes" if ok else "no")' "$PS" 2>&1)"
-check "Q1 interactive install merges the deny and ask rules (-f, +refspec, :branch, -C) beside existing ones, no .env.example deny, no sandbox block" "$([ "$rc" -eq 0 ] && [ "$perm_ok" = yes ] && has "$out" 'permissions added'; echo $?)" "$out $perm_ok"
+check "Q1 interactive install merges the deny and ask rules (-f, +refspec, -C) beside existing ones, retires Bash(git push * :*) (S019.T037), no .env.example deny, no sandbox block" "$([ "$rc" -eq 0 ] && [ "$perm_ok" = yes ] && has "$out" 'permissions added'; echo $?)" "$out $perm_ok"
 before="$(cat "$PS")"
 inst --client claude-code
 check "Q2 a second interactive run changes nothing" "$([ "$rc" -eq 0 ] && [ "$(cat "$PS")" = "$before" ] && lacks "$out" 'permissions added'; echo $?)" "$out"

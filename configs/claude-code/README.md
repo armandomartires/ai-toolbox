@@ -430,10 +430,17 @@ Permission rules everywhere, the sandbox for unattended runs only.
   Deny: `Read` of `.env`, `.env.local`, `.env.*.local` and the named
   `.env.development|staging|production|test`, at any depth (`**/`); `git push`
   with `--force` or `-f` anywhere in the line, a `+refspec`, `--mirror`,
-  `--delete` and a `:branch` delete. Ask: `git push*` (so `--force-with-lease`
+  and `--delete`. Ask: `git push*` (so `--force-with-lease`
   asks, it is not denied), `git -C * push*`, `git -c * push*`, and `WebFetch`.
   Lists are merged without duplicates, every other rule is kept, a second run
   changes nothing. The role guard and role rules are TASK-0271's, not here.
+- **A `:branch` delete is the push-delete guard's**, not a rule
+  (`S019.T037`): a rule cannot name a colon before its last `*`, because a
+  trailing `:*` is Claude Code's legacy wildcard. `settings.hooks.json`'s
+  PreToolUse hook on `Bash` runs `hooks/push-delete-guard.sh`, which denies a
+  `git push` (or a `vgit_*` push) with a `:ref` or `+:ref` argument and decides
+  nothing else; with no python it gives no decision, so the push still asks.
+  `install.sh` removes the old rule `Bash(git push * :*)` where it finds it.
 - `.env.example` stays readable on purpose: a deny always beats an allow, so
   the deny list names the secret-bearing files instead of `.env*`. A secret
   file under another name needs its own rule in `.claude/settings.local.json`.

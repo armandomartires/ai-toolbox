@@ -20,8 +20,7 @@
       "Bash(git push --mirror*)",
       "Bash(git push * --mirror*)",
       "Bash(git push --delete*)",
-      "Bash(git push * --delete*)",
-      "Bash(git push * :*)"
+      "Bash(git push * --delete*)"
     ],
     "ask": [
       "Bash(git push*)",

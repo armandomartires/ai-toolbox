@@ -1473,6 +1473,14 @@ if ! HOOKS_OUT="$(bash tests/test-session-hooks.sh 2>&1)"; then
   printf '%s\n' "$HOOKS_OUT" | grep -v '^PASS' | sed 's/^/SESSION-HOOKS: /'
   fail=1
 fi
+# The push-delete guard (S019.T037) denies `git push ... :branch`, which no
+# permission rule can name. WHAT THIS PROVES: its decisions on 18 commands
+# and on malformed input. WHAT IT DOES NOT PROVE: that Claude Code runs it;
+# test-install.sh Q1 checks install.sh merges it.
+if ! PDG_OUT="$(bash tests/test-push-delete-guard.sh 2>&1)"; then
+  printf '%s\n' "$PDG_OUT" | grep -v '^PASS' | sed 's/^/PUSH-DELETE-GUARD: /'
+  fail=1
+fi
 # The adoption prompt (S020.T012) goes to other projects' agents unchanged.
 # WHAT THIS PROVES: it keeps no draft placeholder, and every $PW script,
 # subcommand, flag and skill file it names exists in project-workflow as
