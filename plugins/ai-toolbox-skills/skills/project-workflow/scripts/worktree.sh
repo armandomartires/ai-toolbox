@@ -9,10 +9,11 @@
 #   worktree.sh add <S###.T###|name> [--from <rev>]
 #                                     create (or report) the worktree; a task id
 #                                     gets <root>-worktrees/<id> on branch
-#                                     agent/<id>, and an existing branch is
-#                                     resumed, not recreated (S###.T### is the
-#                                     ADR-0066 task id); a new branch starts at
-#                                     <rev>, else at the main checkout's HEAD
+#                                     agent/<id> (agent/<tool>/<id> with
+#                                     session.branch_tool), and an existing
+#                                     branch is resumed, not recreated; a new
+#                                     branch starts at <rev>, else at
+#                                     origin/<trunk> after a fetch
 #   worktree.sh list                  every worktree; marks the main checkout,
 #                                     NESTED ones and foreign branch prefixes
 #   worktree.sh remove <name|path>    remove it (a name, or a path to ANY
@@ -21,8 +22,10 @@
 #
 # Owned by project-workflow (ADR-0073 in ai-toolbox): run it from the installed
 # skill in any project. The trunk is origin/HEAD's branch, else main, else
-# master. The gate probe runs .ai-workflow.json's `session.gate`, else
+# master. The gate probe runs .ai-workflow.json's `session.gate` (a script
+# path, or a list of commands run in order with bash -c), else
 # tests/validate.sh where it exists; with neither it reports no gate.
+# WORKTREE_NO_FETCH=1 skips add's fetch (offline; the last-fetched ref).
 #
 # WHY: a shared index is a single mutable resource with no locking between
 # sessions. On 2026-09-23 two sessions in one checkout cost real work twice -
@@ -69,7 +72,22 @@ BRANCH_PREFIX="agent/"
 # outside removes the whole class rather than guarding each case.
 WT_ROOT="$(dirname "$REPO")/$(basename "$REPO")-worktrees"
 
-usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
+# Site values from the main checkout's .ai-workflow.json "session" (S019.T038).
+session_value() {  # session_value <key>: a string as is, a list one item a line
+  python3 - "$1" <<'PY' 2>/dev/null
+import json, sys
+try:
+    v = json.load(open(".ai-workflow.json")).get("session", {}).get(sys.argv[1], "")
+except Exception:
+    v = ""
+if isinstance(v, list):
+    sys.stdout.write("\n".join(c for c in v if isinstance(c, str)))
+elif isinstance(v, str):
+    sys.stdout.write(v)
+PY
+}
+
+usage() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; }
 
 name_ok() {
   case "$1" in
@@ -86,8 +104,9 @@ case "$cmd" in
     name="${1:-}"
     name_ok "$name" || { echo "worktree.sh: need a name of [A-Za-z0-9._-]" >&2; exit 2; }
     shift
-    # --from <rev>: where a NEW branch starts. Without it, git's default, the
-    # main checkout's HEAD (we cd'd there above). The WorktreeCreate hook
+    # --from <rev>: where a NEW branch starts. Without it, origin's trunk after
+    # a fetch, never the main checkout's HEAD: that checkout may sit on an old
+    # branch (the llm-lab-console pilot, S019.T038). The WorktreeCreate hook
     # passes the spawning checkout's HEAD, so an isolated subagent starts
     # where its session stands, not at master (S019.T008).
     from=""
@@ -99,7 +118,16 @@ case "$cmd" in
     fi
     [ $# -eq 0 ] || { echo "worktree.sh: unexpected argument '$1'" >&2; exit 2; }
     path="$WT_ROOT/$name"
+    # session.branch_tool (S019.T038): agent/<tool>/<name>, the form an
+    # infrastructure merge service may expect; the task id stays the last
+    # segment, where doctor.sh and handover.sh find it. A branch made before
+    # the value was set is resumed under its old name.
+    tool=$(session_value branch_tool)
     branch="$BRANCH_PREFIX$name"
+    if [ -n "$tool" ]; then
+      name_ok "$tool" || { echo "worktree.sh: session.branch_tool '$tool' is not a name of [A-Za-z0-9._-]" >&2; exit 2; }
+      git show-ref --verify --quiet "refs/heads/$branch" || branch="$BRANCH_PREFIX$tool/$name"
+    fi
 
     # Refuse to nest, even if someone edits WT_ROOT later.
     case "$path" in
@@ -126,10 +154,20 @@ case "$cmd" in
         echo "note: ignoring --from $from; the existing branch keeps its own commits"
       fi
       git worktree add "$path" "$branch" || exit 1
-    elif [ -n "$from" ]; then
-      git worktree add -b "$branch" "$path" "$from" || exit 1
     else
-      git worktree add -b "$branch" "$path" || exit 1
+      if [ -z "$from" ]; then
+        if git remote get-url origin >/dev/null 2>&1; then
+          if [ "${WORKTREE_NO_FETCH:-}" != 1 ] &&
+             ! GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 \
+               git -c credential.interactive=never fetch -q origin </dev/null >/dev/null 2>&1; then
+            echo "note: git fetch origin failed; starting from the last-fetched origin/$TRUNK"
+          fi
+          from=$(git rev-parse --verify --quiet "refs/remotes/origin/$TRUNK^{commit}") ||
+            echo "note: no origin/$TRUNK; starting from the main checkout's HEAD"
+        fi
+        [ -n "$from" ] || from=$(git rev-parse --verify --quiet "HEAD^{commit}")
+      fi
+      git worktree add -b "$branch" "$path" ${from:+"$from"} || exit 1
     fi
 
     # A worktree whose gate cannot run is worse than no worktree, so say
@@ -138,15 +176,28 @@ case "$cmd" in
     # WORKTREE_SKIP_GATE=1 skips the probe: the gate takes minutes, and the
     # Claude Code WorktreeCreate hook must answer well inside its timeout.
     # The gate is .ai-workflow.json's session.gate, else tests/validate.sh.
-    gatecmd=$(cd "$path" && python3 -c 'import json,sys
+    gatecmd=$(cd "$path" && session_value gate)
+    gatelist=$(cd "$path" && python3 -c 'import json
 try: v=json.load(open(".ai-workflow.json")).get("session",{}).get("gate","")
 except Exception: v=""
-sys.stdout.write(v if isinstance(v,str) else "")' 2>/dev/null)
+print("list" if isinstance(v,list) else "")' 2>/dev/null)
     [ -z "$gatecmd" ] && [ -f "$path/tests/validate.sh" ] && gatecmd="tests/validate.sh"
     if [ "${WORKTREE_SKIP_GATE:-}" = 1 ]; then
       gate="not probed (WORKTREE_SKIP_GATE=1)"
     elif [ -z "$gatecmd" ]; then
       gate="no gate declared (.ai-workflow.json session.gate, or tests/validate.sh)"
+    elif [ "$gatelist" = list ]; then
+      # A list (S019.T038): each command with bash -c, in order, stopping at
+      # the first that fails; a project whose gate is its CI's commands.
+      gate="" n=0
+      while IFS= read -r c; do
+        [ -n "$c" ] || continue
+        n=$((n + 1))
+        if ! (cd "$path" && bash -c "$c" >/dev/null 2>&1); then
+          gate="command $n '$c' DOES NOT PASS - investigate before working here"; break
+        fi
+      done <<<"$gatecmd"
+      [ -n "$gate" ] || gate="$n command(s) from session.gate pass"
     elif (cd "$path" && "./$gatecmd" >/dev/null 2>&1); then
       gate="$gatecmd runs as a bare path"
     elif (cd "$path" && bash "$gatecmd" >/dev/null 2>&1); then

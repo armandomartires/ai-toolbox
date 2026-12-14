@@ -15,7 +15,9 @@ import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROMPT = os.path.join(ROOT, "docs/operations/playbooks/adopt-session-model.md")
 PW = os.path.join(ROOT, "skills/project-workflow/scripts")
-CALL = re.compile(r"\$PW/([\w.-]+\.(?:sh|py))((?:[ \t]+[^\s`$<>|]+)*)")
+# Arguments run to the end of the command; a <placeholder> (one or more words)
+# is skipped, not an end, so the flags after it are checked too (S019.T038).
+CALL = re.compile(r"\$PW/([\w.-]+\.(?:sh|py))((?:[ \t]+(?:<[^<>\n`]*>|[^\s`$<>|]+))*)")
 REL = re.compile(r"\$PW/\.\./([\w./-]+)")
 
 
@@ -35,7 +37,8 @@ def problems(text):
         if not os.path.exists(os.path.join(PW, "..", m.group(1))):
             out.append("no such file in the skill: $PW/../%s" % m.group(1))
     for m in CALL.finditer(text):
-        script, args = m.group(1), m.group(2).split()
+        script = m.group(1)
+        args = re.sub(r"<[^<>\n`]*>", " ", m.group(2)).split()
         if not os.path.isfile(os.path.join(PW, script)):
             out.append("no such script: $PW/%s" % script)
             continue
@@ -52,10 +55,12 @@ def problems(text):
 def main(argv):
     if argv[1:] == ["--self-test"]:
         bad = ("<<toolbox-version>> `$PW/gone.sh` `$PW/doctor.sh --nope`"
-               " `$PW/handover.sh vanish` `$PW/../templates/none.md`")
+               " `$PW/handover.sh vanish` `$PW/../templates/none.md`"
+               " `$PW/vendor-skill.sh --into . --dest <a path> --nope2`")
         found = problems(bad)
-        good = problems("`bash $PW/doctor.sh --full` `$PW/../SKILL.md`")
-        if len(found) != 5 or good:
+        good = problems("`bash $PW/doctor.sh --full` `$PW/../SKILL.md`"
+                        " `$PW/vendor-skill.sh --into . --dest <a path> --write`")
+        if len(found) != 6 or good:
             print("check-adoption-prompt: self-test failed: %r %r" % (found, good))
             return 1
         return 0

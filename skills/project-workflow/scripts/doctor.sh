@@ -10,13 +10,21 @@
 #       (repo-home.sh, ADR-0074), unless .ai-workflow.json's
 #       session.home_exception records why.
 #   WARN (exit 1), the agent goes on and reports it:
-#     - the session is not in its task's worktree (agent/S###.T###), or is in
-#       a harness-made one (.claude/worktrees/, claude/*);
+#     - the session is in a worktree not on a task's branch (agent/S###.T###
+#       or agent/<tool>/S###.T###);
+#     - the session is in the main checkout and that checkout is off its
+#       default branch, has uncommitted changes, or is behind the last-fetched
+#       origin/<default> (S019.T038);
+#     - copies of project-workflow a session can load, or one vendored in the
+#       repository, differ in version from the one running (S019.T038);
 #     - tracker.sh check fails; .ai-layout.json or .ai-workflow.json does not
 #       parse or is refused by ai_index.py; the repository has no origin;
 #     - Vault, where the project uses it (secrets.conf backend vault, or a
 #       secrets.map with no secrets.conf): `vault_secrets.py reach`, which
 #       sends no token and creates none.
+#   NOTE (no effect on the exit), what the session does next: in a clean main
+#   checkout up to date on its default branch, or in a harness-made worktree
+#   (.claude/worktrees/), make the task's worktree with worktree.sh add.
 #   --full adds `vault_secrets.py check` (a login; names only), for on demand
 #   and before a session's first push.
 # Exit 0 when every check passes, 64 on a usage error. Nothing it prints holds
@@ -31,7 +39,7 @@ while [ $# -gt 0 ]; do
     -C) [ -n "${2:-}" ] || { echo "doctor.sh: -C needs a directory" >&2; exit 64; }; TARGET="$2"; shift 2 ;;
     --full) full=1; shift ;;
     --quiet) quiet=1; shift ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "doctor.sh: unknown argument '$1'" >&2; sed -n '4p' "$0" | sed 's/^# //' >&2; exit 64 ;;
   esac
 done
@@ -40,6 +48,7 @@ for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; do unset "$v"; done
 stops=0; warns=0
 stop() { echo "STOP $1"; stops=$((stops + 1)); }
 warn() { echo "WARN $1"; warns=$((warns + 1)); }
+note() { [ "$quiet" = 1 ] || echo "note $1"; }
 finish() {
   if [ "$quiet" = 0 ] || [ $((stops + warns)) -gt 0 ]; then
     [ "$stops" -gt 0 ] && echo "doctor.sh: stop - $stops check(s) say this session must not go on; $warns warning(s)"
@@ -77,12 +86,60 @@ case "$home_out" in
   "") [ "$home_rc" -eq 0 ] || warn "home: repo-home.sh audit failed (exit $home_rc). FIX (agent): run repo-home.sh path and report" ;;
 esac
 
-# the task's worktree
+# the task's worktree. A session that starts in the main checkout or in an
+# app-made worktree is expected (session-rules.md): a note says what to do,
+# and only a main checkout that is off its default branch, dirty or behind
+# warns, because a fresh session there sees neither the new templates nor the
+# last handover (S019.T038, from the llm-lab-console pilot).
+trunk=$(git -C "$top" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null) && trunk="${trunk#origin/}"
+if [ -z "$trunk" ]; then
+  if git -C "$top" show-ref --verify --quiet refs/heads/main; then trunk=main; else trunk=master; fi
+fi
 case "$top" in
-  */.claude/worktrees/*) warn "worktree: $top is an app-made worktree, not the task's. FIX (agent): worktree.sh add S###.T### and work in that path (session-rules.md)" ;;
-  *) [[ "$branch" =~ ^agent/S[0-9]{3}\.T[0-9]{3} ]] \
-       || warn "worktree: on ${branch:-a detached HEAD}, not a task's branch agent/S###.T###. FIX (agent): worktree.sh add S###.T### and work there" ;;
+  */.claude/worktrees/*) note "worktree: $top is an app-made worktree, not the task's: run worktree.sh add S###.T### and work in that path; never edit this one, the app removes it when the session is archived (session-rules.md)" ;;
+  "$main")
+    why=""
+    [ "$branch" = "$trunk" ] || why="on ${branch:-a detached HEAD}, not $trunk"
+    [ -z "$(git -C "$top" status --porcelain --untracked-files=no 2>/dev/null | head -1)" ] || why="${why:+$why; }uncommitted changes"
+    behind=""
+    if git -C "$top" show-ref --verify --quiet "refs/remotes/origin/$trunk"; then
+      behind=$(git -C "$top" rev-list --count "$trunk..origin/$trunk" 2>/dev/null || echo "")
+      [ "${behind:-0}" -eq 0 ] 2>/dev/null || why="${why:+$why; }$trunk is $behind commit(s) behind the last-fetched origin/$trunk"
+    fi
+    if [ -n "$why" ]; then
+      warn "main checkout: $why, so a session started here misses the current templates and handovers. FIX (owner): git -C $main switch $trunk && git -C $main pull --ff-only"
+    else
+      note "worktree: the main checkout, clean on $trunk${behind:+ and up to date with the last fetch}: run worktree.sh add S###.T### before changing anything, and work in that path"
+    fi ;;
+  *) [[ "$branch" =~ ^agent/([A-Za-z0-9._-]+/)?S[0-9]{3}\.T[0-9]{3} ]] \
+       || warn "worktree: on ${branch:-a detached HEAD}, not a task's branch agent/S###.T### (or agent/<tool>/S###.T###). FIX (agent): worktree.sh add S###.T### and work there" ;;
 esac
+
+# copies of project-workflow (S019.T038): every one a session on this host can
+# load, and one vendored in this repository, against the one running. In the
+# pilot four were visible at once (13.5.0, a 9.0.0 vendored copy CI ran, and
+# two synced plugin copies) and nothing said so.
+ver_of() { sed -n 's/^[[:space:]]*version:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' "$1" 2>/dev/null | head -1; }
+running="$(ver_of "$HERE/../SKILL.md")"
+if [ -n "$running" ]; then
+  diff=""
+  copies=$(
+    for f in "$HOME/.claude/skills/project-workflow/SKILL.md" \
+             "$HOME/.agents/skills/project-workflow/SKILL.md" \
+             "$HOME/.config/opencode/skills/project-workflow/SKILL.md" \
+             "$HOME"/.claude/plugins/synced/*/*/skills/project-workflow/SKILL.md \
+             "$HOME"/.claude/plugins/cache/*/*/*/skills/project-workflow/SKILL.md; do
+      [ -f "$f" ] && printf '%s\n' "$f"
+    done
+    git -C "$top" ls-files -- '*project-workflow/SKILL.md' 2>/dev/null | sed "s|^|$top/|"
+  )
+  while IFS= read -r f; do
+    v=$(ver_of "$f"); [ -n "$v" ] && [ "$v" != "$running" ] || continue
+    d=${f%/SKILL.md}; d=${d/#$HOME/\~}; d=${d/#$top\//}
+    diff="${diff:+$diff, }$v at $d"
+  done <<<"$copies"
+  [ -z "$diff" ] || warn "copies: project-workflow $running is running, but $diff. FIX (owner): turn synced plugin copies off on claude.ai, update or remove the others, and re-vendor a vendored copy with vendor-skill.sh (runbook, Stale copies of project-workflow)"
+fi
 
 # tracker and config
 tr_out=$(bash "$HERE/tracker.sh" check --repo "$top" 2>&1) || warn "tracker: $(printf '%s' "$tr_out" | head -1). FIX (owner): correct tracker.conf"

@@ -580,7 +580,9 @@ notes a missing handover on stderr, and a `PreToolUse` hook on Bash runs
 `doctor.sh --full` before the session's first `git push`, telling the model
 (`additionalContext`) and never denying. Each is silent outside a repository
 with the `.ai/` layer. A host that takes the skills from `install.sh` links
-rather than the plugin has none of these. The worktree hooks still come from
+gets the same session hooks from `install.sh --client claude-code`, merged
+into `~/.claude/settings.json` from `session-hooks.json` (`S019.T038`); use
+the plugin or `install.sh`, not both, or each hook runs twice. The worktree hooks still come from
 `install.sh`, and so do the permission rules (see above). Skills and agents were written for an ai-toolbox
 checkout, so from the plugin cache some references do not resolve (the plugin
 READMEs list them).

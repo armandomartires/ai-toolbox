@@ -754,6 +754,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T036_BriefHeadersPassIndexCheck.md
 - [x] S019.T037 — A hook, not a rule, denies deleting a remote branch by :refspec
   .ai/tasks/S019.T037_PushDeleteGuardHook.md
+- [x] S019.T038 — Pilot findings: fix the session model and its playbook before the rollout
+  .ai/tasks/S019.T038_PilotFindingsSessionModel.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -803,6 +805,4 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-081 build-plugin.py writes plugin files without their executable bit where git tracks modes
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
-  .ai/35.AD_HOC_TASKS.md
-- B-083 doctor.sh warns at every start in a clean main checkout
   .ai/35.AD_HOC_TASKS.md

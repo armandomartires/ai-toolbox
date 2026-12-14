@@ -269,6 +269,13 @@ printf '{"fast_lane": {"enabled": true}, "session": {"gate": "tests/validate.sh"
 exits "a session section (gate, home_exception) is accepted" 0 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 printf '{"session": {"gate": 1}}\n' > "$P/.ai-workflow.json"
 exits "a session.gate that is not a string is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
+# S019.T038: a gate may be a list of one-line commands; branch_tool is a name.
+printf '{"fast_lane": {"enabled": true}, "session": {"gate": ["make lint", "pytest -q"], "branch_tool": "claude"}}\n' > "$P/.ai-workflow.json"
+exits "a session.gate list of commands and a branch_tool are accepted" 0 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
+printf '{"session": {"gate": ["ok", ""]}}\n' > "$P/.ai-workflow.json"
+exits "a session.gate list with an empty command is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
+printf '{"session": {"branch_tool": "a/b"}}\n' > "$P/.ai-workflow.json"
+exits "a session.branch_tool that is not a name is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 printf '{"session": {"bogus": 1}}\n' > "$P/.ai-workflow.json"
 exits "an unknown session key is refused" 2 bash -c "python3 '$DOCS' verdict --repo '$P' --paths-from-stdin < '$TMP/docs'"
 # plan MRs, from a real diff

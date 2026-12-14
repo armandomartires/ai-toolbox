@@ -135,7 +135,8 @@ AUTHOR_REPAIR_DEFAULTS = {
 # Read by the session scripts, not here (S020.T005): kept in the one config so
 # that a key they read is a key this refuses when misspelt.
 SESSION_DEFAULTS = {
-    "gate": "",                   # the gate command, repo-relative; worktree.sh probes it
+    "gate": "",                   # a repo-relative script, or a list of commands (S019.T038); worktree.sh probes it
+    "branch_tool": "",            # worktree.sh add makes agent/<tool>/<name> when set (S019.T038)
     "home_exception": "",         # why the checkout is not at its home (ADR-0074); repo-home.sh, doctor.sh
 }
 CONFIG_DEFAULTS = {"index": INDEX_DEFAULTS, "fast_lane": FAST_LANE_DEFAULTS,
@@ -205,6 +206,16 @@ def load_config(repo):
                 raise Refusal("%s: unknown key %s.%s; known: %s" % (
                     CONFIG, section, key, ", ".join(CONFIG_DEFAULTS[section])))
             default = CONFIG_DEFAULTS[section][key]
+            if (section, key) == ("session", "gate") and isinstance(value, list):
+                if not value or not all(isinstance(c, str) and c.strip() and "\n" not in c
+                                        for c in value):
+                    raise Refusal("%s: session.gate as a list must hold one-line commands"
+                                  % CONFIG)
+                cfg[section][key] = value
+                continue
+            if (section, key) == ("session", "branch_tool") and isinstance(value, str) \
+                    and value and not re.fullmatch(r"[A-Za-z0-9._-]+", value):
+                raise Refusal("%s: session.branch_tool must be a name of [A-Za-z0-9._-]" % CONFIG)
             if default is not None and not isinstance(value, type(default)) \
                     and not (isinstance(default, int) and isinstance(value, int)):
                 raise Refusal("%s: %s.%s must be %s" % (

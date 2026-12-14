@@ -38,14 +38,16 @@ wt_sh="$toolbox/skills/project-workflow/scripts/worktree.sh"
 # Start the worktree at the HEAD of the checkout that asked for it (the
 # input's `cwd`), so an isolated subagent spawned from a session worktree
 # sees that session's commits, not the main checkout's master (S019.T008).
-# Only when `cwd` is a checkout of this same repository; otherwise git's
-# default, the main checkout's HEAD.
+# Only when `cwd` is a checkout of this same repository; otherwise the main
+# checkout's HEAD, passed explicitly: worktree.sh's own default fetches and
+# takes origin's trunk (S019.T038), too slow for this hook's timeout.
 cwd=$(python3 -c 'import json,sys
 d=json.load(sys.stdin)
 v=d.get("cwd", "")
 sys.stdout.write(v if isinstance(v, str) else "")' <<<"$input")
 cwd=${cwd%$'\r'}
 from=()
+main_head=$(git -C "$repo" rev-parse --verify --quiet HEAD) || main_head=""
 if [ -n "$cwd" ] && [ -d "$cwd" ]; then
   theirs=$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || theirs=""
   ours=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || ours=""
@@ -55,7 +57,8 @@ if [ -n "$cwd" ] && [ -d "$cwd" ]; then
     echo "worktree-create: cwd $cwd is another repository ($theirs, not $ours); starting at the main checkout's HEAD" >&2
   fi
 fi
-WORKTREE_SKIP_GATE=1 bash "$wt_sh" -C "$repo" add "$name" ${from[@]+"${from[@]}"} >&2 || exit 1
+[ ${#from[@]} -eq 0 ] && [ -n "$main_head" ] && from=(--from "$main_head")
+WORKTREE_NO_FETCH=1 WORKTREE_SKIP_GATE=1 bash "$wt_sh" -C "$repo" add "$name" ${from[@]+"${from[@]}"} >&2 || exit 1
 # Ask git where it put it, in the host's own path form.
 main=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
 main="${main%/.git}"

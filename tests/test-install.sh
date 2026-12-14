@@ -405,6 +405,33 @@ before="$(cat "$UH")"; inst --client codex
 check "X11 a second run changes nothing" "$([ "$(cat "$UH")" = "$before" ] && ! has "$out" 'hooks added'; echo $?)" "$out"
 inst --status
 check "X12 --status reports the Codex session adapter" "$(has "$out" 'codex        hooks:session      present in'; echo $?)" "$out"
+# S019.T038: Claude Code's session adapter into the USER's ~/.claude/settings.json,
+# as for Codex, so a session in any project gets the start check; keys kept.
+mkdir -p "$R/configs/claude-code"
+cp "$here/configs/claude-code/session-hooks.json" "$R/configs/claude-code/session-hooks.json" 2>/dev/null
+python3 -c 'import json,sys; p=sys.argv[1]
+try: d=json.load(open(p))
+except Exception: d={}
+d["keepme"]=1; json.dump(d,open(p,"w"))' "$SET"
+inst --client claude-code
+claude_session_ok() {  # claude_session_ok <settings.json> <adapter dir>
+  python3 -c '
+import json, sys
+d, base = json.load(open(sys.argv[1])), sys.argv[2]
+h = d["hooks"]
+cmds = lambda ev: [x["command"] for g in h.get(ev, []) for x in g["hooks"]]
+assert d["keepme"] == 1, d
+assert any(base + "/session-start.sh" in c for c in cmds("SessionStart")), cmds("SessionStart")
+assert any(base + "/session-end.sh" in c for c in cmds("SessionEnd"))
+assert any(g.get("matcher") == "Bash" and any(base + "/pre-push.sh" in x["command"] for x in g["hooks"]) for g in h["PreToolUse"])
+assert "$SKILLS_DIR" not in json.dumps(d)
+' "$1" "$2"
+}
+check "C1 the Claude Code session adapter is merged into ~/.claude/settings.json, other keys kept" "$([ "$rc" -eq 0 ] && claude_session_ok "$SET" "$HOME/.claude/skills/project-workflow/adapters/claude-code" && has "$out" 'session adapter'; echo $?)" "$out $(cat "$SET" 2>&1)"
+before="$(cat "$SET")"; inst --client claude-code
+check "C2 a second run changes nothing" "$([ "$(cat "$SET")" = "$before" ]; echo $?)" "$out"
+inst --status
+check "C3 --status reports the Claude Code session adapter" "$(has "$out" 'claude-code  hooks:session      present in'; echo $?)" "$out"
 
 # --- Worktree hooks (TASK-0261): the fragment is merged into the PROJECT's
 # .claude/settings.json, never clobbering, never writing an unparsable file ---

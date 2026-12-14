@@ -7,7 +7,8 @@
 #       The report on stdin is the five-line task report, in order:
 #       Result:, Changed: (more lines indented under it), Verified:, Pushed:,
 #       Next:. Anything else is refused (exit 2) and the file is untouched.
-#       The task defaults to the one an agent/S###.T### branch names; the agent
+#       The task defaults to the one an agent/S###.T### (or
+#       agent/<tool>/S###.T###) branch names; the agent
 #       to $HANDOVER_AGENT.
 #   handover.sh [-C <dir>] read [--task S###.T###]
 #       Print a task's handover; with no task, the newest one (by its last
@@ -58,8 +59,8 @@ dir="$root/sessions"
 branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
 
 ID_RE='^S[0-9]{3}\.T[0-9]{3}$'
-if [ -z "$task" ] && [[ "$branch" =~ ^agent/(S[0-9]{3}\.T[0-9]{3}) ]]; then
-  task="${BASH_REMATCH[1]}"
+if [ -z "$task" ] && [[ "$branch" =~ ^agent/([A-Za-z0-9._-]+/)?(S[0-9]{3}\.T[0-9]{3}) ]]; then
+  task="${BASH_REMATCH[2]}"
 fi
 if [ -n "$task" ] && ! [[ "$task" =~ $ID_RE ]]; then
   echo "handover.sh: '$task' is not a task id (S###.T###)" >&2; exit 2

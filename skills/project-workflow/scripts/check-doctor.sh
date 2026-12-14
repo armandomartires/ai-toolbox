@@ -56,6 +56,7 @@ doc "$A"
 check "D3 the repository away from its home: exit 2, the home named, fix by the owner" \
   "$([ "$rc" -eq 2 ] && grep -q "^STOP .*$M.*FIX (owner)" <<<"$out"; echo $?)" "rc=$rc $out"
 printf '{"session": {"home_exception": "S009.T001: moves later"}}\n' > "$A/.ai-workflow.json"
+git -C "$A" checkout -q main
 doc "$A"
 check "D4 a recorded home exception is honoured: no stop" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
 mv "$A/.ai-workflow.json" "$T/exc.json"
@@ -65,12 +66,34 @@ doc "$A-worktrees/S001.T009"
 check "D4 the exception in the session's tree counts when the main checkout lags" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
 
 doc "$M"
-check "D5 the main checkout on its trunk: a warning (exit 1), worktree.sh named" \
-  "$([ "$rc" -eq 1 ] && grep -q '^WARN .*worktree.sh add' <<<"$out"; echo $?)" "rc=$rc $out"
+check "D5 a clean main checkout on its trunk: a note naming worktree.sh, exit 0 (S019.T038)" \
+  "$([ "$rc" -eq 0 ] && grep -q '^note worktree: the main checkout.*worktree.sh add' <<<"$out" && ! grep -q '^WARN' <<<"$out"; echo $?)" "rc=$rc $out"
+git -C "$M" checkout -qb agent/claude/scaffold
+doc "$M"
+check "D15 the main checkout off its trunk: a warning naming both, the switch for the owner" \
+  "$([ "$rc" -eq 1 ] && grep -q '^WARN main checkout: on agent/claude/scaffold, not main.*FIX (owner): git -C .* switch main' <<<"$out"; echo $?)" "rc=$rc $out"
+git -C "$M" checkout -q main
+( cd "$M" && git checkout -qb ahead && echo y > y && git add y && git commit -qm y \
+  && git update-ref refs/remotes/origin/main HEAD && git checkout -q main && git branch -qD ahead ) >/dev/null 2>&1
+doc "$M"
+check "D16 the main checkout behind the last-fetched origin trunk: a warning with the count" \
+  "$([ "$rc" -eq 1 ] && grep -q '^WARN main checkout: main is 1 commit(s) behind the last-fetched origin/main' <<<"$out"; echo $?)" "rc=$rc $out"
+git -C "$M" merge -q --ff-only origin/main
+doc "$M"
+check "D16 up to date again: the note says so, exit 0" "$([ "$rc" -eq 0 ] && grep -q 'up to date with the last fetch' <<<"$out"; echo $?)" "rc=$rc $out"
 git -C "$M" worktree add -q -b claude/bold-oak "$M/.claude/worktrees/bold-oak" >/dev/null 2>&1
 doc "$M/.claude/worktrees/bold-oak"
-check "D6 an app-made worktree on claude/*: a warning, not a stop" \
-  "$([ "$rc" -eq 1 ] && grep -q '^WARN .*app-made' <<<"$out"; echo $?)" "rc=$rc $out"
+check "D6 an app-made worktree on claude/*: a note with the instruction, exit 0 (S019.T038)" \
+  "$([ "$rc" -eq 0 ] && grep -q '^note worktree: .*app-made.*worktree.sh add.*never edit this one' <<<"$out"; echo $?)" "rc=$rc $out"
+git -C "$M" worktree add -q -b agent/claude/S001.T005 "$M-worktrees/S001.T005" >/dev/null 2>&1
+doc "$M-worktrees/S001.T005"
+check "D17 a task worktree on agent/<tool>/S###.T###: exit 0" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"
+mkdir -p "$HOME/.claude/plugins/synced/org1/oldpw/skills/project-workflow"
+printf -- '---\nname: project-workflow\nmetadata:\n  version: "2.1.0"\n---\n' > "$HOME/.claude/plugins/synced/org1/oldpw/skills/project-workflow/SKILL.md"
+doc "$W"
+check "D18 a synced plugin copy at another version: a warning naming it, fix by the owner" \
+  "$([ "$rc" -eq 1 ] && grep -q '^WARN copies: .*2.1.0 at ~/.claude/plugins/synced/org1/oldpw/skills/project-workflow.*FIX (owner)' <<<"$out"; echo $?)" "rc=$rc $out"
+rm -rf "$HOME/.claude"
 
 printf '{"session": {"bogus": 1}}\n' > "$W/.ai-workflow.json"
 doc "$W"

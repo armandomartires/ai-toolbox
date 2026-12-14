@@ -230,11 +230,48 @@ check "M3 remove still refuses a commit not on origin/main" \
   "$([ "$rc" -ne 0 ] && [ -d "$tmp/m-worktrees/m3" ] && has_s "$out" 'not yet on origin/main'; echo $?)" "rc=$rc $out"
 # M6 (S020.T005): the gate a project declares is .ai-workflow.json's
 # session.gate, the section ai_index.py also accepts; it is probed bare.
-( cd "$tmp/m" && printf '#!/bin/sh\nexit 0\n' > check.sh && chmod +x check.sh \
-  && printf '{"session": {"gate": "check.sh"}}\n' > .ai-workflow.json && git add -A && git commit -qm gate ) >/dev/null 2>&1
+( cd "$tmp/m" && git fetch -q origin && git merge -q --ff-only origin/main \
+  && printf '#!/bin/sh\nexit 0\n' > check.sh && chmod +x check.sh \
+  && printf '{"session": {"gate": "check.sh"}}\n' > .ai-workflow.json && git add -A && git commit -qm gate \
+  && git push -q origin main ) >/dev/null 2>&1
 out="$(cd "$tmp/m" && bash scripts/worktree.sh add m6 2>&1)"; rc=$?
 check "M6 add probes the declared session.gate" \
   "$([ "$rc" -eq 0 ] && has_s "$out" 'check.sh runs as a bare path'; echo $?)" "rc=$rc $out"
+# M7 (S019.T038): session.gate as a list of commands, run in order with
+# bash -c; the first failure is named.
+( cd "$tmp/m" && printf '{"session": {"gate": ["true", "test -f x"]}}\n' > .ai-workflow.json \
+  && git commit -qam gatelist && git push -q origin main ) >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add m7 2>&1)"; rc=$?
+check "M7 a session.gate list runs each command" "$([ "$rc" -eq 0 ] && has_s "$out" '2 command(s) from session.gate pass'; echo $?)" "rc=$rc $out"
+( cd "$tmp/m" && printf '{"session": {"gate": ["true", "test -f nothere", "true"]}}\n' > .ai-workflow.json \
+  && git commit -qam gatefail && git push -q origin main ) >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add m7b 2>&1)"
+check "M7 a failing command in the list is named" "$(has_s "$out" "command 2 'test -f nothere' DOES NOT PASS"; echo $?)" "$out"
+# M8 (S019.T038): with no --from, a new branch starts at origin's trunk after
+# a fetch, not at the main checkout's HEAD, which may be an old branch.
+( cd "$tmp/m" && git checkout -q -b old-scaffold HEAD~3 ) >/dev/null 2>&1
+( cd "$tmp/m-worktrees/m7" && echo n > n && git add n && git commit -qm n && git push -q origin HEAD:main ) >/dev/null 2>&1
+tip="$(git -C "$tmp/m-origin.git" rev-parse main)"
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add S012.T008 2>&1)"; rc=$?
+check "M8 add starts at origin's trunk after a fetch, not the stale HEAD" \
+  "$([ "$rc" -eq 0 ] && [ "$(git -C "$tmp/m-worktrees/S012.T008" rev-parse HEAD 2>/dev/null)" = "$tip" ]; echo $?)" "rc=$rc tip=$tip got=$(git -C "$tmp/m-worktrees/S012.T008" rev-parse HEAD 2>&1) $out"
+git -C "$tmp/m" remote set-url origin "$tmp/nowhere.git"
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add S012.T009 2>&1)"; rc=$?
+check "M8 a failed fetch starts at the last-fetched origin trunk and says so" \
+  "$([ "$rc" -eq 0 ] && [ "$(git -C "$tmp/m-worktrees/S012.T009" rev-parse HEAD 2>/dev/null)" = "$tip" ] && has_s "$out" 'fetch origin failed'; echo $?)" "rc=$rc $out"
+git -C "$tmp/m" remote set-url origin "$tmp/m-origin.git"
+# M9 (S019.T038): session.branch_tool makes agent/<tool>/<id>; a branch made
+# before it was set is resumed under its old name.
+( cd "$tmp/m" && git checkout -q main && git merge -q --ff-only origin/main \
+  && printf '{"session": {"branch_tool": "claude"}}\n' > .ai-workflow.json ) >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add S012.T010 2>&1)"; rc=$?
+check "M9 session.branch_tool makes agent/claude/S012.T010" \
+  "$([ "$rc" -eq 0 ] && git -C "$tmp/m" show-ref --verify --quiet refs/heads/agent/claude/S012.T010; echo $?)" "rc=$rc $out"
+git -C "$tmp/m" worktree remove "$tmp/m-worktrees/S012.T008" >/dev/null 2>&1
+out="$(cd "$tmp/m" && bash scripts/worktree.sh add S012.T008 2>&1)"; rc=$?
+check "M9 an older agent/S012.T008 is resumed, not renamed" \
+  "$([ "$rc" -eq 0 ] && has_s "$out" 'resuming existing branch agent/S012.T008' && ! git -C "$tmp/m" show-ref --verify --quiet refs/heads/agent/claude/S012.T008; echo $?)" "rc=$rc $out"
+rm -f "$tmp/m/.ai-workflow.json"
 export WORKTREE_SKIP_GATE=1
 
 # M4: ai-toolbox's scripts/worktree.sh calls the skill's copy, from any folder

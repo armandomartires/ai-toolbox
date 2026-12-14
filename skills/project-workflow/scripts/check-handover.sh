@@ -55,6 +55,11 @@ check "H5 with no --task, off an agent/ branch, write is refused" "$([ "$rc" -eq
 out="$(cd "$R" && report "done — from the branch" | bash "$HO" write 2>&1)"; rc=$?
 check "H5 on agent/S012.T002 the task comes from the branch" \
   "$([ "$rc" -eq 0 ] && grep -q 'from the branch' "$R/.ai/sessions/S012.T002.md" && grep -q 'agent/S012.T002' "$R/.ai/sessions/S012.T002.md"; echo $?)" "rc=$rc $out"
+( cd "$R" && git checkout -qb agent/claude/S012.T003 )
+out="$(cd "$R" && report "done — tool form" | bash "$HO" write 2>&1)"; rc=$?
+check "H5 on agent/claude/S012.T003 the task comes from the branch's last segment (S019.T038)" \
+  "$([ "$rc" -eq 0 ] && grep -q 'tool form' "$R/.ai/sessions/S012.T003.md"; echo $?)" "rc=$rc $out"
+rm -f "$R/.ai/sessions/S012.T003.md"; ( cd "$R" && git checkout -q agent/S012.T002 )
 
 out="$(cd "$R" && bash "$HO" check 2>&1)"; rc=$?
 check "H6 check: written, not yet committed, is current" "$([ "$rc" -eq 0 ]; echo $?)" "rc=$rc $out"

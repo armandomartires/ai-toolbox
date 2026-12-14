@@ -92,11 +92,11 @@ Optional, at the repository root, with the defaults below. An unknown section or
     "enabled": false, "authorized_by": "", "max_rebases": 3,
     "max_bot_exchanges_per_hour": 5, "pause_label": "", "max_job_retries": 1
   },
-  "session": { "gate": "", "home_exception": "" }
+  "session": { "gate": "", "branch_tool": "", "home_exception": "" }
 }
 ```
 
-`session` is read by the session scripts. `gate` names the project's gate command, relative to the repository root (for example `"tests/validate.sh"`); `worktree.sh add` probes it in a new worktree, and with it empty falls back to `tests/validate.sh` where that exists. `home_exception` says why this checkout is not at its home (`repo-home.sh`, ADR-0074 in ai-toolbox), naming the task that moves it; `repo-home.sh audit` and `doctor.sh` show it instead of counting it.
+`session` is read by the session scripts. `gate` names the project's gate: a script relative to the repository root (for example `"tests/validate.sh"`), or a list of one-line commands run in order with `bash -c`, stopping at the first failure (for example `["ruff check .", "pytest -q"]`, a project whose gate is its CI's commands). `worktree.sh add` probes it in a new worktree, and with it empty falls back to `tests/validate.sh` where that exists. `branch_tool`, a name, makes `worktree.sh add` create `agent/<tool>/<id>` instead of `agent/<id>`; the task id stays the last segment, where `doctor.sh`, `handover.sh` and the adapters read it. `home_exception` says why this checkout is not at its home (`repo-home.sh`, ADR-0074 in ai-toolbox), naming the task that moves it; `repo-home.sh audit` and `doctor.sh` show it instead of counting it.
 
 `fast_lane` and `author_repair` are specified in `agent-mr-flow.md`. Both are off by default, and `author_repair.enabled` is refused without `authorized_by` and a `pause_label`. The label lists are empty by default: the project names its own.
 

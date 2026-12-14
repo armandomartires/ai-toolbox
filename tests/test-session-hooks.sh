@@ -87,6 +87,10 @@ git -C "$M" worktree add -q -b agent/S001.T002 "$M-worktrees/S001.T002" >/dev/nu
 run SessionEnd "$(printf '{"session_id":"s1","cwd":"%s","hook_event_name":"SessionEnd","reason":"other"}' "$M-worktrees/S001.T002")"
 check "E2 an end with no handover: exit 0, one stderr note naming handover.sh write" \
   "$([ "$rc" -eq 0 ] && [ -z "$out" ] && [ "$(printf '%s\n' "$err" | grep -c .)" -eq 1 ] && [[ "$err" == *"handover.sh write"* ]]; echo $?)" "rc=$rc [$out] [$err]"
+git -C "$M" worktree add -q -b agent/claude/S001.T004 "$M-worktrees/S001.T004" >/dev/null 2>&1
+run SessionEnd "$(printf '{"session_id":"s1","cwd":"%s","hook_event_name":"SessionEnd","reason":"other"}' "$M-worktrees/S001.T004")"
+check "E3 on agent/<tool>/S###.T### a missing handover is noted too (S019.T038)" \
+  "$([ "$rc" -eq 0 ] && [[ "$err" == *"handover.sh write"* ]]; echo $?)" "rc=$rc [$out] [$err]"
 
 P() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" "$2" "$3"; }
 : > "$CALLS"

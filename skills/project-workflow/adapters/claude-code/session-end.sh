@@ -9,7 +9,7 @@ set -uo pipefail
 . "$(dirname "$0")/common.sh"
 in_project || exit 0
 branch="$(git -C "$HOOK_CWD" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
-[[ "$branch" =~ ^agent/S[0-9]{3}\.T[0-9]{3} ]] || exit 0
+[[ "$branch" =~ ^agent/([A-Za-z0-9._-]+/)?S[0-9]{3}\.T[0-9]{3} ]] || exit 0
 if command -v timeout >/dev/null 2>&1; then t=(timeout 2); else t=(); fi
 msg="$("${t[@]}" bash "$SCRIPTS/handover.sh" -C "$HOOK_CWD" check 2>&1)"
 rc=$?

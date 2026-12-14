@@ -7,17 +7,18 @@ projects can adopt now and which need a move first; do its *Once per host*
 steps before you send it.
 
 The commands were checked against `ai-toolbox-skills` 0.2.0 on a scratch
-project (`S020.T012`). Where they diverge, the runbook wins.
+project (`S020.T012`), then revised for 0.2.1 after the first real adoption,
+llm-lab-console (`S019.T038`). Where they diverge, the runbook wins.
 
 ---
 
 # Prompt: adopt the session operating model in this project
 
 For: the managing agent of any ongoing project
-From: Armando (owner), drafted with Claude on 2026-12-13
+From: Armando (owner), drafted with Claude on 2026-12-13, revised 2026-12-14
 
 You manage this repository. Bring it onto the session operating model that
-ai-toolbox ships in `ai-toolbox-skills` 0.2.0 (`project-workflow` 13.5.0),
+ai-toolbox ships in `ai-toolbox-skills` 0.2.1 (`project-workflow` 13.6.0),
 without disturbing work in flight.
 
 Follow this repository's own rules throughout: AGENTS.md, the conventions
@@ -35,8 +36,8 @@ harness has installed:
 - Codex: `~/.agents/skills/project-workflow/scripts`.
 - OpenCode: `~/.config/opencode/skills/project-workflow/scripts`.
 
-Its `SKILL.md` must say `version: "13.5.0"` or later. Never use a copy vendored
-in this repository. If no installed copy is 13.5.0 or later, stop: updating it
+Its `SKILL.md` must say `version: "13.6.0"` or later. Never use a copy vendored
+in this repository. If no installed copy is 13.6.0 or later, stop: updating it
 is my step.
 
 ## What the model is
@@ -57,14 +58,21 @@ The rules are in `.ai/reference/session-rules.md`. That file arrives with step
 Two scripts support them:
 
 - `bash $PW/doctor.sh` checks the environment at the start of a session. Exit
-  2 means stop, exit 1 means report the warnings and go on.
+  2 means stop, exit 1 means report the warnings and go on. A `note` line says
+  what to do next and changes no exit.
 - `bash $PW/handover.sh write --task S###.T### < report` records the
   handover, the task report, in `.ai/sessions/S###.T###.md`. You write it as
   your last step.
 
 The session adapters run the start check for you: your session opened with a
 note headed "Session start check". The end hook only flags a missing handover.
-OpenCode has no end hook, and Pi has no adapter.
+OpenCode has no end hook, and Pi has no adapter. Without that note, the
+adoption cannot pass step 5: step 1 stops for it.
+
+If this session started in a worktree the app made (`.claude/worktrees/<slug>`
+on `claude/<slug>`), that is expected: never edit, commit in or land it. Work
+in the task's worktree (step 2) by its path. The app removes its own worktree
+when I archive the session.
 
 The ai-toolbox runbook decides the adoption steps:
 <https://github.com/armandomartires/ai-toolbox/blob/master/docs/operations/runbook.md#adopting-the-session-model>.
@@ -101,12 +109,42 @@ Report the following to me before you change anything:
 - Which harnesses are used here: Claude Code, Codex, OpenCode or Pi.
 - Where the checkout lives now (`git rev-parse --show-toplevel`), compared
   with its home (`bash $PW/repo-home.sh path`).
-- Whether the "Session start check" note opened this session. If it did not,
-  this host lacks the adapter for your harness: say so, because that is my
-  step.
+- Whether the "Session start check" note opened this session.
+- What `bash $PW/doctor.sh` prints, line by line. Its `copies:` line lists
+  every copy of `project-workflow` at another version (installed, plugin, or
+  vendored here, which CI may run); its `main checkout:` line names the main
+  checkout's branch and how far it is behind the default branch.
+- The main checkout's branch (`git -C "$(dirname "$(git rev-parse
+  --path-format=absolute --git-common-dir)")" branch --show-current`) and
+  whether it is the default branch.
+- The branch names this repository's rules ask for, beside the model's
+  `agent/S###.T###`.
+- This repository's gate: what CI runs, and whether it is one script or a
+  list of commands.
+- How `20.PLAN.md` and `30.ROADMAP.md` are kept: view mode (no `GENERATED`
+  marker), generated blocks, or hand-written tables.
 
-Stop here and tell me in either of these cases:
+Then ask me these together, in one message, leaving out any that do not apply:
 
+- Which sessions in the list are still open.
+- Branch names, if this repository's rule differs from `agent/S###.T###`:
+  adopt `agent/S###.T###`, or keep a tool prefix as `agent/<tool>/S###.T###`
+  (`session.branch_tool`, step 2.4). A slug that is not the task id is not
+  supported: the scripts read the task from the branch's last segment.
+- The gate, if it is not `tests/validate.sh`: a script, or a list of commands
+  (step 2.4).
+- Hand-written plan tables: they stay for now, you add the adoption task's
+  row by hand, and you name a follow-up task here that converts them to view
+  mode (`.ai/reference/generated-sections.md`).
+
+Stop here and tell me in any of these cases:
+
+- No "Session start check" note opened this session: this host lacks the
+  adapter for your harness. Give me the owner step for it, then stop. For
+  Claude Code: `bash <ai-toolbox checkout>/scripts/install.sh --client
+  claude-code`, then a new session. For Codex: `bash <ai-toolbox
+  checkout>/scripts/install.sh --client codex`, then trust the hooks with
+  `/hooks`. For OpenCode: `--client opencode`. I re-send this prompt after.
 - The repository is not on the current framework. The older framework, or
   none, needs a full `project-migration` run, not this prompt.
 - The checkout is not at its home. `doctor.sh` stops every session away from
@@ -115,7 +153,9 @@ Stop here and tell me in either of these cases:
 ### 2. Adopt
 
 Take a brief for the adoption task, then its worktree:
-`bash $PW/worktree.sh add S###.T###`. Work there.
+`bash $PW/worktree.sh add S###.T###`. It fetches and starts the branch at
+the remote's default branch, whatever the main checkout has checked out; a
+failed fetch starts it at the last-fetched one and says so. Work there.
 
 1. **Templates.** Run `bash $PW/update-templates.sh --into . --check` and show
    me what it lists. Then run it with `--write`. It never overwrites a local
@@ -135,11 +175,21 @@ Take a brief for the adoption task, then its worktree:
    ```
 4. **Site values.** Only where a default does not fit, set them in
    `.ai-workflow.json` under `"session"`:
-   - `"gate": "<command>"`, if this project's gate is not `tests/validate.sh`.
-     `bash $PW/worktree.sh add` reports "no gate" when it cannot find one.
+   - `"gate": "<script>"`, or a list of commands, `"gate": ["<cmd>",
+     "<cmd>"]`, run in order, if this project's gate is not
+     `tests/validate.sh`. `bash $PW/worktree.sh add` reports "no gate" when
+     it cannot find one.
+   - `"branch_tool": "<tool>"`, only if I chose `agent/<tool>/S###.T###` in
+     step 1.
    - `"home_exception": "<why>"`, only if I have agreed that this checkout
      stays away from its home.
-5. **Check.** Run `bash $PW/doctor.sh`. Fix what it marks `FIX (agent)`. List
+5. **Vendored copy.** If step 1 found a copy of `project-workflow` vendored
+   here, re-vendor it in this task so CI runs the same version as the
+   templates: `bash $PW/vendor-skill.sh --into . --dest <its path> --write`
+   (add `--adopt` if it has no `VENDORED.md`). Run the project's gate after.
+6. **Plan tables.** If they are hand-written, add the adoption task's row by
+   hand and write the brief of the follow-up task that converts them.
+7. **Check.** Run `bash $PW/doctor.sh`. Fix what it marks `FIX (agent)`. List
    each `FIX (owner)` line as an owner step, with the complete command or
    setting I need. Run `bash $PW/doctor.sh --full` before you push.
 
@@ -176,18 +226,27 @@ I will run them, then start a new session at the home with this prompt.
 
 ### 5. Prove it
 
-After the adoption has landed, ask me to start a fresh session in this
-repository with no explanation from me. Adoption is done when that session:
+After the adoption has landed, the main checkout must be on the default
+branch and up to date, or a fresh session there sees neither the new
+templates nor the handover. `doctor.sh` warns `main checkout:` when it is
+not. Switching it is my step unless this repository's rules let you: give me
+the command it prints.
+
+Then ask me to start a fresh session in this repository with no explanation
+from me. Adoption is done when that session:
 
 - can state the current objective and the next action, from the repository
   and the latest handover (`bash $PW/handover.sh read`) alone;
-- finds that `doctor.sh` passed at its start, with exit 0, or exit 1 with
-  only the warning that it is not in a task's worktree.
+- finds that `doctor.sh` passed at its start with exit 0 (`note` lines
+  only), or exit 1 whose every warning is an owner step already listed in
+  your report.
 
 ## Finish
 
 Close the adoption task with the standard task report, written to its
-handover with `handover.sh write`. Add:
+handover with `handover.sh write`. Do not report it done before you have read
+the result of its pipeline or merge request checks: put that result in the
+report, or the reason you could not read it. Add:
 
 - the list of owner steps still open;
 - anything in the session model that did not fit this repository, so I can

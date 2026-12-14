@@ -6,6 +6,8 @@ Read this before editing `20.PLAN.md` or `30.ROADMAP.md`, or before closing a ta
 
 **View** (no `GENERATED` marker in the plan or roadmap): the summaries are never committed. `python3 <skill dir>/scripts/ai_index.py show` prints them; `show plan-in-flight` prints one. Close a task in its brief only, and never paste `show`'s output into the files. `check` validates the briefs: a readable status, a short summary, a known `**Owner attention**:` word. The rules below that name markers do not apply.
 
+**Hand-written tables** (a plan or roadmap kept by hand, from before either mode): leave them while adopting, add and close each task's row by hand in the task's own commit, and name a task that converts the files to view mode; once it lands, the view rules apply.
+
 **Committed blocks**: those parts are written into the files between markers:
 
 ```

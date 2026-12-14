@@ -821,22 +821,42 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.0
-(project-workflow 13.5.0). A release changes no project (`ADR-0075` clause 4):
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.1
+(project-workflow 13.6.0, after the llm-lab-console pilot, `S019.T038`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one
 task there**. This repository edits no other.
 
 ### Once per host (the owner)
 
-- Claude Code: the `ai-toolbox-skills` plugin at 0.2.0 or later carries the
-  session hooks (`configs/claude-code/README.md`, *Plugins*). A host on
-  `install.sh` links has none.
+- Claude Code: `scripts/install.sh --client claude-code` merges the session
+  hooks into `~/.claude/settings.json`, for every project on the host
+  (`S019.T038`). The `ai-toolbox-skills` plugin carries the same hooks; use
+  one or the other, or each hook runs twice. A session that does not open
+  with the "Session start check" note has neither.
 - Codex: `scripts/install.sh --client codex`, then trust the three session
   hooks once with `/hooks` (`configs/codex/README.md`).
 - OpenCode: `scripts/install.sh --client opencode` writes the start-only
   plugin (`configs/opencode/README.md`, *Session plugin*).
-- `scripts/install.sh --status` shows `hooks:session` (Codex) and
-  `session-plugin` (OpenCode).
+- `scripts/install.sh --status` shows `hooks:session` (Claude Code and Codex)
+  and `session-plugin` (OpenCode).
+
+#### Stale copies of project-workflow
+
+`doctor.sh` warns `copies:` when a copy a session can load, or one vendored
+in the project, is at another version than the one running. By kind:
+
+- A **synced plugin** (`~/.claude/plugins/synced/<org>/<plugin>/`) comes
+  from the claude.ai organization library. Turn it off on claude.ai, where
+  it is enabled: a synced plugin is downloaded again at each launch, so
+  deleting its folder does nothing, and `syncClaudeAiPlugins: false` would
+  stop every synced plugin, not one.
+- A **marketplace plugin** (`~/.claude/plugins/cache/...`): `claude plugin
+  uninstall <plugin>`, or update it.
+- A **linked skill** (`~/.claude/skills/`, `~/.agents/skills/`,
+  `~/.config/opencode/skills/`): pull the ai-toolbox checkout it links to,
+  then `scripts/install.sh`.
+- A **vendored copy** in a project, which its CI runs: re-vendor it in that
+  project's adoption task, `bash $PW/vendor-skill.sh --into . --write`.
 
 The scripts below are project-workflow's, run from the installed skill
 (`~/.claude/skills/project-workflow/scripts/`, or the client's equivalent);
@@ -861,7 +881,8 @@ unchanged for every project.
    Run `--check` until it exits 0.
 4. **Sessions folder and gate**: create `<root>/sessions/` if it is missing
    (with a `.gitkeep`). If the project's gate is not found by `worktree.sh`,
-   name it in `.ai-workflow.json` as `"session": {"gate": "<command>"}`.
+   name it in `.ai-workflow.json` as `"session": {"gate": "<script>"}`, or
+   as a list of commands, `{"gate": ["<cmd>", "<cmd>"]}`.
 5. **`AGENTS.md` fallback**: add, unless it is there, the section the scaffold
    writes:
    ```

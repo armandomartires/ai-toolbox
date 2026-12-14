@@ -525,6 +525,16 @@ codex_session_hooks() {
     "session adapter" hooks:session "$2"
 }
 
+# Claude Code's session adapter (S019.T038): the same hooks as the
+# ai-toolbox-skills plugin's, merged into the USER's ~/.claude/settings.json so
+# every project on this host gets them, running the installed skill's adapter
+# ($2, the Claude Code skills target). The plugin is the other way to get
+# them; a host that also enables it runs each hook twice (README).
+claude_session_hooks() {
+  hooks_merge "$1" claude-code configs/claude-code/session-hooks.json "${HOME}/.claude/settings.json" \
+    "session adapter" hooks:session "$2"
+}
+
 # Merge a hooks fragment into a project hooks file. $1 write or status, $2 the
 # client, $3 the fragment, $4 the file under this checkout, $5 and $6 labels.
 hooks_merge() {
@@ -903,7 +913,7 @@ if [ "$STATUS" -eq 1 ]; then
     if [ "$client" = "claude-code" ] && [ "$MOD_NAMES" != " " ]; then
       plugin_dirs "$parent/settings.json" status
     fi
-    if [ "$client" = "claude-code" ]; then worktree_hooks status; claude_permissions status; fi
+    if [ "$client" = "claude-code" ]; then worktree_hooks status; claude_session_hooks status "$target"; claude_permissions status; fi
     if [ "$client" = opencode ]; then mod_ports opencode "$parent" status; opencode_session_plugin status "$target" "$parent"; fi
     if [ "$client" = codex ]; then mod_ports codex "$parent" status; codex_hooks status; codex_session_hooks status "$target"; fi
   done <<EOF
@@ -969,7 +979,11 @@ while IFS='|' read -r client target parent agents_target; do
   if [ "$client" = "claude-code" ] && [ "$MOD_NAMES" != " " ]; then
     plugin_dirs "$parent/settings.json" write || exit 1
   fi
-  if [ "$client" = "claude-code" ]; then worktree_hooks write || exit 1; claude_permissions write || exit 1; fi
+  if [ "$client" = "claude-code" ]; then
+    worktree_hooks write || exit 1
+    claude_session_hooks write "$target" || exit 1
+    claude_permissions write || exit 1
+  fi
   if [ "$client" = opencode ]; then mod_ports opencode "$parent" write; opencode_session_plugin write "$target" "$parent"; fi
   if [ "$client" = codex ]; then
     codex_skill_policy "$target"

@@ -37,8 +37,8 @@ repository the current folder is in; its trunk is `origin/HEAD`'s branch.
 `doctor.sh [--full] [--quiet]` checks a session's environment.
 
 A harness's session adapter runs these for the agent, from the installed
-skill's `adapters/`: Claude Code's plugin hooks and Codex's
-`~/.codex/hooks.json` run `doctor.sh` and `handover.sh read` at the start,
+skill's `adapters/`: Claude Code's hooks (from `install.sh` or the plugin)
+and Codex's `~/.codex/hooks.json` run `doctor.sh` and `handover.sh read` at the start,
 `handover.sh check` at the end, and `doctor.sh --full` before the first push;
 OpenCode's plugin runs only the start, since OpenCode 1.x has no end event.
 Without an adapter's end, *Ending* below is the agent's own step.
@@ -57,16 +57,24 @@ lists what is away, duplicated or a stray worktree, and moves nothing.
 
 1. Run `doctor.sh`. Exit 2 means stop and tell the owner why (not at the
    repository root, or the repository away from its home); exit 1, report
-   each warning and go on. If it says this is not the task's worktree, make
-   or resume it: `worktree.sh add S###.T###`.
+   each warning and go on. A `note` line is what to do next: in the main
+   checkout or a harness's worktree, make or resume the task's worktree,
+   `worktree.sh add S###.T###`, and work in that path.
 2. Read `AGENTS.md`, this convention's entry point, `20.PLAN.md`, then the
    brief, `Inputs` first, and the task's last handover: `handover.sh read`.
 
 **A worktree the harness made for you is not the task's.** Some harnesses
 create a worktree per session under their own name (Claude Code's desktop app
-in WSL: `.claude/worktrees/<slug>` on `claude/<slug>`). Make the task's
-worktree with `worktree.sh add S###.T###` and work in it by its path; land or
-remove the harness's branch the same day.
+in WSL: `.claude/worktrees/<slug>` on `claude/<slug>`); the session starts
+there, which is expected. Make the task's worktree with `worktree.sh add
+S###.T###` and work in it by its path. Never edit, commit in or land the
+harness's worktree: the app removes it, and its branch, when the owner
+archives the session. One left behind with no commits of its own goes with
+`worktree.sh remove <its path>`.
+
+The task's branch is `agent/S###.T###`, or `agent/<tool>/S###.T###` where
+`.ai-workflow.json` sets `session.branch_tool` (a merge service that expects
+`agent/<tool>/<slug>`); the task id is always the last segment.
 
 Before a session's first push, run `doctor.sh --full`: it adds the full
 Vault check, which logs in; the start check sends no token.
