@@ -784,6 +784,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T051_VendoredPathUnderHome.md
 - [x] S019.T052 — The pre-push check runs where the push command points
   .ai/tasks/S019.T052_PrePushWhereItPushes.md
+- [x] S019.T053 — The backlog, the board, the plan and current state agree on what is open
+  .ai/tasks/S019.T053_BacklogRecordsAgree.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -822,7 +824,11 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
   .ai/35.AD_HOC_TASKS.md
 - B-063 Estate repository work waiting on the human: LDAP config drift, estate `#96` (both pushes landed)
   .ai/35.AD_HOC_TASKS.md
+- B-069 task-compass's OpenCode port, built: closes with B-076's live check
+  .ai/35.AD_HOC_TASKS.md
 - B-074 Unexercised: project-token handoff to the isolated agent launcher
+  .ai/35.AD_HOC_TASKS.md
+- B-076 task-compass's ports: OpenCode seen live, and a workspace admin imports the Codex bundle
   .ai/35.AD_HOC_TASKS.md
 - B-078 Merge requests are not watched after the owner approves (the infrastructure merge service)
   .ai/35.AD_HOC_TASKS.md
