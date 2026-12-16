@@ -748,7 +748,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T033_ModsLoadFromLibrary.md
 - [x] S019.T034 — task-compass 0.15.3: the story tool's description fits the 4096 characters the model reads
   .ai/tasks/S019.T034_StoryDescriptionFits.md
-- [ ] S019.T035 — ai-toolbox moves once: its home and any namespace move together
+- [>] S019.T035 — ai-toolbox moves once: its home and any namespace move together
   .ai/tasks/S019.T035_AiToolboxOneMove.md
 - [x] S019.T036 — ai-toolbox's own briefs pass ai_index.py check, and the gate runs it
   .ai/tasks/S019.T036_BriefHeadersPassIndexCheck.md
