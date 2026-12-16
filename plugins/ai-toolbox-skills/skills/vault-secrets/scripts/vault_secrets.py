@@ -146,6 +146,25 @@ def is_loopback(host):
         return False
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib re-sends every header, the token too, to whatever a redirect
+    names -- another host, or http://. None makes the 3xx an HTTPError instead."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def open_url(req, ctx, timeout=15):
+    """The only way out to Vault or GitLab; never call urlopen directly."""
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
+    return opener.open(req, timeout=timeout)
+
+
+def refuse_redirect(service, var, status):
+    die("%s answered with a redirect (HTTP %d): refusing to send the token anywhere "
+        "but %s. Point %s at the server that answers itself%s."
+        % (service, status, var, var, ", the active node" if service == "Vault" else ""))
+
+
 class Vault:
     def __init__(self):
         addr = os.environ.get("VAULT_ADDR", "").strip().rstrip("/")
@@ -174,10 +193,12 @@ class Vault:
         if token:
             req.add_header("X-Vault-Token", token)
         try:
-            with urllib.request.urlopen(req, context=self.ctx, timeout=15) as r:
+            with open_url(req, self.ctx) as r:
                 raw = r.read()
                 return json.loads(raw) if raw else {}
         except urllib.error.HTTPError as e:
+            if 300 <= e.code < 400:
+                refuse_redirect("Vault", "VAULT_ADDR", e.code)
             try:
                 errors = json.loads(e.read() or b"{}").get("errors") or []
             except ValueError:
@@ -206,10 +227,13 @@ def cmd_reach(_args):
     url = "%s/v1/sys/health?standbyok=true&perfstandbyok=true" % addr
     why = None
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, method="GET"), context=ctx, timeout=5):
+        with open_url(urllib.request.Request(url, method="GET"), ctx, timeout=5):
             pass
     except urllib.error.HTTPError as e:
-        why = {503: "sealed", 501: "not initialised"}.get(e.code, "answers HTTP %d" % e.code)
+        if 300 <= e.code < 400:
+            why = "answers with a redirect (HTTP %d), which every command refuses" % e.code
+        else:
+            why = {503: "sealed", 501: "not initialised"}.get(e.code, "answers HTTP %d" % e.code)
     except urllib.error.URLError as e:
         r = e.reason
         if isinstance(r, socket.gaierror):
@@ -566,6 +590,49 @@ def load_dotenv(path=ENV_FILE):
     return values
 
 
+def load_foreign_env(path):
+    """(values, notes) from an env file this tool did not write, for import.
+    Unlike .env, such a file may hold inline comments, names this tool does not
+    use and multi-line values. A comment after a value is dropped; a line that
+    cannot be imported is noted by number -- never echoed -- and skipped."""
+    values, notes = {}, []
+    lines = read_lines(path) or []
+    n = 0
+    while n < len(lines):
+        n += 1
+        text = lines[n - 1].strip()
+        if not text or text.startswith("#"):
+            continue
+        m = ENV_LINE.match(text)
+        if not m:
+            notes.append("%s:%d: not an UPPER_CASE=value line" % (path, n))
+            continue
+        var, value = m["var"], m["value"].strip()
+        quote = value[:1]
+        if quote not in ("'", '"'):
+            # Before stripping: in `VAR= # note` the space is what starts the comment.
+            values[var] = re.sub(r"\s+#.*$", "", m["value"]).strip()
+            continue
+        closed = re.match(r"%s(.*?)%s\s*(?:#.*)?$" % (quote, quote), value)
+        if closed:
+            values[var] = closed[1]
+            continue
+        values.pop(var, None)
+        if quote in value[1:].replace("\\" + quote, ""):
+            notes.append("%s:%d: %s has text after its closing quote" % (path, n, var))
+            continue
+        # A multi-line value: its lines are skipped with it, up to the closing
+        # quote. Read on their own, one like `ABCD==` would pass for a variable
+        # and its "name", a piece of the value, would be printed.
+        first = n
+        while n < len(lines):
+            n += 1
+            if re.search(r"%s\s*(?:#.*)?$" % quote, lines[n - 1]):
+                break
+        notes.append("%s:%d-%d: %s has an unterminated or multi-line quoted value" % (path, first, n, var))
+    return values, notes
+
+
 def git_ignored(path):
     """True or False, or None outside a git work tree (or without git)."""
     try:
@@ -729,10 +796,12 @@ class GitLab:
             "PRIVATE-TOKEN": self.token, "Content-Type": "application/json"},
             data=None if body is None else json.dumps(body).encode())
         try:
-            with urllib.request.urlopen(req, context=self.ctx, timeout=15) as r:
+            with open_url(req, self.ctx) as r:
                 raw = r.read()
                 return r.status, (json.loads(raw) if raw else None)
         except urllib.error.HTTPError as e:
+            if 300 <= e.code < 400:
+                refuse_redirect("GitLab", "GITLAB_URL", e.code)
             try:
                 return e.code, json.loads(e.read() or b"null")
             except ValueError:
@@ -1304,9 +1373,9 @@ def cmd_import(args):
         die("source not found: %s" % args.source, EXIT_USAGE)
     if backend == "local" and os.path.abspath(args.source) == os.path.abspath(ENV_FILE):
         die("%s is already where the local backend keeps values: nothing to import" % ENV_FILE, EXIT_USAGE)
-    source, declared = load_dotenv(args.source), example_names()
+    (source, notes), declared = load_foreign_env(args.source), example_names()
     entries = load_maps(args.maps) if backend == "vault" else None
-    plan, skipped = [], []
+    plan, skipped = [], list(notes)
     for name in args.vars or list(source):
         if name not in declared:
             skipped.append("%s: not in %s" % (name, ENV_EXAMPLE))
@@ -1318,7 +1387,7 @@ def cmd_import(args):
             plan.append(name)
     for line in skipped:
         print("skipped %s" % line)
-    if args.vars and skipped:
+    if args.vars and len(skipped) > len(notes):
         die("not every named variable can be imported: nothing written", EXIT_USAGE)
     if not plan:
         die("nothing to import from %s" % args.source)
@@ -1358,14 +1427,20 @@ def cmd_import(args):
 def cmd_logout(args):
     token = stored_token()
     if token:
-        if os.environ.get("VAULT_ADDR"):
-            try:
-                Vault().call("POST", "auth/token/revoke-self", token)
-            except VaultError:
-                pass  # already expired or revoked; the file goes either way
-        else:
-            print("VAULT_ADDR unset: token not revoked, it expires on its own", file=sys.stderr)
-        os.remove(token_path())
+        revoked = False
+        try:
+            if os.environ.get("VAULT_ADDR"):
+                revoke(Vault(), token)
+                revoked = True
+            else:
+                print("VAULT_ADDR unset: token not revoked, it expires on its own", file=sys.stderr)
+        finally:
+            # The file goes either way, also when the call above exits because
+            # Vault cannot be reached: an unrevoked token is not left on disk.
+            os.remove(token_path())
+            if not revoked and os.environ.get("VAULT_ADDR"):
+                print("vault-secrets: token file removed, but the token was not revoked: "
+                      "it expires on its own", file=sys.stderr)
     print("logged out")
 
 

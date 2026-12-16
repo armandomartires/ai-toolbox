@@ -788,6 +788,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T053_BacklogRecordsAgree.md
 - [x] S019.T054 — A session's agent-watch pane includes every session it started, in totals, table and rings
   .ai/tasks/S019.T054_SubSessionRollup.md
+- [x] S019.T055 — vault-secrets 2.6.1: redirects refused, logout removes the file offline, import reads foreign env files
+  .ai/tasks/S019.T055_VaultLoaderRefusesRedirects.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -839,4 +841,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-080 A Pi session adapter, once Pi is a client
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
+  .ai/35.AD_HOC_TASKS.md
+- B-084 Three other scripts send a token with a bare `urlopen`, which follows redirects
   .ai/35.AD_HOC_TASKS.md

@@ -1,5 +1,11 @@
 # Changelog
 
+## vault-secrets 2.6.1 (ai-toolbox-skills 0.2.10)
+- Security: a redirect from Vault or GitLab is refused instead of followed (`S019.T055`). urllib re-sent the Vault or GitLab token to whatever host a 3xx named, `http://` included. `VAULT_ADDR` and `GITLAB_URL` must name a server that answers itself; `reach` reports one that redirects as a failure.
+- Legacy `logout` removes `~/.vault-token` even when Vault cannot be reached, and exits 1 because the token was not revoked.
+- `import` reads an env file it did not write: a comment after a value is dropped, and a line that is not `UPPER_CASE=value`, or a multi-line quoted value, is skipped by line number instead of ending the import.
+- `tests/test-vault-secrets.sh` T79–T81, against loopback stubs.
+
 ## agent-watch 0.16.0
 - Each session's Agents pane includes the sessions it started, and theirs (`S019.T054`, `ADR-0076`): its totals, table, agent types and sunburst cover the whole tree below it, and the Tokens and Cost blocks name this session's `OWN` share. Desktop app only; a pane with no sub-sessions draws as in 0.15.1.
 - In the sunburst a sub-session is a slice inside its parent's, its own agents and sub-sessions on further rings. With sub-sessions drawn, every outermost arc has the same angle and labels shrink to fit.

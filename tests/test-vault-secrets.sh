@@ -938,6 +938,7 @@ try:
     # backend, for a migrated repository (TASK-0158). Nothing is printed but names.
     MIG1, MIG2, STRAY = "VAL-migrated-a71", "VAL-migrated-b82", "VAL-stray-c93"
     IMP_LOCAL, IMP_GH, IMP_GL1, IMP_GL2 = "VAL-imp-local-d04", "VAL-imp-gh-e15", "VAL-imp-gl-f26", "VAL-imp-gl-0a7"
+    IMP_CLEAN1, IMP_CLEAN2, IMP_KEYLINE = "VAL-imp-clean-1b8", "VAL-imp-clean-2c9", "VALIMPKEYLINE3D0"
     def write_in(d, fname, text, mode="w"):
         with open(os.path.join(d, fname), mode, encoding="utf-8") as fh:
             fh.write(text)
@@ -1072,6 +1073,100 @@ try:
           p.returncode == 0 and tok() == CHILD and "TOTP" not in p.stderr, p.stderr.strip())
     clear_tok()
 
+    # T79 - a redirect is refused: urllib would re-send the token to whatever
+    # host it names, http:// included. SINK is that second host; it records
+    # what reaches it, so nothing depends on how the fake Vault answers.
+    sunk = []
+
+    class Sink(BaseHTTPRequestHandler):
+        def do_GET(self):
+            sunk.append((self.command, self.path, {k.lower(): v for k, v in self.headers.items()}))
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+        do_POST = do_PUT = do_GET
+
+        def log_message(self, *a):
+            pass
+
+    class Redirector(Sink):
+        code = 307
+
+        def do_GET(self):
+            self.send_response(self.code)
+            self.send_header("Location", "http://127.0.0.1:%d%s" % (sink.server_address[1], self.path))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        do_POST = do_PUT = do_GET
+    sink = ThreadingHTTPServer(("127.0.0.1", 0), Sink)
+    redirector = ThreadingHTTPServer(("127.0.0.1", 0), Redirector)
+    for srv in (sink, redirector):
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+    redirect = "http://127.0.0.1:%d" % redirector.server_address[1]
+    for Redirector.code in (301, 302, 303, 307, 308):
+        sunk.clear()
+        if os.path.exists(PROBE):
+            os.remove(PROBE)
+        p = run(["exec", "--map", MAP, "PUSH_TOKEN"] + probe_cmd("PUSH_TOKEN"),
+                env={"VAULT_ADDR": redirect, "VAULT_TOKEN": CHILD})
+        check("T79 a Vault answering %d is refused: the token goes nowhere else and nothing runs" % Redirector.code,
+              p.returncode == 1 and "redirect" in p.stderr and not sunk and probe() is None,
+              "second host got %d request(s), token %s: %s" % (
+                  len(sunk), "sent" if any("x-vault-token" in h for _, _, h in sunk) else "not sent", p.stderr.strip()))
+    sunk.clear()
+    p = run(["check"], cwd=L, env={"GITLAB_URL": redirect, "GITLAB_TOKEN": GL_TOKEN})
+    check("T79 a redirecting GitLab is refused the same way",
+          p.returncode == 1 and "redirect" in p.stderr and not sunk,
+          "second host got %d request(s), token %s: %s" % (
+              len(sunk), "sent" if any("private-token" in h for _, _, h in sunk) else "not sent", p.stderr.strip()))
+    sunk.clear()
+    p = run(["reach"], env={"VAULT_ADDR": redirect})
+    check("T79 reach does not call a redirecting Vault reachable",
+          p.returncode == 1 and "redirect" in p.stdout and not sunk, (p.stdout + p.stderr).strip())
+
+    # T80 - logout removes the token file even when the token cannot be revoked.
+    for what, addr in (("unreachable", "http://127.0.0.1:1"), ("redirecting", redirect)):
+        Redirector.code = 302  # urllib turns a POST answered 302 into a GET, token included
+        sunk.clear()
+        with open(TOKFILE, "w", encoding="utf-8") as fh:
+            fh.write(STALE)
+        p = run(["logout"], env={"VAULT_ADDR": addr})
+        check("T80 logout with Vault %s removes the file, says the token was not revoked, exits 1" % what,
+              p.returncode == 1 and tok() is None and "not revoked" in p.stderr
+              and "logged out" not in p.stdout and not sunk, (p.stdout + p.stderr).strip())
+        clear_tok()
+    for srv in (sink, redirector):
+        srv.shutdown()
+
+    # T81 - import reads a file it did not write: a comment after a value is
+    # dropped, and a line it cannot use is skipped by number, never echoed.
+    write_in(P, "old2.env", 'npm_config_registry=x\nDEMO_TOKEN="%s"  # rotated in "May"\n' % IMP_CLEAN1)
+    p = run(["import", "--from", "old2.env", "DEMO_TOKEN"], cwd=P)
+    check("T81 import drops the comment after a quoted value and skips a foreign line by number",
+          p.returncode == 0 and load_env_value(P, "DEMO_TOKEN") == IMP_CLEAN1
+          and "skipped old2.env:1:" in p.stdout and "npm_config" not in p.stdout + p.stderr,
+          (p.stdout + p.stderr).strip())
+    write_in(P, "old2.env", "DEMO_TOKEN=%s#1 # note\n" % IMP_CLEAN2)
+    p = run(["import", "--from", "old2.env"], cwd=P)
+    check("T81 import drops the comment after an unquoted value, and keeps a # inside it",
+          p.returncode == 0 and load_env_value(P, "DEMO_TOKEN") == IMP_CLEAN2 + "#1", (p.stdout + p.stderr).strip())
+    write_in(P, "old2.env", "DEMO_TOKEN= # fill me in\n")
+    p = run(["import", "--from", "old2.env", "DEMO_TOKEN"], cwd=P)
+    check("T81 a variable followed only by a comment is empty, not the comment",
+          p.returncode == 2 and "DEMO_TOKEN: empty or absent" in p.stdout
+          and load_env_value(P, "DEMO_TOKEN") == IMP_CLEAN2 + "#1", (p.stdout + p.stderr).strip())
+    # The second line looks like a variable; its "name" is part of the value.
+    write_in(P, "old2.env", 'DEMO_TOKEN="first\n%s==\nlast"\nOTHER_TOKEN=%s\n' % (IMP_KEYLINE, IMP_CLEAN1))
+    p = run(["import", "--from", "old2.env", "DEMO_TOKEN"], cwd=P)
+    check("T81 a multi-line quoted value is refused by name and line range, no part of it echoed",
+          p.returncode == 2 and load_env_value(P, "DEMO_TOKEN") == IMP_CLEAN2 + "#1"
+          and "skipped old2.env:1-3: DEMO_TOKEN" in p.stdout and IMP_KEYLINE not in p.stdout + p.stderr,
+          (p.stdout + p.stderr).strip())
+    p = run(["import", "--from", "old2.env", "OTHER_TOKEN", "--dry-run"], cwd=P)
+    check("T81 the line after a multi-line value is read again",
+          "OTHER_TOKEN" in p.stdout and "OTHER_TOKEN: empty or absent" not in p.stdout, (p.stdout + p.stderr).strip())
+
     # T62-T71 run inside this same fake server and temporary HOME.
     with open("tests/vault-session-cases.py", encoding="utf-8") as session_cases:
         exec(compile(session_cases.read(), "tests/vault-session-cases.py", "exec"), globals())
@@ -1092,6 +1187,7 @@ try:
                                    ("gitlab value", GL_VALUE), ("second gitlab value", GL_VALUE2),
                                    ("gitlab token", GL_TOKEN), ("gitlab row value", "VAL-gl-old-0e1"),
                                    ("migrated value", MIG1), ("second migrated value", MIG2), ("stray value", STRAY),
+                                   ("cleaned import value", IMP_CLEAN1), ("second cleaned import value", IMP_CLEAN2), ("key line", IMP_KEYLINE),
                                    ("imported local value", IMP_LOCAL), ("imported github value", IMP_GH),
                                    ("imported gitlab value", IMP_GL1), ("second imported gitlab value", IMP_GL2),
                                    ("transitional session", TRANSITION), ("daily session", DAILY), ("project token", PROJECT_TOKEN), ("agent token", AGENT_TOKEN), ("session value", SESSION_VALUE), ("TOTP code", MFA_CODE), ("wrong TOTP code", "000000"))
