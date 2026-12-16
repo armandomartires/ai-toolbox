@@ -67,6 +67,10 @@ export type OrchTask = {
   agentId?: string
   /** The agents of a retried task's earlier attempts, oldest first (task-orchestrator writes it on a retry). */
   priorAgentIds?: string[]
+  /** `session`: a Code-tab session the coordinator started; its figures are that session's own (ADR-0076). */
+  runAs?: 'subagent' | 'session'
+  /** That session's id (`local_<uuid>`). */
+  sessionId?: string
   createdAt: number
   startedAt?: number
   endedAt?: number
@@ -179,7 +183,11 @@ export type Member = {
   background?: BackgroundTask
 }
 
-export type SessionKind = 'main' | 'orch' | 'run' | 'agent'
+/** `session` is one this session started through the app (ADR-0076), drawn from the rows it kept. */
+export type SessionKind = 'main' | 'orch' | 'run' | 'agent' | 'session'
+
+/** What a session's own main loop spent, as the store keeps it (the fields `spendOf` reads), for a node that has no row of its own to price. */
+export type Spent = { model?: string; usd?: number; unpricedTurns?: number; byModel?: Readonly<Record<string, { tokens: number }>> }
 
 export type SessionNode = {
   key: string
@@ -197,6 +205,8 @@ export type SessionNode = {
   running: Member[]
   completed: Member[]
   row?: AgentRow
+  /** A started session's own main loop's spend, as the centre's is `opts.main` (ADR-0076). */
+  spent?: Spent
 }
 
 export type SessionInput = {

@@ -3,10 +3,12 @@
 // equally among its children, and rolls steps, tokens and time up the tree;
 // `sunburstSvg` draws it for the surfaces that carry `Svg`; `sunburstCells`
 // rasterises it into braille cells for the terminal's `Raster`.
-import { isActive, sessionTree, tokensText } from './sessions'
+import { familyTree } from './family'
+import { isActive, tokensText } from './sessions'
 import { NO_SPEND, addSpend, spendOf } from './price'
 import type { Spend } from './price'
 import type { Member, SessionInput, SessionNode } from './sessions'
+import type { FamilyMember } from '../types'
 import { SVG_OPACITY, hms } from './design'
 import type { Role } from './design'
 
@@ -44,6 +46,8 @@ export type Arc = {
   selected?: boolean
   /** A session arc that is itself a delegating agent: it counts among the agents like a member. */
   agent?: boolean
+  /** A session this one started through the app (ADR-0076): its arc holds everything it owns and started, its own share is what the centre's roll-up less these. */
+  isStarted?: true
   /** A member that is a background task (ADR-0049): not an agent. */
   background?: true
   /** The "+N" arc of a capped session: how many members it stands for, how many of them run or failed, and how many of those are background tasks. */
@@ -118,6 +122,9 @@ const nest = (tree: readonly SessionNode[]): Struct | undefined => {
 
 const flatten = (s: Struct): Struct[] => [s, ...s.kids.flatMap(flatten)]
 
+/** The outermost arcs under a session: its members and "+N" arc, and what its sub-sessions hold; a session with nothing under it is one itself. */
+const leavesOf = (s: Struct): number => Math.max(1, s.members.length + (s.hidden.length > 0 ? 1 : 0) + s.kids.reduce((sum, kid) => sum + leavesOf(kid), 0))
+
 const two = (n: number) => String(n).padStart(2, '0')
 
 /**
@@ -186,6 +193,7 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
   const root = nest(tree)
   if (root === undefined) return [{ key: 'main', depth: 0, start: 0, end: 1, tone: stateTone('idle'), status: 'idle', label: 'THIS SESSION', name: 'THIS SESSION', glyph: stateGlyph('idle'), code: '', kind: 'session', progress: { done: 0, total: 0 }, tokens: 0, spend: spendOf(opts.main), model: opts.main?.model, duration: 0, selected: opts.selected === 'main' }]
   const all = flatten(root)
+  const hasStarted = all.some(s => s.node.kind === 'session')
   const codes = codesOf(all)
   const total = all.reduce((n, s) => n + s.members.length, 0)
   if (total > MEMBER_CAP) {
@@ -207,15 +215,16 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
     const known = rolled.get(s)
     if (known !== undefined) return known
     const parts = [...s.members, ...s.hidden].map(m => memberRoll(m, opts.now)).concat(s.kids.map(roll))
-    // This session's own task list counts beside what sits below it, so the centre holds the band's steps too.
-    if (parts.length > 0 && s.node.kind === 'main' && s.node.progress?.unit === 'STEPS') parts.push({ done: s.node.progress.done, total: s.node.progress.total, tokens: 0, spend: NO_SPEND, duration: 0 })
-    // What a session's own loop spent: a delegating agent's row, the main loop's turns for the centre.
-    const ownSpend = s.node.kind === 'agent' ? spendOf(s.node.row) : s.node.kind === 'main' ? spendOf(opts.main) : NO_SPEND
+    // A session's own task list counts beside what sits below it, so the centre holds the band's steps too, and so does a started session's.
+    const hasList = s.node.kind === 'main' || s.node.kind === 'session'
+    if (parts.length > 0 && hasList && s.node.progress?.unit === 'STEPS') parts.push({ done: s.node.progress.done, total: s.node.progress.total, tokens: 0, spend: NO_SPEND, duration: 0 })
+    // What a session's own loop spent: a delegating agent's row, the main loop's turns for the centre, a started session's own main loop's the same way.
+    const ownSpend = s.node.kind === 'agent' ? spendOf(s.node.row) : s.node.kind === 'main' ? spendOf(opts.main) : s.node.kind === 'session' ? spendOf(s.node.spent) : NO_SPEND
     let out: Roll
     if (parts.length > 0) {
       const added = sum(parts)
       out = { ...added, tokens: added.tokens + (s.node.kind === 'agent' ? s.node.row?.tokens ?? 0 : 0), spend: addSpend(added.spend, ownSpend) }
-    } else if (s.node.kind === 'main') {
+    } else if (hasList) {
       out = { done: s.node.progress.done, total: s.node.progress.total, tokens: 0, spend: ownSpend, duration: 0 }
     } else {
       const own = memberRoll({ key: s.node.key, label: s.node.name, status: s.node.status, isActive: s.node.isActive, startedAt: s.node.startedAt, endedAt: s.node.endedAt, row: s.node.row }, opts.now)
@@ -248,21 +257,26 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
       progress: { done: r.done, total: r.total },
       tokens: r.tokens,
       spend: r.spend,
-      model: s.node.kind === 'agent' ? s.node.row?.model : s.node.kind === 'main' ? opts.main?.model : undefined,
+      model: s.node.kind === 'agent' ? s.node.row?.model : s.node.kind === 'main' ? opts.main?.model : s.node.kind === 'session' ? s.node.spent?.model : undefined,
       duration: r.duration,
       selected: opts.selected === key,
+      ...(s.node.kind === 'session' ? { isStarted: true as const } : {}),
     })
     const count = s.members.length + (s.hidden.length > 0 ? 1 : 0) + s.kids.length
     if (count === 0) return
     const share = (to - from) / count
+    // Equal shares of the span; with sub-sessions drawn, in proportion to the outermost arcs under each child, so every one of them has the same angle (ADR-0076).
+    const weights = [...s.members.map(() => 1), ...(s.hidden.length > 0 ? [1] : []), ...s.kids.map(leavesOf)]
+    const whole = weights.reduce((sum, w) => sum + w, 0)
+    const edge = (index: number) => (hasStarted ? from + ((to - from) * weights.slice(0, index).reduce((sum, w) => sum + w, 0)) / whole : from + index * share)
     let at = 0
     for (const member of s.members) {
       const m = memberRoll(member, opts.now)
       out.push({
         key: member.key,
         depth: s.node.depth + 1,
-        start: from + at * share,
-        end: from + (at + 1) * share,
+        start: edge(at),
+        end: edge(at + 1),
         tone: stateTone(member.status, member.badge),
         status: member.status,
         label: clip(`${member.label} — ${wordOf(member.status, member.badge)}`),
@@ -286,11 +300,11 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
       const h = sum(s.hidden.map(m => memberRoll(m, opts.now)))
       const status = s.moreFailed > 0 ? 'failed' : s.moreRunning > 0 ? 'running' : 'completed'
       const moreKey = `${key}+more`
-      out.push({ key: moreKey, depth: s.node.depth + 1, start: from + at * share, end: from + (at + 1) * share, tone: stateTone(status), status, label: `+${s.hidden.length} more`, name: `+${s.hidden.length} MORE`, code: `+${s.hidden.length}`, glyph: stateGlyph(status), kind: 'member', parent: key, progress: { done: h.done, total: h.total }, tokens: h.tokens, spend: h.spend, duration: h.duration, selected: opts.selected === moreKey, hidden: { count: s.hidden.length, running: s.moreRunning, failed: s.moreFailed, background: s.moreBackground, backgroundRunning: s.moreBackgroundRunning } })
+      out.push({ key: moreKey, depth: s.node.depth + 1, start: edge(at), end: edge(at + 1), tone: stateTone(status), status, label: `+${s.hidden.length} more`, name: `+${s.hidden.length} MORE`, code: `+${s.hidden.length}`, glyph: stateGlyph(status), kind: 'member', parent: key, progress: { done: h.done, total: h.total }, tokens: h.tokens, spend: h.spend, duration: h.duration, selected: opts.selected === moreKey, hidden: { count: s.hidden.length, running: s.moreRunning, failed: s.moreFailed, background: s.moreBackground, backgroundRunning: s.moreBackgroundRunning } })
       at++
     }
     for (const kid of s.kids) {
-      place(kid, from + at * share, from + (at + 1) * share, key)
+      place(kid, edge(at), edge(at + 1), key)
       at++
     }
   }
@@ -304,8 +318,8 @@ export const arcs = (tree: readonly SessionNode[], opts: Opts = {}): Arc[] => {
  * what sits below it, background commands included. The band reads the same
  * figure, so the two never tell different stories (S011.T029).
  */
-export const sessionSteps = (input: SessionInput, now?: number) => {
-  const centre = arcs(sessionTree(input), { now })[0]
+export const sessionSteps = (input: SessionInput, now?: number, family: readonly FamilyMember[] = []) => {
+  const centre = arcs(familyTree(input, family), { now })[0]
   return centre === undefined ? { done: 0, total: 0 } : { done: centre.progress.done, total: centre.progress.total }
 }
 
@@ -319,6 +333,26 @@ export const rollupOf = (list: readonly Arc[], key: string) => {
   return { done: arc.progress.done, total: arc.progress.total, tokens: arc.tokens, spend: arc.spend, model: arc.model, duration: arc.duration, children, status: arc.status, label: arc.label, name: arc.name, code: arc.code, glyph: arc.glyph, tone: arc.tone, path: path.join(' / ') }
 }
 
+/**
+ * What an arc holds that is its own: its roll-up less the sessions it started
+ * through the app (ADR-0076), each of which is a slice of its own. The KPI row
+ * names this share beside the family's total.
+ */
+export const ownRollOf = (list: readonly Arc[], key: string) => {
+  const arc = list.find(a => a.key === key)
+  if (arc === undefined) return undefined
+  const started = list.filter(a => a.parent === key && a.isStarted === true)
+  const less = (pick: (a: Arc) => number) => started.reduce((sum, a) => sum + pick(a), 0)
+  return {
+    tokens: Math.max(0, arc.tokens - less(a => a.tokens)),
+    spend: {
+      usd: Math.max(0, arc.spend.usd - less(a => a.spend.usd)),
+      priced: Math.max(0, arc.spend.priced - less(a => a.spend.priced)),
+      unpriced: Math.max(0, arc.spend.unpriced - less(a => a.spend.unpriced)),
+    },
+  }
+}
+
 const TAU = Math.PI * 2
 /** The most an SVG source may be. */
 const SVG_MAX = 131072
@@ -326,6 +360,11 @@ const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const n = (value: number) => (Math.round(value * 100) / 100).toString()
 
 const rings = (list: readonly Arc[]) => Math.max(0, ...list.map(arc => arc.depth))
+
+/** The share of the chart's radius the centre disc keeps: past three rings it gives up some, so the outer rings of a family of sessions stay readable (ADR-0076). */
+const coreShare = (count: number, hasStarted: boolean) => (count <= 3 || !hasStarted ? 0.38 : Math.max(0.22, 0.38 - 0.04 * (count - 3)))
+/** The fewest dots of radius a ring is drawn in on a terminal; rings past what the chart has dots for are left out, and the table lists their members. */
+const RING_DOTS_MIN = 2
 
 /** The agents the arcs stand for, a capped session's "+N" arc counting its hidden members and not itself; a background task is no agent. */
 export const chartAgents = (list: readonly Arc[]) =>
@@ -348,7 +387,7 @@ export const chartBackground = (list: readonly Arc[]) =>
   )
 
 /** How many of them failed, hidden ones included. */
-export const chartFailed = (list: readonly Arc[]) => list.reduce((sum, arc) => sum + (arc.kind !== 'member' ? (arc.agent && stateKind(arc.status, arc.badge) === 'failed' ? 1 : 0) : arc.hidden ? arc.hidden.failed : stateKind(arc.status, arc.badge) === 'failed' ? 1 : 0), 0)
+export const chartFailed = (list: readonly Arc[]) => list.reduce((sum, arc) => sum + (arc.kind !== 'member' ? ((arc.agent || arc.isStarted) && stateKind(arc.status, arc.badge) === 'failed' ? 1 : 0) : arc.hidden ? arc.hidden.failed : stateKind(arc.status, arc.badge) === 'failed' ? 1 : 0), 0)
 
 /** The fill opacity of a sector by shape. A label is full-strength `currentColor`, so no fill is darker than a third of it: readable on a light page and a dark one without knowing which. */
 const FILL = { run: SVG_OPACITY.faint, done: SVG_OPACITY.faint / 2, stop: SVG_OPACITY.faint / 4, centre: SVG_OPACITY.faint / 4 } as const
@@ -407,6 +446,61 @@ const HATCH = 'aw-hatch'
 const DOTS = 'aw-dots'
 
 /**
+ * Where the chart's rings lie at `size` pixels: the centre disc's radius, a
+ * ring's width, and each arc's annular sector (radii and the turns it spans,
+ * the gap between slices cut from its angle). One place for the drawing and for
+ * a test that checks no text crosses its sector.
+ */
+export const chartGeometry = (list: readonly Arc[], size: number) => {
+  const half = size / 2
+  // Every length below scales with the chart (300 is the size the numbers were tuned at); a font keeps a floor in real pixels.
+  const k = size / 300
+  const count = rings(list)
+  const hasStarted = list.some(arc => arc.isStarted === true)
+  const outer = half - 2 * k - (count === 0 ? 0 : 12 * k)
+  const core = count === 0 ? outer * 0.6 : outer * coreShare(count, hasStarted)
+  const width = count === 0 ? 0 : (outer - core) / count
+  const room = Math.max(5 * k, Math.min(12 * k, width * 0.3))
+  const gap = 1.5 * k
+  const of = (arc: Arc) => {
+    const inner = arc.depth === 0 ? 0 : core + (arc.depth - 1) * width + (arc.depth === 1 ? 3 * k : 0)
+    const out = arc.depth === 0 ? core : core + arc.depth * width - room
+    // The gap between slices is cut from the angle.
+    const pad = arc.depth === 0 || arc.end - arc.start >= 0.9999 ? 0 : Math.min((gap / 2 / Math.max(1, (inner + out) / 2)) / TAU, (arc.end - arc.start) / 4)
+    return { inner, out, from: arc.start + pad, to: arc.end - pad }
+  }
+  return { half, k, count, hasStarted, outer, core, width, room, gap, of }
+}
+
+/** A text block's width in pixels: this module's own measure of a monospace character, 0.64 of the font size. */
+export const TEXT_ADVANCE = 0.64
+
+/** Whether the rectangle `w` by `h` centred at (cx, cy) lies inside an annular sector of a chart centred at (half, half): its outline sampled, edge by edge. */
+export const rectInSector = (half: number, sector: { inner: number; out: number; from: number; to: number }, cx: number, cy: number, w: number, h: number): boolean => {
+  const steps = 8
+  for (let i = 0; i <= steps; i++) {
+    const x = cx - w / 2 + (w * i) / steps
+    const y = cy - h / 2 + (h * i) / steps
+    for (const [px, py] of [[x, cy - h / 2], [x, cy + h / 2], [cx - w / 2, y], [cx + w / 2, y]] as const) {
+      const dx = px - half
+      const dy = py - half
+      const r = Math.hypot(dx, dy)
+      const turn = (((Math.atan2(dx, -dy) / TAU) % 1) + 1) % 1
+      if (r < sector.inner || r > sector.out || turn < sector.from || (turn > sector.to && !(sector.to >= 0.9999))) return false
+    }
+  }
+  return true
+}
+
+/** The largest font, from `most` down to 7px in half-pixel steps, at which a block of `chars` characters and `lines` lines of height (in font sizes) sits inside the sector with a pixel to spare; none when even 7px does not fit. */
+const fitFont = (half: number, sector: { inner: number; out: number; from: number; to: number }, cx: number, cy: number, chars: number, lines: number, most: number): number | undefined => {
+  for (let font = Math.max(7, most); font >= 7; font -= 0.5) {
+    if (rectInSector(half, sector, cx, cy, chars * font * TEXT_ADVANCE + 2, lines * font + 2)) return font
+  }
+  return undefined
+}
+
+/**
  * The sunburst as an `<svg>`, monochrome: an `Svg` reaches only `currentColor`, the surface's text colour, so
  * every mark is that colour at an opacity step (`SVG_OPACITY`) and the state shows by shape, never by hue (the
  * table beside it keeps the state colours, through theme keys): running a solid fill, waiting hollow (an outline
@@ -419,15 +513,7 @@ const DOTS = 'aw-dots'
  * on either page, which is the simplest option that needs no knowledge of the page colour. The glyphs have no halo.
  */
 export const sunburstSvg = (list: readonly Arc[], size: number, opts: Opts = {}): string => {
-  const half = size / 2
-  // Every length below scales with the chart (300 is the size the numbers were tuned at); a font keeps a floor in real pixels.
-  const k = size / 300
-  const count = rings(list)
-  const outer = half - 2 * k - (count === 0 ? 0 : 12 * k)
-  const core = count === 0 ? outer * 0.6 : outer * 0.38
-  const width = count === 0 ? 0 : (outer - core) / count
-  const room = Math.max(5 * k, Math.min(12 * k, width * 0.3))
-  const gap = 1.5 * k
+  const { half, k, hasStarted, core, room, of } = chartGeometry(list, size)
   const fontPx = Math.max(7, 7.5 * k)
   const charW = fontPx * 0.64
   const glyphPx = Math.max(7, 8 * k)
@@ -453,12 +539,7 @@ export const sunburstSvg = (list: readonly Arc[], size: number, opts: Opts = {})
         : shape === 'centre' ? ` stroke="currentColor" stroke-opacity="${SVG_OPACITY.body}" stroke-width="${n(edge)}"`
         : ''
       const title = `<title>${esc(`${arc.code === '' || arc.name.startsWith(`${arc.code} ·`) ? '' : `${arc.code} · `}${arc.name.toUpperCase()} — ${wordOf(arc.status, arc.badge)} · ${arc.progress.done}/${arc.progress.total} STEPS · ${hms(arc.duration)} · ${tokensText(arc.tokens)} TOK`)}</title>`
-      const inner = arc.depth === 0 ? 0 : core + (arc.depth - 1) * width + (arc.depth === 1 ? 3 * k : 0)
-      const out = arc.depth === 0 ? core : core + arc.depth * width - room
-      // The gap between slices is cut from the angle.
-      const pad = arc.depth === 0 || arc.end - arc.start >= 0.9999 ? 0 : Math.min((gap / 2 / Math.max(1, (inner + out) / 2)) / TAU, (arc.end - arc.start) / 4)
-      const from = arc.start + pad
-      const to = arc.end - pad
+      const { inner, out, from, to } = of(arc)
       const fill =
         shape === 'wait' ? ' fill="none"'
         : shape === 'fail' ? ` fill="url(#${HATCH})"`
@@ -482,7 +563,17 @@ export const sunburstSvg = (list: readonly Arc[], size: number, opts: Opts = {})
       const arcLen = (arc.end - arc.start) * TAU * radius
       const across = Math.abs(Math.cos(phi)) * arcLen + Math.abs(Math.sin(phi)) * thick
       const high = Math.abs(Math.sin(phi)) * arcLen + Math.abs(Math.cos(phi)) * thick
-      if (high >= 20 * k && across >= 22 * k) {
+      if (hasStarted) {
+        // With sessions below, the rings are thin: the font shrinks to fit the sector (never under 7px), code and steps if both fit, the code alone if not, else no label.
+        const steps = `${arc.progress.done}/${arc.progress.total}`
+        const cx = half + radius * Math.sin(phi)
+        const cy = half - radius * Math.cos(phi)
+        const sector = { inner, out, from, to }
+        const two = arc.code === '' ? undefined : fitFont(half, sector, cx, cy, Math.max(arc.code.length, steps.length), 2.2, fontPx)
+        const one = two === undefined && arc.code !== '' ? fitFont(half, sector, cx, cy, arc.code.length, 1, fontPx) : undefined
+        if (two !== undefined) extras.push(text(cx, cy - two * 0.6, two, SVG_OPACITY.primary, esc(arc.code)) + text(cx, cy + two * 0.6, two, SVG_OPACITY.body, steps))
+        else if (one !== undefined) extras.push(text(cx, cy, one, SVG_OPACITY.primary, esc(arc.code)))
+      } else if (high >= 20 * k && across >= 22 * k) {
         const label = arc.code === '' ? fit(arc.name.toUpperCase(), across - 6 * k, charW) : arc.code.length * charW <= across - 6 * k ? arc.code : ''
         if (label !== '') {
           const cx = half + radius * Math.sin(phi)
@@ -562,13 +653,16 @@ export const sunburstCells = (list: readonly Arc[], columns: number, rows: numbe
   const wide = columns * 2
   const tall = rows * 4
   const radius = Math.min(wide, tall) / 2
-  const count = rings(list)
-  const core = count === 0 ? radius * 0.6 : radius * 0.3
+  const all = rings(list)
+  // Only a chart that draws sessions started through the app gives up centre radius past three rings, and only its rings with dots are drawn; any other is as 0.15.1 drew it (ADR-0076).
+  const hasStarted = list.some(arc => arc.isStarted === true)
+  const core = all === 0 ? radius * 0.6 : radius * (all <= 3 || !hasStarted ? 0.3 : Math.max(0.18, 0.3 - 0.03 * (all - 3)))
+  const count = all === 0 ? 0 : hasStarted ? Math.max(1, Math.min(all, Math.floor((radius - core) / RING_DOTS_MIN))) : all
   const step = count === 0 ? 1 : (radius - core) / count
   // A dot row for progress outside each sector, when a ring is wide enough to spare it.
   const band = step >= 3 ? 1.2 : 0
   const byRing: Arc[][] = Array.from({ length: count + 1 }, () => [])
-  list.forEach(arc => byRing[arc.depth]?.push(arc))
+  list.forEach(arc => arc.depth <= count && byRing[arc.depth]?.push(arc))
 
   // The arc a point of the dot grid lies in (its body, or its progress row), or undefined outside the chart.
   const at = (x: number, y: number): { arc: Arc; band: boolean } | undefined => {

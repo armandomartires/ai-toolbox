@@ -1,6 +1,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, On, RenderInput } from 'claude-code'
 
+import { runningSubSessions } from './family'
 import { fit, iconOf, isEnded, ledgerBadge, memberTone, progressOf } from './model'
 import { drawnBackground, isOrchWorker, workersOf } from './sessions'
 import { elapsed, kit, paint } from './design'
@@ -16,6 +17,8 @@ const tasks = atom({ plugin: 'agent-watch', key: 'tasks' } as const, [])
 const runs = atom({ plugin: 'agent-watch', key: 'runs' } as const, [])
 const tones = atom({ plugin: 'agent-watch', key: 'tones' } as const, {})
 const background = atom({ plugin: 'agent-watch', key: 'background' } as const, [])
+// The sessions this one started, written by follow.ts (ADR-0076).
+const family = atom({ plugin: 'agent-watch', key: 'family' } as const, [])
 // task-orchestrator's ledger, read and never written (types/index.d.ts, the mirror).
 const ledger = atom({ plugin: 'task-orchestrator', key: 'ledger' } as const, [])
 // Its switch and policy, read the same way (the `enabled` and `policy` of the mirror).
@@ -55,7 +58,7 @@ const waitOf = (all: readonly { id: string; status: string; deps: string[] }[], 
  * import only into one.
  */
 export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'> | RenderInput<'Pane'>) {
-  const [list, rows, tick, at, all, held, orchTasks, isOn, mode, shells] = await Promise.all([
+  const [list, rows, tick, at, all, held, orchTasks, isOn, mode, shells, below] = await Promise.all([
     read($, tasks),
     read($, agents),
     read($, frame),
@@ -66,6 +69,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
     read($, enabled),
     read($, policy),
     read($, background),
+    read($, family),
   ])
   const running = rows.filter(row => row.status === 'running')
   const own = progressOf(list)
@@ -73,8 +77,10 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   const isRun = orchTasks.some(task => !isEnded(task))
   // The pane centre's count: the list plus what sits below it, background commands included (S011.T029).
   // An open run draws the ledger instead, so it is not computed then; with no list the band draws no meter.
-  const { done, total } = own.total === 0 || isRun ? own : sessionSteps({ rows, runs: all, tones: held, tasks: list, ledger: orchTasks, policy: mode, isOrchOn: isOn, background: shells }, at)
-  if (total === 0 && running.length === 0 && !isRun && !isOn) return undefined
+  // With sessions below it the centre counts theirs too, so the band does, even before this session keeps a list (ADR-0076).
+  const { done, total } = (own.total === 0 && below.length === 0) || isRun ? own : sessionSteps({ rows, runs: all, tones: held, tasks: list, ledger: orchTasks, policy: mode, isOrchOn: isOn, background: shells }, at, below)
+  const subs = runningSubSessions(below)
+  if (total === 0 && running.length === 0 && !isRun && !isOn && subs === 0) return undefined
   // The orchestrator's switch and policy, shown while it is on.
   const orch = isOn ? `ORCH ${String(mode).toUpperCase()}` : ''
 
@@ -86,7 +92,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   const count = `${done}/${total}`
   // Done only when nothing runs: a finished list with an agent or a background command still working is not done.
   const shellsRunning = drawnBackground(shells).filter(task => task.status === 'running').length
-  const isDone = total > 0 && done === total && running.length === 0 && shellsRunning === 0
+  const isDone = total > 0 && done === total && running.length === 0 && shellsRunning === 0 && subs === 0
   const sessions = { rows, runs: all, tones: held, tasks: list, ledger: orchTasks }
   // A glyph opens its agent's transcript in the main view; the step text
   // opens the Agents pane. No hotkeys: a bare digit in an empty composer
@@ -99,7 +105,7 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   const openPane = () => quietly($.ui.open({ id: PANE, title: TITLE }))
 
   // Orchestration on with nothing tracked: the band says it is on and idle.
-  if (total === 0 && running.length === 0 && !isRun) {
+  if (total === 0 && running.length === 0 && !isRun && subs === 0) {
     return (
       <Box flexDirection="row">
         <Button key="band-orch" plain onPress={openPane}>
@@ -196,7 +202,13 @@ export async function drawMeter($: EngineInterface, e: RenderInput<'AbovePrompt'
   const room = cols - width - count.length - 6 - running.length * 2 - 12
   // The ORCH label closes the line, and goes when the step would be cut for it.
   // Every step ticked while a background command runs: the band says what it waits on.
-  const waiting = !isDone && current === undefined && own.total > 0 && own.done === own.total && shellsRunning > 0 ? `${shellsRunning} BACKGROUND RUNNING` : undefined
+  // Or on a session it started: never `ALL DONE` while one works (ADR-0076).
+  const waiting =
+    !isDone && current === undefined && own.total > 0 && own.done === own.total && shellsRunning > 0
+      ? `${shellsRunning} BACKGROUND RUNNING`
+      : !isDone && current === undefined && subs > 0
+        ? `${subs} SUB-SESSION${subs === 1 ? '' : 'S'} RUNNING`
+        : undefined
   const text = isDone ? 'ALL DONE' : (current ?? waiting ?? '')
   const hasOrch = orch !== '' && room - orch.length - 1 >= text.length
   const step = isDone ? 'ALL DONE' : text !== '' ? fit(text, Math.max(8, room - (hasOrch ? orch.length + 1 : 0))) : ''

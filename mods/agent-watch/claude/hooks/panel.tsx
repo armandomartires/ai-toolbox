@@ -1,15 +1,16 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { AgentRow, BackgroundTask, MainSpent, OrchPolicy, OrchTask, Task, WorkflowRun } from '../types'
+import type { AgentRow, BackgroundTask, FamilyMember, MainSpent, OrchPolicy, OrchTask, Task, WorkflowRun } from '../types'
+import { drawnLedger, familyRows, familyRunning, familyTree } from './family'
 import { elapsed, fit, headCaption, trimTree } from './model'
-import { drawnBackground, memberCaption, sessionTree, tokensText } from './sessions'
+import { drawnBackground, memberCaption, tokensText } from './sessions'
 import { shortModel, spendText } from './price'
 import { typeEntry, typeStats } from './stats'
 import type { Member, SessionNode } from './sessions'
 import { CONTROL, PEAK, hms, kit, paint } from './design'
 import type { Role } from './design'
-import { arcs, chartAgents, chartFailed, chartRunning, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
+import { arcs, chartAgents, chartFailed, chartRunning, ownRollOf, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
 
 // The Sessions panel (ADR-0046, ADR-0047): the KPI row, the sunburst, the
 // selected element, the hierarchy table. One renderer draws it, for this mod's
@@ -73,7 +74,7 @@ export const tableColumns = (body: number) => {
 /** The rows the KPI row (a label, a value and a caption, and the margin above) and the selected-element panel take. */
 const KPI_ROWS = 4
 /** This mod's version, bumped with plugin.json's (the test kit cannot read a .json): a desktop prints it under the table, so the person sees which copy draws the panel. */
-export const VERSION = '0.15.1'
+export const VERSION = '0.16.0'
 const PANEL_ROWS = 9
 /** The compact strip's rows: its margin and its line. */
 const STRIP_ROWS = 2
@@ -242,6 +243,8 @@ export type SessionsState = {
   background?: BackgroundTask[]
   /** The main loop's own spend (S019.T023); none when the pane did not read it. */
   main?: MainSpent
+  /** The sessions this one started and theirs (ADR-0076); none, or empty, draws this session alone. */
+  family?: FamilyMember[]
 }
 
 /**
@@ -276,7 +279,8 @@ export async function renderSessions(
   const viewing = e.props.view.agentId
   const clock = state.now
 
-  const tree = sessionTree({ rows: state.agents, runs: state.runs, tones: state.tones, tasks: state.tasks, ledger: state.ledger, policy: state.policy, isOrchOn: state.isOrchOn, background: state.background })
+  const family = state.family ?? []
+  const tree = familyTree({ rows: state.agents, runs: state.runs, tones: state.tones, tasks: state.tasks, ledger: state.ledger, policy: state.policy, isOrchOn: state.isOrchOn, background: state.background }, family)
   // This session's toggle hangs under its row, one line, when anything sits below it to fold.
   const canFold = tree.length > 0 && (tree.length > 1 || tree[0]!.running.length + tree[0]!.completed.length > 0)
   const isListFoldedNow = canFold && isListFolded
@@ -290,7 +294,8 @@ export async function renderSessions(
   const chartOpts = { selected: isPicked ? picked : undefined, now: clock, main: state.main }
   const { hasModel, hasCost } = tableColumns(body)
   // The agents by type (S019.T023): task-orchestrator's role for its workers, a plain subagent's own type.
-  const types = typeStats(state.agents, state.ledger, clock)
+  const below = familyRows(family)
+  const types = typeStats([...state.agents, ...below.rows], [...drawnLedger(state.ledger, family), ...below.ledger], clock)
   const layout = sessionsLayout({
     rows,
     cols,
@@ -424,6 +429,8 @@ export async function renderSessions(
 
   // The KPI row: this session's progress, the agents, its tokens, its estimated cost, the failed.
   const main = rollupOf(chart, rootKey)
+  // With sessions below it, the Tokens and Cost blocks say what this session's own loop and agents hold of the family's total (ADR-0076).
+  const share = family.length > 0 ? ownRollOf(chart, rootKey) : undefined
   const failed = chartFailed(chart)
   // Five stat blocks in one divided row across the frame: a value is coloured only when out of limits (a failure).
   const percent = main !== undefined && main.total > 0 ? Math.round((main.done / main.total) * 100) : 0
@@ -433,9 +440,9 @@ export async function renderSessions(
         { label: 'Progress', value: String(percent), unit: '%', caption: `${main?.done ?? 0}/${main?.total ?? 0} steps` },
         { label: 'Agents', value: String(chartAgents(chart)), caption: `${chartRunning(chart)} running` },
         // The unit under the value, as the other blocks' captions sit, not beside it.
-        { label: 'Tokens', value: tokensText(main?.tokens ?? 0), caption: 'TOK' },
+        { label: 'Tokens', value: tokensText(main?.tokens ?? 0), caption: share === undefined ? 'TOK' : `OWN ${tokensText(share.tokens)}` },
         // At list prices on a date, not the bill (README); `—` when nothing spent could be priced.
-        { label: 'Cost', value: main === undefined ? '$0.00' : spendText(main.spend) || '$0.00', caption: 'est.' },
+        { label: 'Cost', value: main === undefined ? '$0.00' : spendText(main.spend) || '$0.00', caption: share === undefined ? 'est.' : `OWN ${spendText(share.spend) || '$0.00'}` },
         { label: 'Failed', value: String(failed), status: failed > 0 ? 'critical' : undefined },
       ])}
     </Box>
@@ -525,7 +532,8 @@ export async function renderSessions(
 
   // What runs: the agents, and the background tasks (ADR-0049), so a long background command never reads as 0 RUNNING.
   // A monitor tied to its shell is that shell's row, so it is not counted twice.
-  const running = state.agents.filter(row => row.status === 'running').length + drawnBackground(state.background ?? []).filter(task => task.status === 'running').length
+  // The sessions below it count too: their agents, their background tasks, and each that works (ADR-0076).
+  const running = state.agents.filter(row => row.status === 'running').length + drawnBackground(state.background ?? []).filter(task => task.status === 'running').length + familyRunning(family)
 
   // The body's rows as the accounting lays them out: where a drag starts while the panel sizes itself.
   const bodyRows = Math.max(SESSIONS_MIN, layout.used - Math.max(0, reservedRows) - HEAD_ROWS - FRAME_ROWS)

@@ -3233,7 +3233,7 @@
             "children": [
              {
               "children": [
-               "AGENT-WATCH 0.15.1"
+               "AGENT-WATCH 0.16.0"
               ],
               "props": {
                "color": "subtle",

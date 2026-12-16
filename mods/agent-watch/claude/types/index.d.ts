@@ -146,15 +146,56 @@ export type OrchTask = {
   agentId?: string
   /** The agents of a retried task's earlier attempts, oldest first (task-orchestrator writes it on a retry). */
   priorAgentIds?: string[]
+  /** `session`: a Code-tab session the coordinator started (ADR-0050); absent or `subagent`: a subagent. */
+  runAs?: 'subagent' | 'session'
+  /** The session's id (`local_<uuid>`), parsed from the coordinator's `start_session` result. */
+  sessionId?: string
   createdAt: number
   startedAt?: number
   endedAt?: number
+}
+
+/** The figures a session keeps in the store for the sessions above it (ADR-0076): the row atoms, and the part of task-orchestrator's run its tree reads. */
+export type KeptFigures = {
+  /** The engine's id of the session that kept them: its store key is `agent-watch:rows:<sessionId>`. */
+  sessionId: string
+  agents: AgentRow[]
+  tasks: Task[]
+  runs: WorkflowRun[]
+  tones: Record<string, number>
+  background: BackgroundTask[]
+  /** The main loop's spend; absent on rows 0.13.6 or earlier wrote. */
+  main?: MainSpent
+  /** task-orchestrator's ledger as mirrored below, and its policy; absent on rows 0.15.1 or earlier wrote. */
+  ledger?: OrchTask[]
+  policy?: OrchPolicy
+  /** When the rows were last written; the newest of those one session id left wins. */
+  savedAt?: number
+}
+
+/** A session this session started, directly or through another (ADR-0076): the app's own words about it, and the rows it kept. */
+export type FamilyMember = {
+  /** The app's id for it, `local_<uuid>`: what `startedBy` and a session's kept `hostId` name. */
+  id: string
+  /** The app's id of the session that started it: this session, or another member. */
+  startedBy: string
+  title: string
+  /** The app's state word: `needs_input`, `failed`, `working`, `unread`, `idle`; absent when it says none. */
+  state?: string
+  /** Its process is alive, or it runs. */
+  isLive: boolean
+  isArchived: boolean
+  lastActivityAt?: number
+  /** What it kept in the store; absent when the store holds none under its id (another host, an older mod copy), and it is then drawn by name. */
+  rows?: KeptFigures
 }
 
 declare module 'claude-code' {
   interface PluginState {
     'agent-watch': {
       agents: AgentRow[]
+      /** The sessions this one started, and theirs, from the app's list joined to the store's rows (ADR-0076); empty where the app's tools are missing. */
+      family: FamilyMember[]
       /** The main loop's own turns' spend, the centre's share of the session's cost. */
       main: MainSpent
       /** The clock the elapsed times are drawn against. */

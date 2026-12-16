@@ -786,6 +786,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T052_PrePushWhereItPushes.md
 - [x] S019.T053 — The backlog, the board, the plan and current state agree on what is open
   .ai/tasks/S019.T053_BacklogRecordsAgree.md
+- [x] S019.T054 — A session's agent-watch pane includes every session it started, in totals, table and rings
+  .ai/tasks/S019.T054_SubSessionRollup.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

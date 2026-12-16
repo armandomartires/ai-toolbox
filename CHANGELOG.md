@@ -1,5 +1,11 @@
 # Changelog
 
+## agent-watch 0.16.0
+- Each session's Agents pane includes the sessions it started, and theirs (`S019.T054`, `ADR-0076`): its totals, table, agent types and sunburst cover the whole tree below it, and the Tokens and Cost blocks name this session's `OWN` share. Desktop app only; a pane with no sub-sessions draws as in 0.15.1.
+- In the sunburst a sub-session is a slice inside its parent's, its own agents and sub-sessions on further rings. With sub-sessions drawn, every outermost arc has the same angle and labels shrink to fit.
+- The band counts what the centre counts and never says `ALL DONE` while a sub-session works.
+- A sub-session's figures appear once it has loaded this version; until then it is drawn by name.
+
 ## ai-toolbox-skills 0.2.0, ai-toolbox-agents 0.2.1 (released, S020.T011)
 - `ai-toolbox-skills` 0.2.0 ships the session operating model (`ADR-0073`): project-workflow 13.5.0 with `doctor.sh`, `handover.sh`, `repo-home.sh`, `update-templates.sh` and the skill-owned `worktree.sh`; the plugin's `hooks/hooks.json` runs the Claude Code session adapter. project-migration 6.5.0, vault-secrets 2.6.0.
 - `ai-toolbox-agents` 0.2.1 depends on `ai-toolbox-skills` `~0.2.0`; its roles carry the changes since 0.2.0, which was never tagged.

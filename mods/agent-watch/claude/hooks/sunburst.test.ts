@@ -5,6 +5,7 @@ import type { AgentRow, OrchTask } from './sessions'
 import { SVG_OPACITY } from './design'
 import { arcs, chartAgents, sessionSteps, chartFailed, chartRunning, rollupOf, stateGlyph, stateTone, stateWord, sunburstCells, sunburstSvg } from './sunburst'
 import type { Arc } from './sunburst'
+import { PINNED_0151 } from '../preview/pinned-0151'
 
 const near = (a: number, b: number) => expect(Math.abs(a - b) < 1e-9).toBe(true)
 
@@ -812,4 +813,45 @@ test("cost and model roll up: members, a run, the ORCH run, a delegating agent's
   expect(rollupOf(list, 'main')).toMatchObject({ model: 'claude-opus-5-5', spend: { unpriced: 1 } })
   // With no tree at all, the centre still carries the main loop's spend.
   expect(arcs([], { main: { model: 'claude-opus-5-5', usd: 2 } })[0]).toMatchObject({ model: 'claude-opus-5-5', spend: { usd: 2, priced: 1, unpriced: 0 } })
+})
+
+// ADR-0076: with sessions started through the app drawn, past three rings the centre disc gives up some radius and a
+// terminal chart draws only the rings it has dots for. A chart with none is exactly what 0.15.1 drew.
+const deep = (rings: number, isStarted = true): Arc[] =>
+  Array.from({ length: rings + 1 }, (_, depth): Arc => ({ key: `k${depth}`, depth, start: 0, end: 1, tone: 'accent', status: depth < 2 ? 'running' : 'completed', label: `k${depth}`, name: `k${depth}`, code: depth === 0 ? '' : `S0${depth}`, glyph: '●', kind: 'session', parent: depth === 0 ? undefined : `k${depth - 1}`, progress: { done: 0, total: 1 }, tokens: 0, spend: { usd: 0, priced: 0, unpriced: 0 }, duration: 0, ...(isStarted && depth > 0 ? { isStarted: true as const } : {}) }))
+
+/** The radius of the centre disc in an Svg: its path is the first, a circle from the right edge. */
+const coreOf = (svg: string) => Number(/<path d="M[\d.]+ [\d.]+A([\d.]+) /.exec(svg)![1])
+
+test('with a started session drawn the centre disc keeps 38% of the radius up to three rings and gives up some past them, never below 22%', () => {
+  const outer = 150 - 2 - 12
+  for (const rings of [1, 2, 3]) near(coreOf(sunburstSvg(deep(rings), 300)) / outer, 0.38)
+  near(coreOf(sunburstSvg(deep(4), 300)) / outer, 0.34)
+  near(coreOf(sunburstSvg(deep(5), 300)) / outer, 0.3)
+  near(coreOf(sunburstSvg(deep(12), 300)) / outer, 0.22)
+  // No started session: 38% at any depth.
+  for (const rings of [4, 5, 12]) near(coreOf(sunburstSvg(deep(rings, false), 300)) / outer, 0.38)
+})
+
+test('a terminal chart with a started session draws only the rings it has dots for: a ring past them is no dot', () => {
+  // A tiny chart has one ring's worth of dots: a second ring adds none.
+  expect(sunburstCells(deep(2), 4, 2)).toBe(sunburstCells(deep(1), 4, 2))
+  // A chart with room draws both.
+  expect(sunburstCells(deep(2), 40, 20)).not.toBe(sunburstCells(deep(1), 40, 20))
+  // Without a started session the same tiny chart draws every ring, as 0.15.1 did.
+  expect(sunburstCells(deep(2, false), 4, 2)).not.toBe(sunburstCells(deep(1, false), 4, 2))
+})
+
+// A frame with no sub-session is 0.15.1's, byte for byte: the expected strings were made by running the base commit's own code (preview/pinned-0151.ts).
+test('a four-ring chart with no started session is what 0.15.1 drew, in the Svg at two sizes and in braille at three', () => {
+  const rows = [row('s1', 'running'), row('s2', 'running', { parentId: 's1' }), row('s3', 'completed', { parentId: 's2' }), row('m1', 'running', { parentId: 's3' }), row('m2', 'failed', { parentId: 's3' }), row('a1', 'completed')]
+  const tones: Record<string, number> = { [agentKey('s1')]: 1, [agentKey('s2')]: 2, [agentKey('s3')]: 3 }
+  const list = arcs(sessionTree({ rows, runs: [], tones, tasks: [], ledger: [] }), { now: 100 })
+  expect(Math.max(...list.map(arc => arc.depth))).toBe(PINNED_0151.depth)
+  expect(list.some(arc => arc.isStarted)).toBe(false)
+  expect(sunburstSvg(list, 300)).toBe(PINNED_0151.svg300)
+  expect(sunburstSvg(list, 700)).toBe(PINNED_0151.svg700)
+  expect(sunburstCells(list, 40, 20)).toBe(PINNED_0151.cells)
+  expect(sunburstCells(list, 24, 12)).toBe(PINNED_0151.small)
+  expect(sunburstCells(list, 12, 6)).toBe(PINNED_0151.tiny)
 })

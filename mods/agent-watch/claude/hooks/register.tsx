@@ -33,6 +33,7 @@ import {
   turnStarted,
   watchText,
 } from './model'
+import { askSoon, follow } from './follow'
 import { keep, restore } from './keep'
 import { remember } from './design'
 import { PANE, TITLE } from './names'
@@ -127,6 +128,12 @@ export const register: Register = on => {
     void $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
     await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: '[cost]' })
     await refresh($).catch(() => undefined)
+    // The sessions this one started (ADR-0076): followed from the clock, never awaited here.
+    try {
+      follow($)
+    } catch {
+      // Not following leaves the pane drawing this session alone.
+    }
 
     let tick = 0
     $.clock.every(TICK_MS, () => {
@@ -203,6 +210,8 @@ export const register: Register = on => {
 
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
+    // This session's own turn ended: what it started may have moved, so the app is asked at the next beat (ADR-0076).
+    if (!e.agentId) askSoon()
     if (e.agentId) {
       const id = e.agentId
       const tokens = tokensOf(e.usage)
@@ -281,6 +290,8 @@ export const register: Register = on => {
     if (ran.deny !== undefined || ran.isError) return ran
 
     const name = String(e.tool)
+    // The app's `start_session` started a session: it joins the family at the next beat (ADR-0076).
+    if (name.endsWith('start_session')) askSoon()
     // A background shell or monitor opened (its result names its id), or stopped.
     const opened = backgroundStarted(name, e as unknown as Record<string, unknown>, ran.result, agentId, await $.clock.now())
     if (opened !== undefined) {
