@@ -1569,6 +1569,20 @@ if ! CI_ALERT_OUT="$(bash tests/test-ci-alert.sh 2>&1)"; then
 fi
 
 # --------------------------------------------------------------------------
+# No script re-sends its token to the host a redirect names (S019.T056).
+#
+# WHY: urllib follows a 3xx and copies every header to the new address, so a
+# token went to whatever host the answer named. tests/test-token-redirects.sh
+# drives vault-fetch.py, ci-alert.yml's program and evals/run.py against two
+# loopback servers with dummy tokens.
+# WHAT IT DOES NOT PROVE: anything about a script it does not list; a new one
+# that sends a token with urllib adds itself to CALLS there.
+if ! REDIRECT_OUT="$(bash tests/test-token-redirects.sh 2>&1)"; then
+  printf '%s\n' "$REDIRECT_OUT" | grep -v '^PASS' | sed 's/^/TOKEN-REDIRECTS: /'
+  fail=1
+fi
+
+# --------------------------------------------------------------------------
 # The vault-secrets loader, proven offline (TASK-0131, ADR-0030; AppRole and
 # several maps, TASK-0132, ADR-0031).
 #

@@ -211,6 +211,17 @@ def model_for(provider):
     return os.environ.get(model_var, "").strip() or default_model
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib re-sends every header, the provider's key too, to the host a redirect names. None makes the
+    3xx an HTTPError instead (S019.T056)."""
+    def redirect_request(self, *args):
+        return None
+
+
+# Every urlopen below goes through it; the self-test replaces urlopen itself, so its fakes still apply.
+urllib.request.install_opener(urllib.request.build_opener(NoRedirect))
+
+
 def call_provider(provider, task, timeout=120):
     if provider == "mock":
         return task["mock_response"]
@@ -259,6 +270,8 @@ def call_provider(provider, task, timeout=120):
                     return "".join(b.get("text", "") for b in data["content"] if b.get("type") == "text")
                 return data["choices"][0]["message"]["content"]
         except urllib.error.HTTPError as e:
+            if 300 <= e.code < 400:
+                raise ProviderError(f"HTTP {e.code} (redirect refused)") from None
             reason = error_reason(provider, e, key)
             if transient(e.code, reason) and attempt < 2:
                 time.sleep(5 * (attempt + 1))

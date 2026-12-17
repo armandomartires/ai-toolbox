@@ -30,13 +30,23 @@ def parse(spec):
     return out
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib re-sends every header, the token too, to the host a redirect
+    names. None makes the 3xx an HTTPError instead (S019.T056)."""
+    def redirect_request(self, *args):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
 def call(addr, method, path, token=None, body=None):
     req = urllib.request.Request(addr.rstrip("/") + "/v1/" + path, method=method,
                                  data=json.dumps(body).encode() if body is not None else None)
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("X-Vault-Token", token)
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with OPENER.open(req, timeout=20) as r:
         raw = r.read()
         return json.loads(raw) if raw else {}
 

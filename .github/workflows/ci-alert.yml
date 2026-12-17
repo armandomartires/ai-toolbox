@@ -386,7 +386,17 @@ jobs:
               return action
 
 
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              """urllib re-sends every header, the token too, to the host a
+              redirect names. None makes the 3xx an HTTPError instead, which
+              fails this job like any other API error (S019.T056)."""
+              def redirect_request(self, *args):
+                  return None
+
+
           def http_call(api, token):
+              opener = urllib.request.build_opener(NoRedirect)
+
               def call(method, path, payload=None):
                   url = path if path.startswith("http") else "%s/%s" % (api, path)
                   data = json.dumps(payload).encode() if payload is not None else None
@@ -399,7 +409,7 @@ jobs:
                   # this job must FAIL LOUDLY. An alert that swallows its own
                   # failure is another unread second opinion, which is the exact
                   # defect this workflow exists to answer.
-                  with urllib.request.urlopen(req, timeout=30) as resp:
+                  with opener.open(req, timeout=30) as resp:
                       body = resp.read().decode("utf-8")
                   return json.loads(body) if body.strip() else {}
               return call
