@@ -796,6 +796,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T058_GeneratedViewsStudy.md
 - [x] S019.T059 — Pi is a client: skills into ~/.agents/skills and a session extension, ADR-0077 (B-080)
   .ai/tasks/S019.T059_PiClientAdapter.md
+- [x] S019.T060 — asset-management re-vendors project-workflow with its manifest (B-062)
+  .ai/tasks/S019.T060_AssetManagementRevendor.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -829,8 +831,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-057 Unexercised: secrets `provision`, and `put` to GitLab and GitHub (`S016.T051`, `S016.T052`)
   .ai/35.AD_HOC_TASKS.md
 - B-058 Unexercised: an `ansible-ops` guest-level change behind a real PVE snapshot (`S016.T011`)
-  .ai/35.AD_HOC_TASKS.md
-- B-062 asset-management's vendored `project-workflow` predates `vendor-skill.sh` and is behind 7.1.2
   .ai/35.AD_HOC_TASKS.md
 - B-063 Estate repository work waiting on the human: LDAP config drift, estate `#96` (both pushes landed)
   .ai/35.AD_HOC_TASKS.md
