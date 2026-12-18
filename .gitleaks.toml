@@ -11,3 +11,9 @@ description = "Dashboard KPI dict keys, e.g. \"key\": \"forecast_p85\" - identif
 regexTarget = "line"
 regexes = ['''"key":\s*"[a-z0-9_]+"''']
 paths = ['''^skills/project-workflow/dashboard/pm_metrics\.py$''']
+
+[[allowlists]]
+description = "check-doctor.sh's planted test token: a made-up value it writes to a scratch HOME and greps every output for, to prove doctor.sh never prints a Vault token"
+regexTarget = "line"
+regexes = ['''^SECRET="s\.PLANTED-doctor-secret-7f3a"$''']
+paths = ['''^(plugins/ai-toolbox-skills/)?skills/project-workflow/scripts/check-doctor\.sh$''']
