@@ -129,6 +129,22 @@ hand="$(grep -l '^disable-model-invocation:[[:space:]]*true' "$here"/skills/*/SK
 pol="$(for f in "$AS"/*/agents/openai.yaml; do [ -f "$f" ] && grep -q 'allow_implicit_invocation: false' "$f" && basename "$(dirname "$(dirname "$f")")"; done | sort | tr '\n' ' ')"
 check "P8 exactly the hand-invoked skills ($hand) carry allow_implicit_invocation: false" "$([ -n "$hand" ] && [ "$pol" = "$hand" ]; echo $?)" "policy on: $pol"
 
+# Pi shares Codex's ~/.agents/skills (S019.T059, ADR-0077): neither row may undo
+# the other's hand-invoked switch, and our own copies are not "pre-existing".
+yaml_ok() { [ "$(find "$HOME/.agents/skills" -path '*/agents/openai.yaml' | wc -l)" -eq "$(echo $hand | wc -w)" ]; }
+for flow in all codex-then-pi pi-alone-after-codex pi-twice; do
+  HOME="$tmp/home-$flow"; export HOME
+  mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent"
+  case "$flow" in
+    all) out="$(cd "$R" && bash scripts/install.sh --client all 2>&1)" ;;
+    codex-then-pi) out="$(cd "$R" && bash scripts/install.sh --client codex 2>&1; bash scripts/install.sh --client pi 2>&1)" ;;
+    pi-alone-after-codex) (cd "$R" && bash scripts/install.sh --client codex >/dev/null 2>&1); out="$(cd "$R" && bash scripts/install.sh --client pi 2>&1)" ;;
+    pi-twice) out="$(cd "$R" && bash scripts/install.sh --client pi 2>&1; bash scripts/install.sh --client pi 2>&1)" ;;
+  esac
+  check "P9 $flow: agents/openai.yaml survives for the hand-invoked skills" "$(yaml_ok; echo $?)" "$out"
+  check "P10 $flow: no 'replacing pre-existing directory' for our own copies" "$(has "$out" 'replacing pre-existing directory'; [ $? -eq 1 ]; echo $?)" "$out"
+done
+
 if [ "$fails" -ne 0 ]; then
   echo "test-skill-controls.sh: $fails of $cases case(s) FAILED"; exit 1
 fi

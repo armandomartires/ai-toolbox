@@ -515,7 +515,9 @@ inspects a deployed agent file; it would fail on every clean clone.
 The agent capability spans **Claude Code and OpenCode only**. Bionic (LM
 Studio's agent-oriented workspace) *is* agentic and does have subagents, but
 no user-authored agent-role directory has been found in it, so there is no
-surface to emit into (ADR-0020).
+surface to emit into (ADR-0020). Pi is a client for skills and the session
+adapter only (ADR-0077): no role is emitted for it, and `emit-agents.py` does
+not know it.
 
 | Rule | Detail |
 |------|--------|

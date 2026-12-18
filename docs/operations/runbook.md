@@ -3,7 +3,7 @@
 ## Environments
 - Development: Windows 11 + WSL; local repo; quick/unit tests.
 - Deployment targets (no staging/production web tier for this repo):
-  local agent clients (`~/.claude/skills`, OpenCode, LM Studio config)
+  local agent clients (`~/.claude/skills`, OpenCode, Pi, LM Studio config)
   and lab machines, via `scripts/install.sh`.
 
 ## Environment variables
@@ -473,6 +473,8 @@ visible to Windows tools. Both work; pick per session.
 |--------|---------------|------------------------|
 | Claude Code | `~/.claude/skills/` | yes |
 | OpenCode | `~/.config/opencode/skills/` | yes |
+| Codex | `~/.agents/skills/` (stripped copies) | yes, when `~/.codex` exists |
+| Pi | `~/.agents/skills/`, the Codex row's folder, so a name is never seen twice; skills and the session adapter only (`ADR-0077`) | yes, when `~/.pi/agent` exists |
 | Bionic (LM Studio) | `~/.lmstudio/skills/` global · `<project>/.agents/skills/` project | no — global installs are approval-gated (ADR-0020) |
 
 **Link, so every project stays current.** A linked skill is this checkout's
@@ -821,8 +823,8 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.10
-(project-workflow 13.7.2, after the llm-lab-console pilot, `S019.T038`, and its
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.11
+(project-workflow 13.8.0, after the llm-lab-console pilot, `S019.T038`, and its
 second pass, `S019.T050`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one
 task there**. This repository edits no other.
@@ -838,8 +840,10 @@ task there**. This repository edits no other.
   hooks once with `/hooks` (`configs/codex/README.md`).
 - OpenCode: `scripts/install.sh --client opencode` writes the start-only
   plugin (`configs/opencode/README.md`, *Session plugin*).
-- `scripts/install.sh --status` shows `hooks:session` (Claude Code and Codex)
-  and `session-plugin` (OpenCode).
+- Pi: `scripts/install.sh --client pi` writes the global extension
+  `~/.pi/agent/extensions/project-workflow-session.ts` (`configs/pi/README.md`).
+- `scripts/install.sh --status` shows `hooks:session` (Claude Code and Codex),
+  `session-plugin` (OpenCode) and `session-extension` (Pi).
 
 #### Stale copies of project-workflow
 

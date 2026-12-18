@@ -2,7 +2,7 @@
 # Deploy skills to agent clients, emit agent roles, list mods for Claude
 # Code, and print MCP registration commands.
 #
-# Usage: install.sh [link|copy] [--client claude-code|opencode|codex|lm-studio-bionic|all]
+# Usage: install.sh [link|copy] [--client claude-code|opencode|codex|pi|lm-studio-bionic|all]
 #                   [--bionic-project DIR] [--only NAME[,NAME...]]
 #        install.sh --status [--only NAME[,NAME...]]
 #
@@ -50,6 +50,13 @@
 # which Codex runs only once the person trusts it; configs/codex/session-hooks.json
 # (project-workflow's session adapter, S020.T008) into the user's
 # ~/.codex/hooks.json, for every project.
+#
+# Pi (S019.T059, ADR-0077). A client row for skills and the session adapter
+# only: skills go to ~/.agents/skills/, the Agent Skills folder Pi reads and
+# the Codex row's target (stripped copies, the same files, so Pi never sees a
+# name twice), no agents are emitted, and one global extension entry in
+# ~/.pi/agent/extensions/ loads project-workflow's adapters/pi/session-model.ts.
+# No mods port and no MCP target.
 #
 # Worktree hooks (TASK-0261, ADR-0023). The claude-code step also merges
 # configs/claude-code/settings.hooks.json (WorktreeCreate and WorktreeRemove,
@@ -297,7 +304,7 @@ deploy_skills() {
     if [ -L "$dest" ]; then
       unlink_dir "$dest"
     elif [ -e "$dest" ]; then
-      echo "  NOTICE: replacing pre-existing directory $dest (repo owns skill '$name')"
+      [ -f "$dest/.ai-toolbox-copy" ] || echo "  NOTICE: replacing pre-existing directory $dest (repo owns skill '$name')"
       rm -rf "$dest"
     fi
     # A client that rejects unknown keys gets a COPY with the Claude-only
@@ -306,7 +313,7 @@ deploy_skills() {
     if [ -n "$strip" ] && has_claude_keys "$d/SKILL.md"; then smode=copy; fi
     case "$smode" in
       link) make_link "$(pwd)/$d" "$dest" ;;
-      copy) cp -r "$d" "$dest" ;;
+      copy) cp -r "$d" "$dest"; : > "$dest/.ai-toolbox-copy" ;;
     esac
     if [ "$smode" = copy ] && [ -n "$strip" ] && has_claude_keys "$d/SKILL.md"; then
       strip_claude_keys "$d/SKILL.md" > "$dest/SKILL.md.tmp" && mv "$dest/SKILL.md.tmp" "$dest/SKILL.md"
@@ -823,6 +830,36 @@ export { default } from '../skills/project-workflow/adapters/opencode/session-mo
   fi
 }
 
+# project-workflow's Pi session extension (S019.T059, ADR-0077): an entry in
+# ~/.pi/agent/extensions/ (global, so no project trust is needed) re-exporting
+# the installed skill's adapters/pi/session-model.ts by its absolute path.
+# Written only while project-workflow is selected and installed under the
+# shared Agent Skills folder, removed when it is not; a file this repo did not
+# write is left alone. $1 write|status, $2 the skills target, $3 the parent.
+pi_session_extension() {
+  local entry="$3/extensions/project-workflow-session.ts"
+  local src="$2/project-workflow/adapters/pi/session-model.ts"
+  local body="// Written by ai-toolbox scripts/install.sh: project-workflow's Pi session extension (S019.T059).
+export { default } from '$src'"
+  if [ "$1" = status ]; then
+    if [ -f "$entry" ] && [ "$(cat "$entry")" = "$body" ]; then s="present in $entry"
+    elif [ -e "$entry" ]; then s="NOT ours: $entry"
+    elif [ -f "$src" ]; then s="MISSING ($entry)"; else return 0; fi
+    printf '%-12s %-18s %s\n' pi session-extension "$s"
+    return 0
+  fi
+  if [ -e "$entry" ] && ! grep -q '^// Written by ai-toolbox' "$entry"; then
+    echo "  session extension: $entry was not written by this repo; left in place"
+  elif [ -f "$src" ] && is_selected project-workflow; then
+    if [ ! -f "$entry" ] || [ "$(cat "$entry")" != "$body" ]; then
+      mkdir -p "$(dirname "$entry")" && printf '%s\n' "$body" > "$entry"
+      echo "  session extension written: $entry (from the next Pi start)"
+    fi
+  elif [ -f "$entry" ]; then
+    rm -f "$entry" && echo "  session extension removed: $entry (project-workflow is not installed for Pi)"
+  fi
+}
+
 # Codex has no disable-model-invocation; its per-skill switch is
 # agents/openai.yaml `policy: allow_implicit_invocation: false` (its skills
 # docs, read 2026-11-12). Each copy whose source sets the key gets that file,
@@ -860,10 +897,12 @@ skill_version() { # the frontmatter version of a SKILL.md, quotes stripped
 # documented ones: OpenCode discovers both `agents/` (documented) and
 # `agent/` (undocumented), and this repo writes the documented plural.
 # name|skills target dir|parent dir that must already exist|agents target dir
+# (`-`: the client takes no agents; pi shares codex's skills target, ADR-0077)
 CLIENTS="
 claude-code|${HOME}/.claude/skills|${HOME}/.claude|${HOME}/.claude/agents
 opencode|${HOME}/.config/opencode/skills|${HOME}/.config/opencode|${HOME}/.config/opencode/agents
 codex|${HOME}/.agents/skills|${HOME}/.codex|${HOME}/.codex/agents
+pi|${HOME}/.agents/skills|${HOME}/.pi/agent|-
 "
 # Bionic (LM Studio's agent-oriented workspace) is intentionally absent,
 # but NOT for the reason previously recorded here. It does have an Agent
@@ -916,6 +955,7 @@ if [ "$STATUS" -eq 1 ]; then
     if [ "$client" = "claude-code" ]; then worktree_hooks status; claude_session_hooks status "$target"; claude_permissions status; fi
     if [ "$client" = opencode ]; then mod_ports opencode "$parent" status; opencode_session_plugin status "$target" "$parent"; fi
     if [ "$client" = codex ]; then mod_ports codex "$parent" status; codex_hooks status; codex_session_hooks status "$target"; fi
+    if [ "$client" = pi ]; then pi_session_extension status "$target" "$parent"; fi
   done <<EOF
 $CLIENTS
 EOF
@@ -957,6 +997,7 @@ if [ -d .githooks ] && git rev-parse --git-dir >/dev/null 2>&1; then
 fi
 
 deployed_any=0
+DEPLOYED_TARGETS=""
 while IFS='|' read -r client target parent agents_target; do
   [ -n "$client" ] || continue
   case "$WANT_CLIENT" in
@@ -974,8 +1015,13 @@ while IFS='|' read -r client target parent agents_target; do
     continue
   fi
   deployed_any=1
-  strip=""; case "$client" in opencode|codex) strip=1 ;; esac
-  deploy_skills "$target" "$MODE" "$client" "$strip"
+  strip=""; case "$client" in opencode|codex|pi) strip=1 ;; esac
+  # Rows may share a skills target (pi and codex: ~/.agents/skills, ADR-0077):
+  # deploy it once per run, so the second row does not replace the first's copies.
+  case " $DEPLOYED_TARGETS " in
+    *" $target "*) echo "skills already deployed to $target this run ($client shares it)" ;;
+    *) deploy_skills "$target" "$MODE" "$client" "$strip"; DEPLOYED_TARGETS="$DEPLOYED_TARGETS $target" ;;
+  esac
   if [ "$client" = "claude-code" ] && [ "$MOD_NAMES" != " " ]; then
     plugin_dirs "$parent/settings.json" write || exit 1
   fi
@@ -990,6 +1036,11 @@ while IFS='|' read -r client target parent agents_target; do
     mod_ports codex "$parent" write
     codex_hooks write || exit 1
     codex_session_hooks write "$target" || exit 1
+  fi
+  if [ "$client" = pi ]; then
+    # The shared folder holds stripped copies: keep Codex's hand-invoked switch (harmless to Pi).
+    codex_skill_policy "$target"
+    pi_session_extension write "$target" "$parent"
   fi
 
   # Agents are EMITTED, never linked (ADR-0018 clause 3): a per-client file's
@@ -1018,7 +1069,7 @@ while IFS='|' read -r client target parent agents_target; do
   # Exits non-zero if emission is REFUSED for a declared capability the
   # client cannot enforce (clause 8). That failure is intentional and must
   # not be softened to a warning.
-  if [ -d agents ]; then
+  if [ -d agents ] && [ "$agents_target" != "-" ]; then
     mkdir -p "$agents_target"
     python3 scripts/emit-agents.py "$client" "$agents_target" ${EMIT_ONLY[@]+"${EMIT_ONLY[@]}"} || {
       echo "agent emission failed for $client" >&2

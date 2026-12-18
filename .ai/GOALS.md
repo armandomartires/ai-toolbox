@@ -794,6 +794,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T056_TokenScriptsRefuseRedirects.md
 - [x] S019.T058 — Which hand-kept workflow artifacts could be generated views (B-079): a study
   .ai/tasks/S019.T058_GeneratedViewsStudy.md
+- [x] S019.T059 — Pi is a client: skills into ~/.agents/skills and a session extension, ADR-0077 (B-080)
+  .ai/tasks/S019.T059_PiClientAdapter.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -839,8 +841,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-076 task-compass's ports: OpenCode seen live, and a workspace admin imports the Codex bundle
   .ai/35.AD_HOC_TASKS.md
 - B-078 Merge requests are not watched after the owner approves (the infrastructure merge service)
-  .ai/35.AD_HOC_TASKS.md
-- B-080 A Pi session adapter, once Pi is a client
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
   .ai/35.AD_HOC_TASKS.md

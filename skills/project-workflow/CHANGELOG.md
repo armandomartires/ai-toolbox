@@ -18,6 +18,18 @@ released together: a version bump that changes a template is a release.
 
 Earlier releases: git history of `skills/project-workflow/SKILL.md`.
 
+## 13.8.0 — 2026-12-18 (S019.T059, ADR-0077)
+
+- The Pi session adapter: `adapters/pi/session-model.ts`, a Pi extension that runs
+  `adapters/claude-code/session-start.sh` on `session_start`, hands its text to the first
+  user-typed prompt as a hidden message, and runs `session-end.sh` on quit. Pi is a client
+  for skills and this adapter only. `scripts/install.sh --client pi` writes it as
+  `~/.pi/agent/extensions/project-workflow-session.ts`. Tested with Pi 1.10.0; `node --test`
+  covers it outside the gate.
+- `session-rules.md` names Pi's adapter.
+
+Adopted projects: `update-templates.sh --into . --write`, and re-vendor a vendored copy to carry the adapter.
+
 ## 13.7.2 — 2026-12-14 (S019.T052)
 
 - The pre-push check (`adapters/claude-code/pre-push.sh`) runs `doctor.sh

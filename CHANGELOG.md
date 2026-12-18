@@ -1,5 +1,8 @@
 # Changelog
 
+## project-workflow 13.8.0 (ai-toolbox-skills 0.2.11)
+- Pi is a client for skills and the session adapter (`S019.T059`, `ADR-0077`, owner 2026-12-18). `scripts/install.sh --client pi` installs skills into `~/.agents/skills` (Pi reads it; the Codex row's folder, so no duplicates) and writes the global extension `~/.pi/agent/extensions/project-workflow-session.ts`, which runs `session-start.sh` on `session_start` and `session-end.sh` on quit. No agents, mods or MCP for Pi. Tested with Pi 1.10.0.
+
 ## vault-secrets 2.6.1 (ai-toolbox-skills 0.2.10)
 - Security: a redirect from Vault or GitLab is refused instead of followed (`S019.T055`). urllib re-sent the Vault or GitLab token to whatever host a 3xx named, `http://` included. `VAULT_ADDR` and `GITLAB_URL` must name a server that answers itself; `reach` reports one that redirects as a failure.
 - Legacy `logout` removes `~/.vault-token` even when Vault cannot be reached, and exits 1 because the token was not revoked.

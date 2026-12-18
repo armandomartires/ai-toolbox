@@ -27,7 +27,7 @@ are ai-toolbox's ADR-0073; the handover contract they rely on is
 
 They are `project-workflow`'s, run from the installed skill, never copied into
 the project: `~/.claude/skills/project-workflow/scripts/` (Claude Code),
-`~/.agents/skills/…` (Codex), `~/.config/opencode/skills/…` (OpenCode), or
+`~/.agents/skills/…` (Codex and Pi), `~/.config/opencode/skills/…` (OpenCode), or
 the `ai-toolbox-skills` plugin's `skills/project-workflow/scripts/`. A
 project may keep a one-line caller of its own (ai-toolbox's
 `scripts/worktree.sh`). `worktree.sh [-C <dir>] add|list|remove` acts on the
@@ -40,7 +40,9 @@ A harness's session adapter runs these for the agent, from the installed
 skill's `adapters/`: Claude Code's hooks (from `install.sh` or the plugin)
 and Codex's `~/.codex/hooks.json` run `doctor.sh` and `handover.sh read` at the start,
 `handover.sh check` at the end, and `doctor.sh --full` before the first push;
-OpenCode's plugin runs only the start, since OpenCode 1.x has no end event.
+OpenCode's plugin runs only the start, since OpenCode 1.x has no end event;
+Pi's extension (`adapters/pi/`) runs the start on `session_start`, handing the
+text to the first prompt, and the end check on quit.
 No adapter writes the handover: *Ending* below is always the agent's own
 step, with an adapter or without one.
 

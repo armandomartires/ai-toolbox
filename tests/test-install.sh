@@ -341,6 +341,34 @@ echo '// mine' > "$OP"; inst --client opencode
 check "O5 a file this repo did not write is left in place" "$([ "$(cat "$OP")" = '// mine' ] && has "$out" 'was not written by this repo'; echo $?)" "$out"
 rm -f "$OP" "$OE"; rm -rf "$OM" "$R/skills/project-workflow" "$HOME/.config/opencode/skills/project-workflow" "$HOME/.claude/skills/project-workflow" "$HOME/.agents/skills/project-workflow"
 
+# S019.T059 (ADR-0077): Pi is a client for skills and the session adapter only.
+# Its skills go to ~/.agents/skills, the Agent Skills folder Pi reads and the
+# Codex row's target, so Pi never sees a name twice; no agents are emitted; one
+# global extension entry loads the installed skill's adapter.
+mkdir -p "$R/skills/project-workflow/adapters/pi"
+printf -- '---\nname: project-workflow\ndescription: fixture\n---\n' > "$R/skills/project-workflow/SKILL.md"
+printf "export default function () {}\n" > "$R/skills/project-workflow/adapters/pi/session-model.ts"
+PE="$HOME/.pi/agent/extensions/project-workflow-session.ts"
+PIAD="$HOME/.agents/skills/project-workflow/adapters/pi/session-model.ts"
+mkdir -p "$HOME/.pi/agent"
+inst --client pi
+check "PI1 the entry re-exports the installed skill's Pi adapter" \
+  "$([ "$rc" -eq 0 ] && grep -q "^export { default } from '$PIAD'\$" "$PE" && [ -f "$PIAD" ] && has "$out" 'session extension'; echo $?)" "$out $(cat "$PE" 2>&1)"
+check "PI1 skills went to ~/.agents/skills, nothing to ~/.pi/agent/skills, no agents emitted" \
+  "$([ -f "$HOME/.agents/skills/alpha/SKILL.md" ] && [ ! -e "$HOME/.pi/agent/skills" ] && [ ! -e "$HOME/.pi/agent/agents" ] && lacks "$out" 'agent emitted'; echo $?)" "$out"
+before="$(cat "$PE")"; inst --client pi
+check "PI2 a second run leaves it as it was" "$([ "$rc" -eq 0 ] && [ "$(cat "$PE")" = "$before" ]; echo $?)" "$out"
+inst --status
+check "PI3 --status reports it" "$(has "$out" 'pi           session-extension  present'; echo $?)" "$out"
+inst --client pi --only alpha
+check "PI4 with project-workflow deselected the entry is removed" "$([ ! -e "$PE" ] && has "$out" 'session extension removed'; echo $?)" "$out"
+echo '// mine' > "$PE"; inst --client pi
+check "PI5 a file this repo did not write is left in place" "$([ "$(cat "$PE")" = '// mine' ] && has "$out" 'was not written by this repo'; echo $?)" "$out"
+rm -f "$PE"
+inst --client all
+check "PI6 --client all passes the pi row, with no agent emission for it" "$([ "$rc" -eq 0 ] && lacks "$out" 'agent emission failed' && [ -f "$PE" ] && [ ! -e "$HOME/.pi/agent/agents" ]; echo $?)" "$out"
+rm -f "$OE"; rm -rf "$OM" "$HOME/.pi" "$HOME/.agents/skills" "$R/skills/project-workflow" "$HOME/.config/opencode/skills/project-workflow" "$HOME/.claude/skills/project-workflow" "$HOME/.config/opencode/plugins/project-workflow-session.ts"
+
 # --- Codex (TASK-0255): a mod's codex/ bundle is copied to ~/.codex/plugins/ --
 mkdir -p "$R/mods/mod-x/codex/hooks" "$R/mods/mod-x/codex/scripts" "$R/mods/mod-x/codex/.codex-plugin"
 printf '{"name": "mod-x", "version": "0.1.0"}\n' > "$R/mods/mod-x/codex/.codex-plugin/plugin.json"

@@ -6,7 +6,7 @@ per project. The runbook's *Adopting the session model* section says which
 projects can adopt now and which need a move first; do its *Once per host*
 steps before you send it.
 
-Checked against `ai-toolbox-skills` 0.2.10 (`project-workflow` 13.7.2): first
+Checked against `ai-toolbox-skills` 0.2.11 (`project-workflow` 13.8.0): first
 on a scratch project (`S020.T012`), then revised after llm-lab-console's
 adoption (`S019.T038`) and its second pass (`S019.T050`).
 `scripts/check-adoption-prompt.py` fails once a release is newer than the one
@@ -21,7 +21,7 @@ For: the managing agent of any ongoing project
 From: Armando (owner), drafted with Claude on 2026-12-13, revised 2026-12-14
 
 You manage this repository. Bring it onto the session operating model that
-ai-toolbox ships in `ai-toolbox-skills` 0.2.10 (`project-workflow` 13.7.2),
+ai-toolbox ships in `ai-toolbox-skills` 0.2.11 (`project-workflow` 13.8.0),
 without disturbing work in flight.
 
 Follow this repository's own rules throughout: AGENTS.md, the conventions
