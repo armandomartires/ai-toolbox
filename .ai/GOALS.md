@@ -792,6 +792,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T055_VaultLoaderRefusesRedirects.md
 - [x] S019.T056 — vault-fetch.py, ci-alert and the evals runner refuse redirects, so no token follows one (B-084)
   .ai/tasks/S019.T056_TokenScriptsRefuseRedirects.md
+- [x] S019.T058 — Which hand-kept workflow artifacts could be generated views (B-079): a study
+  .ai/tasks/S019.T058_GeneratedViewsStudy.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -837,8 +839,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-076 task-compass's ports: OpenCode seen live, and a workspace admin imports the Codex bundle
   .ai/35.AD_HOC_TASKS.md
 - B-078 Merge requests are not watched after the owner approves (the infrastructure merge service)
-  .ai/35.AD_HOC_TASKS.md
-- B-079 Hand-made workflow artifacts could be generated views
   .ai/35.AD_HOC_TASKS.md
 - B-080 A Pi session adapter, once Pi is a client
   .ai/35.AD_HOC_TASKS.md
