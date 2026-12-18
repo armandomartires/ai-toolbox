@@ -17,6 +17,15 @@ no longer crosses the network in cleartext. The decision itself stands:
 push-mirrors `origin` to `github`, protected branches only. Agents push
 `origin` alone and confirm `github` by `ls-remote`; the GitHub credential lives
 in GitLab's mirror settings, so no agent or host holds one.
+**Amended 2026-12-18 (`S019.T035`; the infrastructure repository's
+`S066.T024`):** the project moved to the `sigmarecon` group, at
+`sigmarecon/tools/ai-toolbox` (id 17 kept); GitLab redirects the old Git URL.
+The push mirror is now the estate's (id 39): the infrastructure repository's
+estate role creates it with the estate's GitHub token and keeps its settings,
+replacing `TASK-0170`'s hand-made one. Still no agent or host here holds a
+GitHub credential. The Pages site moved with the project, to
+`https://<pages-host>/sigmarecon/tools/ai-toolbox/`; the old Pages URL is not
+redirected.
 
 Task: `TASK-0126`. Extends `ADR-0007` (a remote is recommended) and `ADR-0009`
 (configuration comes from the environment); supersedes neither. `ADR-0009`'s

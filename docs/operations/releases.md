@@ -42,6 +42,8 @@ export COSIGN_CERT_IDENTITY='https://<gitlab-host>/<group>/<project>//.gitlab-ci
 bash scripts/verify-release.sh ai-toolbox-skills--v0.1.0.tar.gz   # reads ...tar.gz.bundle beside it
 ```
 
+The identity names the project's path when the tag was signed. A tag signed before 2026-12-17 names `armando.martires/ai-toolbox`; later ones name `sigmarecon/tools/ai-toolbox` (ADR-0028's 2026-12-18 amendment). Verify each tag against its own path.
+
 An artifact with no bundle, a changed artifact, or no identity configured exits non-zero. `COSIGN_CERT_IDENTITY_REGEXP` is accepted only when written `^...$` and not starting with a wildcard; `.*` is refused.
 
 ## Reaching projects

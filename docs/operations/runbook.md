@@ -951,7 +951,7 @@ deletes a checkout.
 | `sigmarecon/products/dashboard-studio` (ax206-dashboard) | Windows, `C:\…\ai-work\sigmarecon\ax206-dashboard`; a second clone nested in its `.ai/tmp/` | move it home (Windows form); retire the nested clone | 2 add, 2 update, 9 conflicts |
 | arsha-scraper | `~/work/arsha17/tools/arsha-scraper`: a `.ai/` but no git repository | make it a repository with an origin; then it has a home | not run |
 | the workstation-admin project named after its host | not found under these roots or the Windows home | say where it is | not run |
-| `armando.martires/ai-toolbox` | the source, adopted by `S020` itself; its recorded exception (`S019.T035`) | retire the Windows duplicate `C:\…\work\ai-toolbox`; check the leftover worktrees in `ai-toolbox-worktrees/` (`agent-*`, `S019.T021`, `S019.T027`) with `worktree.sh list` | not applicable |
+| `sigmarecon/tools/ai-toolbox` | `~/work/sigmarecon/ai-toolbox`, the source, adopted by `S020` itself; its recorded exception (`S019.T035`) until it moves | move it home (`S019.T035`); retire the Windows duplicate `C:\…\work\ai-toolbox`; check the leftover worktrees in `ai-toolbox-worktrees/` (`agent-*`, `S019.T021`, `S019.T027`) with `worktree.sh list` | not applicable |
 
 No `.ai/`, so only a move: `sigmarecon/tools/accounting` (Windows),
 `sigmarecon/sysadmin/unleashed` and `sigmarecon/tools/ai-command-deck-initial`
@@ -964,9 +964,10 @@ asset-management has no `.ai/` either (`B-062`). None of the projects has the
 
 There are two remotes (ADR-0028): `origin`, the private project on the
 intranet GitLab, and `github`, the public mirror. **Push `origin` only.**
-GitLab push-mirrors it to `github` (TASK-0170): the mirror is set in the
-project's Settings → Repository → *Mirroring repositories*, protected
-branches only, and its GitHub credential lives there, not in Vault. Never
+GitLab push-mirrors it to `github`, protected branches only. The mirror is
+the estate's since 2026-12-18 (ADR-0028's last amendment): the infrastructure
+repository's estate role creates it and holds its GitHub credential, which is
+in neither Vault nor this repository. Never
 push `github` directly: a diverged branch makes the mirror fail. Here,
 `github` is for reading, and needs no token since the repository is public.
 Both URLs are token-free and must stay that way, so `origin`'s credential is
@@ -1041,8 +1042,16 @@ GitHub:
 
 ```bash
 git remote rename origin github
-git remote add origin "$GITLAB_URL/armando.martires/ai-toolbox.git"
+git remote add origin "$GITLAB_URL/sigmarecon/tools/ai-toolbox.git"
 git fetch origin && git branch -u origin/master master
+```
+
+A clone whose `origin` still names `armando.martires/ai-toolbox`, the path
+before 2026-12-17, works through GitLab's redirect, but `repo-home.sh` takes
+the home from that URL. Re-point it:
+
+```bash
+git remote set-url origin "$GITLAB_URL/sigmarecon/tools/ai-toolbox.git"
 ```
 
 Without this such a clone keeps pushing to the mirror only. Nothing fails
@@ -1077,7 +1086,8 @@ git ls-remote github master    # the mirror: repeat for a few minutes
 
 All three hashes must match. `github` lags `origin` by the mirror's delay,
 usually under a minute. If it never catches up, read the mirror's status in
-GitLab and report it: the usual causes are an expired GitHub token, a branch
+GitLab and report it (the infrastructure repository's `refresh-mirrors`
+re-creates it): the usual causes are an expired GitHub token, a branch
 pushed to `github` directly, or a token lacking *Workflows* write for a push
 that changes `.github/workflows/`. A clone without the `github` remote adds
 it token-free: `git remote add github
