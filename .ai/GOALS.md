@@ -748,7 +748,7 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T033_ModsLoadFromLibrary.md
 - [x] S019.T034 — task-compass 0.15.3: the story tool's description fits the 4096 characters the model reads
   .ai/tasks/S019.T034_StoryDescriptionFits.md
-- [>] S019.T035 — ai-toolbox moves once: its home and any namespace move together
+- [x] S019.T035 — ai-toolbox moves once: its home and any namespace move together
   .ai/tasks/S019.T035_AiToolboxOneMove.md
 - [x] S019.T036 — ai-toolbox's own briefs pass ai_index.py check, and the gate runs it
   .ai/tasks/S019.T036_BriefHeadersPassIndexCheck.md
@@ -843,4 +843,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-080 A Pi session adapter, once Pi is a client
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
+  .ai/35.AD_HOC_TASKS.md
+- B-085 Retire the Windows duplicate of ai-toolbox once its skills load from elsewhere
   .ai/35.AD_HOC_TASKS.md

@@ -1,6 +1,5 @@
 {
   "session": {
-    "gate": "tests/validate.sh",
-    "home_exception": "S019.T035: ai-toolbox moves once, with any move out of the personal namespace (ADR-0074 clause 5)"
+    "gate": "tests/validate.sh"
   }
 }
