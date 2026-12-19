@@ -1839,6 +1839,14 @@ if ! BACKLOG_OUT="$(python3 scripts/check-backlog-closures.py 2>&1)"; then
   fail=1
 fi
 
+# The Compass board agrees with the briefs, the ADR files and the open ad-hoc
+# entries it repeats (S019.T061); tests/test-planning-layout.sh group G proves
+# each mismatch on a fixture. Unconditional (ADR-0009).
+if ! BOARD_OUT="$(python3 scripts/check-board.py 2>&1)"; then
+  printf '%s\n' "$BOARD_OUT"
+  fail=1
+fi
+
 # Live files hold state, not history (ADR-0033): each has a line budget, and
 # no 35.AD_HOC_TASKS.md line may exceed 600 characters. Raise a budget only by
 # amending ADR-0033, never to fit what is already there.

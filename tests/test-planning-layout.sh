@@ -26,6 +26,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 
 PLANNING_PY="${PLANNING_PY:-$here/tests/check-planning.py}"
 BACKLOG_PY="${BACKLOG_PY:-$here/scripts/check-backlog-closures.py}"
+BOARD_PY="${BOARD_PY:-$here/scripts/check-board.py}"
 EMIT_PY="${EMIT_PY:-$here/scripts/emit-agents.py}"
 SYNC_SH="${SYNC_SH:-$here/scripts/sync-templates.sh}"
 WORKTREE_SH="${WORKTREE_SH:-$here/skills/project-workflow/scripts/worktree.sh}"
@@ -391,6 +392,78 @@ check "W1 add S012.T001 creates branch agent/S012.T001 and a sibling worktree" \
 check "W2 add S012.T001 is a task branch: no free-name note" "$(! has 'not a task branch'; echo $?)" "$OUT"
 passes bash -c "cd '$T/repo' && scripts/worktree.sh add TASK-0299"
 check "W3 add TASK-0299 (the retired form) is a free name" "$(has 'not a task branch'; echo $?)" "$OUT"
+
+# --- G: scripts/check-board.py ------------------------------------------------
+# A two-brief board fixture: S001.T001 done, S001.T002 open, one ADR, one open
+# ad-hoc entry (B-007). Each case plants one mismatch and expects exit 1.
+board_fixture() {
+  local d="$T/b"; rm -rf "$d"; mkdir -p "$d/.ai/tasks" "$d/.ai/decisions"
+  printf '# S001.T001_Done\n\n**Status**: completed\n**Sprint**: `S001_First`\n' > "$d/.ai/tasks/S001.T001_Done.md"
+  printf '# S001.T002_Open\n\n**Status**: in progress\n**Sprint**: `S001_First`\n' > "$d/.ai/tasks/S001.T002_Open.md"
+  printf '# ADR-0005\n' > "$d/.ai/decisions/ADR-0005-pick.md"
+  printf '# Ad hoc\n\n## Open\n\n### 007. Something waits\n\n## Resolved\n\n### 003. Done thing\n' > "$d/.ai/35.AD_HOC_TASKS.md"
+  printf '%s\n' '# Fixture' '' '<!-- a comment -->' '' '## S001 - First' 'Dates: 2026-01-01 -> (open)' 'Goal: g' \
+    '- [x] S001.T001 - Done' '  .ai/tasks/S001.T001_Done.md' \
+    '- [>] S001.T002 - Open' '  .ai/tasks/S001.T002_Open.md' \
+    '- [x] ADR-0005 - Pick' '  .ai/decisions/ADR-0005-pick.md' '' \
+    '## Backlog - open items' '- B-007 Something waits' '  .ai/35.AD_HOC_TASKS.md' > "$d/.ai/GOALS.md"
+}
+board_fixture
+passes python3 "$BOARD_PY" "$T/b"; check "G1 a matching board passes" $? "$OUT"
+board_fixture; sed -i 's/^- \[>\] S001.T002/- [!] S001.T002/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G2 an open brief may be blocked" $? "$OUT"
+board_fixture; sed -i '/S001.T002/d' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G3 a brief missing from the board fails" "$([ $? -ne 0 ] && has "is not on the board"; echo $?)" "$OUT"
+board_fixture; sed -i '/S001.T002/d' "$T/b/.ai/GOALS.md"; sed -i 's/^- \[x\] ADR-0005/- [ ] S001.T003 - Ghost\n  .ai\/tasks\/S001.T003_Ghost.md\n- [x] ADR-0005/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G4 a board item with no brief fails" "$([ $? -ne 0 ] && has "has 0 briefs"; echo $?)" "$OUT"
+board_fixture; cp "$T/b/.ai/tasks/S001.T002_Open.md" "$T/b/.ai/tasks/S001.T002_Twin.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G5 an extra brief with the same id fails" "$([ $? -ne 0 ] && has "has 2 briefs"; echo $?)" "$OUT"
+board_fixture; sed -i 's/^- \[>\] S001.T002/- [x] S001.T002/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G6 [x] on an open brief fails" "$([ $? -ne 0 ] && has "is [x] but its brief reads"; echo $?)" "$OUT"
+board_fixture; sed -i 's/^- \[x\] S001.T001/- [ ] S001.T001/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G7 an open box on a completed brief fails" "$([ $? -ne 0 ] && has "but its brief reads done"; echo $?)" "$OUT"
+board_fixture; sed -i 's/^- B-007/- B-008/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G8 a wrong backlog id fails, in both directions" "$([ $? -ne 0 ] && has "B-007 is open but not" && has "B-008 is on the board"; echo $?)" "$OUT"
+board_fixture; sed -i 's#^  .ai/tasks/S001.T001_Done.md#  .ai/tasks/S001.T002_Open.md#' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G9 a path line naming another brief fails" "$([ $? -ne 0 ] && has "path line reads"; echo $?)" "$OUT"
+board_fixture; sed -i 's#^  .ai/decisions/ADR-0005-pick.md#  .ai/decisions/ADR-0005-gone.md#' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G10 an ADR item whose file is missing fails" "$([ $? -ne 0 ] && has "not an existing"; echo $?)" "$OUT"
+board_fixture; sed -i 's/^## Backlog - open items/## S002 - Second/' "$T/b/.ai/GOALS.md"; sed -i 's/^- \[x\] ADR-0005/- [x] S001.T002 - Dup\n  .ai\/tasks\/S001.T002_Open.md\n- [x] ADR-0005/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G11 a task twice on the board fails" "$([ $? -ne 0 ] && has "on the board twice"; echo $?)" "$OUT"
+board_fixture; python3 - "$T/b/.ai/GOALS.md" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+s = s.replace("## Backlog - open items", "## S002 - Second")
+s = s.replace("- [>] S001.T002 - Open\n  .ai/tasks/S001.T002_Open.md\n", "")
+s = s.replace("- B-007", "- [>] S001.T002 - Open\n  .ai/tasks/S001.T002_Open.md\n- B-007")
+open(sys.argv[1], "w").write(s)
+PY
+passes python3 "$BOARD_PY" "$T/b"; check "G12 a task under another sprint's heading fails" "$([ $? -ne 0 ] && has "not under its sprint"; echo $?)" "$OUT"
+
+add_cancelled() {  # S001.T003, a superseded brief, as the board's third task, box $1
+  printf '# S001.T003_Gone\n\n**Status**: superseded by S001.T001\n**Sprint**: `S001_First`\n' > "$T/b/.ai/tasks/S001.T003_Gone.md"
+  sed -i 's/^- \[x\] ADR-0005/- ['"$1"'] S001.T003 - Gone\n  .ai\/tasks\/S001.T003_Gone.md\n- [x] ADR-0005/' "$T/b/.ai/GOALS.md"
+}
+board_fixture; sed -i '/^- \[>\] S001.T002/{n;d}' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G13 a task item with no path line fails" "$([ $? -ne 0 ] && has "path line reads ''"; echo $?)" "$OUT"
+board_fixture; add_cancelled x
+passes python3 "$BOARD_PY" "$T/b"; check "G14 a cancelled brief marked [x] passes" $? "$OUT"
+board_fixture; add_cancelled '>'
+passes python3 "$BOARD_PY" "$T/b"; check "G15 a cancelled brief with an open box fails" "$([ $? -ne 0 ] && has "but its brief reads cancelled"; echo $?)" "$OUT"
+board_fixture; sed -i 's/^- \[x\] S001.T001/- [X] S001.T001/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G16 [X] counts as [x]" $? "$OUT"
+board_fixture; sed -i 's/^- \[>\] S001.T002/- [~] S001.T002/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G17 [~] is an open box" $? "$OUT"
+board_fixture; sed -i 's/^- \[>\] S001.T002/- S001.T002/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G18 a plain item with no box is open" $? "$OUT"
+board_fixture; sed -i 's/^- \[x\] S001.T001/- S001.T001/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G19 a plain item on a completed brief fails" "$([ $? -ne 0 ] && has "but its brief reads done"; echo $?)" "$OUT"
+board_fixture; sed -i 's/^- B-007/- [>] B-007/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G20 a backlog item with a box still counts" $? "$OUT"
+board_fixture; sed -i 's/^- B-007 Something waits/- B-007 Something waits\n  .ai\/35.AD_HOC_TASKS.md\n- B-007 Again/' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G21 a duplicate backlog id fails" "$([ $? -ne 0 ] && has "on the backlog twice"; echo $?)" "$OUT"
+board_fixture; sed -i '/^## S001/d' "$T/b/.ai/GOALS.md"
+passes python3 "$BOARD_PY" "$T/b"; check "G22 a task before any heading fails without printing None" "$([ $? -ne 0 ] && has "before any '## ' heading" && ! has "None"; echo $?)" "$OUT"
 
 echo "test-planning-layout.sh: $cases cases, $fails failed"
 [ "$fails" -eq 0 ]

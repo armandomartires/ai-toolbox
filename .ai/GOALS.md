@@ -597,7 +597,9 @@ Dates: 2026-09-26 → 2026-11-10
 - [x] S016.T122 — task-compass's README shows the pane on the desktop and in a terminal (B-064)
   .ai/tasks/S016.T122_CompassReadmeScreenshots.md
 - [x] S016.T123 — agent-watch: the band above the prompt shows the orchestrator's state, idle included
+  .ai/tasks/S016.T123_BandShowsOrchestratorState.md
 - [x] S016.T124 — task-compass: the Sessions panel shows under the board in either load order
+  .ai/tasks/S016.T124_SessionsPanelUnderTheBoard.md
 - [x] S016.T125 — agent-watch 0.11.1: the STATE cell's glyph and word on one line
   .ai/tasks/S016.T125_StateCellOneLine.md
 - [x] S016.T126 — Per-harness mod layout: mods/<name>/claude/ today, core/ and other harnesses later (ADR-0054)
@@ -798,6 +800,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T059_PiClientAdapter.md
 - [x] S019.T060 — asset-management re-vendors project-workflow with its manifest (B-062)
   .ai/tasks/S019.T060_AssetManagementRevendor.md
+- [x] S019.T061 — The gate checks that the board agrees with the briefs and the ad-hoc list
+  .ai/tasks/S019.T061_BoardAgreesGate.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
