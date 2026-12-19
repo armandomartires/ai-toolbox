@@ -802,6 +802,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T060_AssetManagementRevendor.md
 - [x] S019.T061 — The gate checks that the board agrees with the briefs and the ad-hoc list
   .ai/tasks/S019.T061_BoardAgreesGate.md
+- [x] S019.T062 — The plan and roadmap are views of the briefs; sprint names and themes live in the briefs (B-079)
+  .ai/tasks/S019.T062_PlanRoadmapViewMode.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
