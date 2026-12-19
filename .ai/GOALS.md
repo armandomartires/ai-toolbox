@@ -806,6 +806,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T062_PlanRoadmapViewMode.md
 - [x] S019.T063 — adopt --view's pointer names the script's real path (project-workflow 13.8.1)
   .ai/tasks/S019.T063_ViewPointerPath.md
+- [x] S019.T064 — The Windows duplicate of ai-toolbox is retired; its skills load from the library (B-085)
+  .ai/tasks/S019.T064_RetireWindowsDuplicate.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -851,6 +853,4 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-078 Merge requests are not watched after the owner approves (the infrastructure merge service)
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
-  .ai/35.AD_HOC_TASKS.md
-- B-085 Retire the Windows duplicate of ai-toolbox once its skills load from elsewhere
   .ai/35.AD_HOC_TASKS.md
