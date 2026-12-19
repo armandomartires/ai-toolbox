@@ -18,6 +18,15 @@ released together: a version bump that changes a template is a release.
 
 Earlier releases: git history of `skills/project-workflow/SKILL.md`.
 
+## 13.8.1 — 2026-12-19 (S019.T063)
+
+- `ai_index.py adopt --view` names the script by its path relative to `--repo` in the
+  pointer lines it writes (the vendored path in a project that vendors the skill); outside
+  the repository it keeps `scripts/ai_index.py`. A pointer with any path counts as the
+  pointer, so a second run is a no-op and an old one is rewritten.
+
+Adopted projects: nothing to do; a project that adopted view mode re-runs `python3 <its ai_index.py> adopt --view --write` to correct a pointer that names a missing path.
+
 ## 13.8.0 — 2026-12-18 (S019.T059, ADR-0077)
 
 - The Pi session adapter: `adapters/pi/session-model.ts`, a Pi extension that runs

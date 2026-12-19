@@ -4,7 +4,7 @@ description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/d
 license: MIT
 metadata:
   author: armando.martires
-  version: "13.8.0"
+  version: "13.8.1"
 ---
 
 # project-workflow

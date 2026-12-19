@@ -873,7 +873,7 @@ def cmd_adopt(repo, root, cfg, write):
     if plan is not None:
         for heading, bid in PLAN_SECTIONS:
             plan, old = wrap_section(plan, heading, bid, notes)
-            if old is not None and old.strip():
+            if old is not None and old.strip() and not is_pointer(old, bid):
                 report.append("%s: section %r had hand-written text that the generator "
                               "replaces (git keeps it):\n%s" % (PLAN, heading, old.rstrip()))
         if re.search(r"^Last updated:.*$", plan, re.M) and "GENERATED:last-updated" not in plan:
@@ -939,10 +939,31 @@ def cmd_adopt(repo, root, cfg, write):
     return cmd_generate(repo, root, cfg, False)
 
 
-POINTER = "Not committed: `python3 scripts/ai_index.py show %s` prints it from the briefs."
+POINTER = "Not committed: `python3 %s show %s` prints it from the briefs."
+POINTER_DEFAULT = "scripts/ai_index.py"
 
 
-def point_section(text, heading, bid, notes):
+def script_path(repo):
+    """The running script's path relative to repo (forward slashes) when it lies inside it, else None."""
+    me, base = os.path.realpath(__file__), os.path.realpath(repo)
+    try:
+        if os.path.commonpath([me, base]) == base:
+            return os.path.relpath(me, base).replace(os.sep, "/")
+    except ValueError:
+        pass
+    return None
+
+
+def pointer(repo, bid):
+    return POINTER % (script_path(repo) or POINTER_DEFAULT, bid)
+
+
+def is_pointer(line, bid):
+    return re.fullmatch(r"Not committed: `python3 (?:[^\s`]*/)?ai_index\.py show %s` prints it from the briefs\."
+                        % re.escape(bid), line.strip()) is not None
+
+
+def point_section(text, heading, bid, notes, repo):
     """Replace a section's body with the pointer line. (new text, old body)."""
     m = re.search(r"^%s[ \t]*\r?\n" % re.escape(heading), text, re.M)
     if not m:
@@ -952,9 +973,11 @@ def point_section(text, heading, bid, notes):
     nxt = re.search(r"^## ", text[start:], re.M)
     end = start + nxt.start() if nxt else len(text)
     old = text[start:end]
+    if script_path(repo) is None and is_pointer(old, bid):
+        return text, None  # a script outside the repo does not know the right path: keep it
     nl = "\r\n" if "\r\n" in text else "\n"
-    new = nl + (POINTER % bid) + nl + nl
-    if old.strip() == (POINTER % bid):
+    new = nl + pointer(repo, bid) + nl + nl
+    if old.strip() == pointer(repo, bid):
         return text, None
     return text[:start] + new + text[end:], old
 
@@ -973,8 +996,8 @@ def cmd_adopt_view(repo, root, cfg, write):
     if plan is not None:
         new = plan
         for heading, bid in PLAN_SECTIONS:
-            new, old = point_section(new, heading, bid, notes)
-            if old is not None and old.strip():
+            new, old = point_section(new, heading, bid, notes, repo)
+            if old is not None and old.strip() and not is_pointer(old, bid):
                 report.append("%s: section %r had hand-written text; `show %s` replaces it "
                               "(git keeps it):\n%s" % (PLAN, heading, bid, old.rstrip()))
         lu = re.search(r"^Last updated:.*\r?\n", new, re.M)
@@ -992,7 +1015,7 @@ def cmd_adopt_view(repo, root, cfg, write):
             start = m.end()
             nxt = re.search(r"^## ", road[start:], re.M)
             end = start + nxt.start() if nxt else len(road)
-            keep, rows = [], 0
+            keep, rows, have = [], 0, None
             for line in road[start:end].splitlines():
                 rm = re.match(r"^\|\s*`?S(\d{3})_", line)
                 if rm:
@@ -1002,12 +1025,15 @@ def cmd_adopt_view(repo, root, cfg, write):
                         legacy.append(line)
                 elif re.match(r"^\|[\s:|-]+\|\s*$", line) or re.match(r"^\|\s*Sprint\b", line):
                     continue
-                elif line.strip() != POINTER % "roadmap-sprint-history":
+                elif is_pointer(line, "roadmap-sprint-history"):
+                    have = line.strip()
+                else:
                     keep.append(line)
             nl = "\r\n" if "\r\n" in road else "\n"
             intro = nl.join(keep).strip()
             new = road[:start] + nl + (intro + nl + nl if intro else "") + \
-                (POINTER % "roadmap-sprint-history") + nl + nl + road[end:]
+                (have if have and script_path(repo) is None else pointer(repo, "roadmap-sprint-history")) \
+                + nl + nl + road[end:]
             if new != road:
                 report.append("%s: the sprint table is now shown, not committed; %d row(s) "
                               "match briefs, %d row(s) have no brief and move to %s"

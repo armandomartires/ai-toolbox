@@ -1,5 +1,8 @@
 # Changelog
 
+## project-workflow 13.8.1 (ai-toolbox-skills 0.2.12)
+- `ai_index.py adopt --view` writes the pointer with the script's own path relative to `--repo` (`skills/project-workflow/scripts/ai_index.py` here, the vendored path in a project that vendors the skill), not always `scripts/ai_index.py`; a copy outside the repository keeps that text. A pointer with another path is recognised, so a second run changes nothing and an old one is rewritten (`S019.T063`).
+
 ## project-workflow 13.8.0 (ai-toolbox-skills 0.2.11)
 - Pi is a client for skills and the session adapter (`S019.T059`, `ADR-0077`, owner 2026-12-18). `scripts/install.sh --client pi` installs skills into `~/.agents/skills` (Pi reads it; the Codex row's folder, so no duplicates) and writes the global extension `~/.pi/agent/extensions/project-workflow-session.ts`, which runs `session-start.sh` on `session_start` and `session-end.sh` on quit. No agents, mods or MCP for Pi. Tested with Pi 1.10.0.
 

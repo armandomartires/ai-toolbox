@@ -12,6 +12,8 @@
 # "not applicable"; a malformed config or marker is refused, never guessed past;
 # the generated sprint table is read by the dashboard's own parser; the fast
 # lane qualifies only docs-only, non-plan, unlabelled changes, and only when on.
+# The adopt --view pointer names the running script's path inside the repo (a vendored
+# or root-level copy), is rewritten when wrong, and is kept by a script outside the repo.
 # View mode (no markers): `show` prints what `generate` writes, writes
 # nothing; `check` then fails an unreadable brief; two sprint-adding branches
 # rebase with no conflict (they do conflict with committed blocks); the
@@ -26,7 +28,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX \
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SKILL="$(dirname "$HERE")"
-IDX="$HERE/ai_index.py"
+IDX="${AI_INDEX_UNDER_TEST:-$HERE/ai_index.py}"
 DOCS="$HERE/check_docs_only.py"
 FIX="$SKILL/fixtures"
 
@@ -402,6 +404,40 @@ grep -q '^| `S0' "$HV/.ai/30.ROADMAP.md" && bad "  ... the roadmap keeps no spri
 exits "a second adopt --view has nothing to do" 0 idx adopt --view --write --repo "$HV"
 fresh; idx generate --repo "$P" >/dev/null
 exits "adopt --view refuses a file with markers (exit 2)" 2 idx adopt --view --repo "$P"
+
+# the pointer names the running script's path inside the repository (vendored copy)
+rm -rf "$TMP/hw"; cp -R "$FIX/index-handwritten" "$TMP/hw"; HW="$TMP/hw"
+VP="build/vendor/project-workflow/scripts/ai_index.py"
+mkdir -p "$HW/$(dirname "$VP")" && cp "$IDX" "$HW/$VP"
+python3 "$HW/$VP" adopt --view --write --repo "$HW" >/dev/null 2>&1
+has "$HW/.ai/20.PLAN.md" "python3 $VP show plan-in-flight" && has "$HW/.ai/30.ROADMAP.md" "python3 $VP show roadmap-sprint-history" \
+  && ok "a vendored script's own path is in the pointers" || bad "a vendored script's own path is in the pointers"
+cp -R "$HW" "$TMP/hw0"
+python3 "$HW/$VP" adopt --view --write --repo "$HW" >"$TMP/o2" 2>&1
+check "a second run changes nothing" diff -r "$HW" "$TMP/hw0"
+has "$TMP/o2" "nothing to adopt" && ok "  ... and says nothing to adopt" || bad "  ... and says nothing to adopt"
+sed -i "s|python3 $VP show|python3 scripts/ai_index.py show|" "$HW/.ai/20.PLAN.md" "$HW/.ai/30.ROADMAP.md"
+python3 "$HW/$VP" adopt --view --write --repo "$HW" >/dev/null 2>&1
+has "$HW/.ai/20.PLAN.md" "python3 $VP show plan-in-flight" && has "$HW/.ai/30.ROADMAP.md" "python3 $VP show roadmap-sprint-history" \
+  && lacks "$HW/.ai/20.PLAN.md" "python3 scripts/ai_index.py show" && ok "an old scripts/ai_index.py pointer is rewritten" \
+  || bad "an old scripts/ai_index.py pointer is rewritten"
+
+# a script outside the repository keeps valid pointers, whatever path they name
+mkdir -p "$TMP/outside"; cp "$IDX" "$TMP/outside/ai_index.py"
+cp -R "$HW" "$TMP/hw1"
+python3 "$TMP/outside/ai_index.py" adopt --view --write --repo "$HW" >"$TMP/o3" 2>&1
+check "a script outside the repo leaves vendored-path pointers unchanged" diff -r "$HW" "$TMP/hw1"
+has "$TMP/o3" "nothing to adopt" && ok "  ... and says nothing to adopt" || bad "  ... and says nothing to adopt"
+
+# a script at the repository root: its pointer is `ai_index.py`, and a second run is a no-op
+rm -rf "$TMP/hr"; cp -R "$FIX/index-handwritten" "$TMP/hr"; HR="$TMP/hr"; cp "$IDX" "$HR/ai_index.py"
+python3 "$HR/ai_index.py" adopt --view --write --repo "$HR" >/dev/null 2>&1
+has "$HR/.ai/20.PLAN.md" 'python3 ai_index.py show plan-in-flight' && has "$HR/.ai/30.ROADMAP.md" 'python3 ai_index.py show roadmap-sprint-history' \
+  && ok "a root-level script's pointer is ai_index.py" || bad "a root-level script's pointer is ai_index.py"
+cp -R "$HR" "$TMP/hr0"
+python3 "$HR/ai_index.py" adopt --view --write --repo "$HR" >"$TMP/o4" 2>&1
+check "  ... a second run changes nothing" diff -r "$HR" "$TMP/hr0"
+[ "$(grep -c 'show roadmap-sprint-history' "$HR/.ai/30.ROADMAP.md")" -eq 1 ] && ok "  ... one roadmap pointer" || bad "  ... one roadmap pointer"
 
 echo "check-index.sh: $PASS passed, $FAIL FAILED"
 [ "$FAIL" -eq 0 ]

@@ -804,6 +804,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T061_BoardAgreesGate.md
 - [x] S019.T062 — The plan and roadmap are views of the briefs; sprint names and themes live in the briefs (B-079)
   .ai/tasks/S019.T062_PlanRoadmapViewMode.md
+- [x] S019.T063 — adopt --view's pointer names the script's real path (project-workflow 13.8.1)
+  .ai/tasks/S019.T063_ViewPointerPath.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
