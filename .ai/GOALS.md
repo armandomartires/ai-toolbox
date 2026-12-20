@@ -808,6 +808,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T063_ViewPointerPath.md
 - [x] S019.T064 — The Windows duplicate of ai-toolbox is retired; its skills load from the library (B-085)
   .ai/tasks/S019.T064_RetireWindowsDuplicate.md
+- [x] S019.T065 — Ad-hoc 063, 074 and 078 move to sigma-infrastructure, which owns them
+  .ai/tasks/S019.T065_MoveInfrastructureItems.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -842,15 +844,9 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
   .ai/35.AD_HOC_TASKS.md
 - B-058 Unexercised: an `ansible-ops` guest-level change behind a real PVE snapshot (`S016.T011`)
   .ai/35.AD_HOC_TASKS.md
-- B-063 Estate repository work waiting on the human: LDAP config drift, estate `#96` (both pushes landed)
-  .ai/35.AD_HOC_TASKS.md
 - B-069 task-compass's OpenCode port, built: closes with B-076's live check
   .ai/35.AD_HOC_TASKS.md
-- B-074 Unexercised: project-token handoff to the isolated agent launcher
-  .ai/35.AD_HOC_TASKS.md
 - B-076 task-compass's ports: OpenCode seen live, and a workspace admin imports the Codex bundle
-  .ai/35.AD_HOC_TASKS.md
-- B-078 Merge requests are not watched after the owner approves (the infrastructure merge service)
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
   .ai/35.AD_HOC_TASKS.md
