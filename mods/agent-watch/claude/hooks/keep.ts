@@ -88,6 +88,8 @@ let sessionId: string | undefined
 let hostId: string | undefined
 /** The app's id for this session, as `restore` read it. */
 export const hostIdOf = (): string | undefined => hostId
+/** This session's id, as `restore` read it: the cost tool names it, so a brief records each session once (ADR-0078). */
+export const sessionIdOf = (): string | undefined => sessionId
 
 /** The JSON last written, its time left out, so an unchanged set of rows costs no store write. */
 let lastKept: string | undefined

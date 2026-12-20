@@ -1,6 +1,6 @@
 # ADR-0070 — A brief records its estimated cost and agent usage at close
 
-**Status**: accepted (the human, 2026-12-12)
+**Status**: accepted (the human, 2026-12-12); clause 1 amended by ADR-0078 (when the lines are written: at each session's end, from agent-watch's `cost` tool, summed per session)
 **Date**: 2026-12-11
 **Sprint / task**: `S019.T024`
 

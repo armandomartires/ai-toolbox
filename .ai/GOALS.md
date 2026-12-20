@@ -814,6 +814,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T066_DropOpenCodeModPort.md
 - [x] S019.T067 — Ad-hoc 076 waits only on the Codex bundle's import; its OpenCode check is dropped
   .ai/tasks/S019.T067_NarrowCompassPorts.md
+- [x] S019.T068 — Closed briefs carry agent-watch's Cost and Agents lines, summed over sessions
+  .ai/tasks/S019.T068_CostLinesAtClose.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

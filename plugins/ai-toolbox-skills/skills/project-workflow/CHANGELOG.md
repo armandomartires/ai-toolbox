@@ -18,6 +18,22 @@ released together: a version bump that changes a template is a release.
 
 Earlier releases: git history of `skills/project-workflow/SKILL.md`.
 
+## 13.9.0 — 2026-12-20 (S019.T068)
+
+- A brief's `**Cost**:` and `**Agents**:` lines (ADR-0070) are recorded at each session's end
+  on the task wherever agent-watch is loaded (0.17.0 and later, its `cost` tool):
+  `scripts/brief_cost.py record <brief>` takes the tool's answer, keeps one
+  `<!-- cost session … -->` record per session and writes their sum, takes off what the same
+  session recorded on another brief, and replaces a session recorded twice (ADR-0078 in
+  ai-toolbox). `pm_briefs.py` gains the writers `format_cost`, `format_agents` and the sums.
+- `check-artifact.sh` on a completed brief without the lines passes and prints
+  `note: no cost recorded`; the schema names them in `close_fields`.
+- `session-rules.md` (*Ending*, step 1) and `task-lifecycle.md` say when; the task template's
+  guidance says how.
+
+Adopted projects: run `update-templates.sh --into . --write` (session-rules.md, task-lifecycle.md
+and the task template changed), and `vendor-skill.sh` if the project vendors the skill.
+
 ## 13.8.1 — 2026-12-19 (S019.T063)
 
 - `ai_index.py adopt --view` names the script by its path relative to `--repo` in the

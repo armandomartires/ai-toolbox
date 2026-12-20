@@ -34,7 +34,7 @@ import {
   watchText,
 } from './model'
 import { askSoon, follow } from './follow'
-import { keep, restore } from './keep'
+import { keep, restore, sessionIdOf } from './keep'
 import { remember } from './design'
 import { PANE, TITLE } from './names'
 import { COMPASS_PANE, contributeSessions, renderOutput, renderPane, sizeSessions } from './view'
@@ -56,6 +56,27 @@ const main = atom({ plugin: 'agent-watch', key: 'main' } as const, {})
 // task-orchestrator's ledger, read and never written (types/index.d.ts, the mirror).
 const ledger = atom({ plugin: 'task-orchestrator', key: 'ledger' } as const, [])
 
+
+/** The cost tool as the engine names it (ADR-0078). */
+const COST_TOOL = 'mcp__agent-watch__cost'
+const COST_TOOL_TEXT =
+  "This session's estimated cost and agent usage as a task brief's two lines (ADR-0070): `**Cost**:` and `**Agents**:`, then `Session: <id>`. " +
+  'Call it at the end of each session that worked on a task, and at its close: pipe the answer, unchanged, into ' +
+  "`python3 <project-workflow>/scripts/brief_cost.py record <brief>`, which keeps one record per session and writes their sum (ADR-0078); calling it again in the same session replaces that session's record. " +
+  'Never edit the figures and never write a line where this tool is missing: an unknown cost is no line, not $0. ' +
+  'It covers this session only, from when agent-watch loaded: sessions it started and work done elsewhere are not in it.'
+
+/** The brief's two lines, as `/agent-watch cost` prints them (S019.T023). */
+const briefLines = async ($: EngineInterface) => {
+  const [rows, own, tasksOfOrch, at] = await Promise.all([read($, agents), read($, main), read($, ledger), $.clock.now()])
+  return `${costLine(rows, own)}\n${agentsLine(rows, tasksOfOrch, at)}`
+}
+
+/** The cost tool's answer: the two lines and this session's id, which `brief_cost.py` keys its record on. */
+const costAnswer = async ($: EngineInterface) => {
+  const id = sessionIdOf()
+  return `${await briefLines($)}${id === undefined ? '' : `\nSession: ${id}`}`
+}
 
 /** How often the pane is brought up to date while an agent is active. */
 const TICK_MS = 1_000
@@ -127,6 +148,8 @@ export const register: Register = on => {
     // (`no-surface`), and nothing is said (S019.T042).
     void $.ui.open({ id: PANE, title: TITLE }).catch(() => undefined)
     await $.command.register({ name: 'agent-watch', description: 'Open the Agents pane: the subagents of this session', argumentHint: '[cost]' })
+    // The same two lines as a tool, so the agent records them at a session's end itself (ADR-0078).
+    await $.tool.register({ name: 'cost', description: COST_TOOL_TEXT, inputSchema: { type: 'object', properties: {} }, isDeferred: false }).catch(() => undefined)
     await refresh($).catch(() => undefined)
     // The sessions this one started (ADR-0076): followed from the clock, never awaited here.
     try {
@@ -165,10 +188,7 @@ export const register: Register = on => {
 
   on('command.run', { command: 'agent-watch' }, async ($, e) => {
     // `cost`: the two lines a task brief keeps at close, ready to paste (S019.T023).
-    if (e.args.trim().toLowerCase() === 'cost') {
-      const [rows, own, tasksOfOrch, at] = await Promise.all([read($, agents), read($, main), read($, ledger), $.clock.now()])
-      return { text: `${costLine(rows, own)}\n${agentsLine(rows, tasksOfOrch, at)}` }
-    }
+    if (e.args.trim().toLowerCase() === 'cost') return { text: await briefLines($) }
     const { isPlaced } = await $.ui.open({ id: PANE, title: TITLE })
     const rows = await read($, agents)
     const out = {
@@ -273,6 +293,7 @@ export const register: Register = on => {
   // hook for every tool: a matcher would make TypeScript expand every
   // connected MCP tool's type, past its depth.
   on('tool.call', async ($, e, next) => {
+    if (String(e.tool) === COST_TOOL) return { result: await costAnswer($) }
     const agentId = e.agentId
     // In a subagent's loop: the call in flight is its activity, and counted
     // once it ended, a deny or a throw included.

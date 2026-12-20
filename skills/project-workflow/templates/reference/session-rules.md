@@ -89,7 +89,11 @@ Vault check, which logs in; the start check sends no token.
    task's handover, `sessions/<task-id>.md`, and commit it with the task's
    last commit: `handover.sh write --task S###.T### < report`.
    `handover.sh read` prints it at the next start; `handover.sh check` says
-   whether it is missing or stale.
+   whether it is missing or stale. Before that commit, where agent-watch is
+   loaded (its `cost` tool exists), record the session's cost on the brief:
+   pipe the tool's answer into `brief_cost.py record <brief>`, which keeps one
+   record per session and writes the sum (ADR-0070, ADR-0078 in ai-toolbox).
+   Without the tool, write nothing: an unknown cost is no line, never $0.
 2. A finished task ends the session unless the next task is in the same
    sprint (rule 2). A new topic is a new session (rule 3).
 3. To park an unfinished task in a project whose merges need approval, land

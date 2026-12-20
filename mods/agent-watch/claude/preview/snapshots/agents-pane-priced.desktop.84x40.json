@@ -3401,7 +3401,7 @@
             "children": [
              {
               "children": [
-               "AGENT-WATCH 0.16.0"
+               "AGENT-WATCH 0.17.0"
               ],
               "props": {
                "color": "subtle",

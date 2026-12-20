@@ -408,6 +408,33 @@ def check(artifact_path, schema_path):
     return problems
 
 
+def close_notes(artifact_path, schema_path):
+    """Advisories for a complete artifact missing a schema's `close_fields`.
+
+    A field written at close only where a tool supplies it (a task's Cost and
+    Agents lines, ADR-0070 and ADR-0078) is not required: a session without
+    the tool closes the task legitimately, and its cost stays unknown. So its
+    absence is a note that `check` prints beside OK, never a failure, and the
+    many-artifact modes the gate runs say nothing about it.
+    """
+    fm, _, _ = parse_schema(schema_path)
+    fields = [f.strip() for f in fm.get("close_fields", "").split(",") if f.strip()]
+    if not fields or lock_names(fm):
+        return []
+    lines, _ = headings_of(artifact_path)
+    if not re.search(r"status.{0,40}\b(completed|done)\b", "\n".join(lines).lower()):
+        return []
+    missing = []
+    for field in fields:
+        form = re.compile(r"^(\*\*%s\*\*:|- %s:)" % (re.escape(field), re.escape(field)))
+        if not any(form.match(line) for line in lines):
+            missing.append("no %s recorded" % field.lower())
+    if not missing:
+        return []
+    hint = fm.get("close_hint", "")
+    return ["%s%s" % (", ".join(missing), " -- %s" % hint if hint else "")]
+
+
 def with_banner(banner, rendered):
     """The generated-file banner on top, or after the closing `---` when the
     output opens with frontmatter: a block that is not on line 1 is not
@@ -550,12 +577,17 @@ def main():
                      os.environ.get("TEMPLATE") == "1"))
     elif mode == "check":
         problems = check(os.environ["ARTIFACT"], schema)
+        notes = close_notes(os.environ["ARTIFACT"], schema)
         if problems:
             sys.stderr.write("FAIL %s\n" % os.environ["ARTIFACT"])
             for p in problems:
                 sys.stderr.write("    - %s\n" % p)
+            for n in notes:
+                sys.stderr.write("    note: %s\n" % n)
             raise SystemExit(1)
         print("OK   %s" % os.environ["ARTIFACT"])
+        for n in notes:
+            print("     note: %s" % n)
     else:
         die("mode must be 'render' or 'check'")
 

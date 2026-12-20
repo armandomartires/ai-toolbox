@@ -1,5 +1,9 @@
 # Changelog
 
+## project-workflow 13.9.0 (ai-toolbox-skills 0.2.13), agent-watch 0.17.0
+- Closing a task records what it cost (`S019.T068`, `ADR-0078`). agent-watch registers a `cost` tool that answers `/agent-watch cost`'s two lines and the session's id, so the agent gets them itself. At each session's end on a task, `scripts/brief_cost.py record <brief>` writes them on the brief, summed over sessions: one `<!-- cost session … -->` record each, the same session replaced and never added twice, and the session's share on another brief taken off. The lines' shape is ADR-0070's, unchanged.
+- `check-artifact.sh` notes a completed brief without the lines (`no cost recorded`) and passes: a session without agent-watch is legitimate, and its cost stays unknown, never $0.
+
 ## project-workflow 13.8.1 (ai-toolbox-skills 0.2.12)
 - `ai_index.py adopt --view` writes the pointer with the script's own path relative to `--repo` (`skills/project-workflow/scripts/ai_index.py` here, the vendored path in a project that vendors the skill), not always `scripts/ai_index.py`; a copy outside the repository keeps that text. A pointer with another path is recognised, so a second run changes nothing and an old one is rewritten (`S019.T063`).
 

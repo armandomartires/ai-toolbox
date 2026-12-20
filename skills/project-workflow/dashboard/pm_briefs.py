@@ -499,3 +499,161 @@ def sum_agents(entry_lists):
         out.append(t)
     out.sort(key=lambda t: (-t["runs"], t["type"].lower()))
     return out
+
+
+# --- writing the two lines, and summing sessions (ADR-0078) -----------------
+# The writers mirror agent-watch's printers (`hooks/stats.ts`): the same
+# token text, the same order, the same `+` and `$—`. Dollars are always
+# written with two decimals (`$123.40`, never agent-watch's `$123`), a form
+# `parse_cost` has always read, so a sum keeps its cents. Each writer's output
+# is read back by its parser before it is returned: a line this module cannot
+# read is never written.
+_OUTCOME_ORDER = ("ok", "partial", "failed", "stopped", "running")
+
+
+def tokens_text(n):
+    """agent-watch's `tokensText`: `950`, `1.2k`, `1.2M` (one decimal, `.0` dropped)."""
+    n = int(n)
+    if n < 1000:
+        return str(n)
+    value, suffix = (n / 1000.0, "k") if n < 1000000 else (n / 1000000.0, "M")
+    # Half up, as JavaScript's toFixed(1) rounds 1.25 to 1.3; Python's `%.1f` would give 1.2.
+    text = "%.1f" % (int(value * 10 + 0.5) / 10.0)
+    return (text[:-2] if text.endswith(".0") else text) + suffix
+
+
+def _usd_text(usd):
+    return "$%.2f" % usd
+
+
+def duration_text(seconds):
+    """agent-watch's `durationText`: `45s`, `3m46s`, `1h02m`."""
+    s = int(round(seconds))
+    if s < 60:
+        return "%ds" % s
+    if s < 3600:
+        return "%dm%02ds" % (s // 60, s % 60)
+    return "%dh%02dm" % (s // 3600, (s % 3600) // 60)
+
+
+def format_cost(cost):
+    """The Cost line's text (after `**Cost**: `) for a `parse_cost` dict.
+
+    The total ends in `+` when a model does, as agent-watch writes it;
+    unpriced tokens are their own part and leave the total unmarked.
+    """
+    models = sorted(cost["models"], key=lambda m: (-m["usd"], m["model"]))
+    plus = any(m.get("lower_bound") for m in models)
+    parts = ["%s%s est." % (_usd_text(cost["usd"]), "+" if plus else ""),
+             "%s tok" % tokens_text(cost["tokens"])]
+    parts += ["%s %s%s" % (m["model"], _usd_text(m["usd"]), "+" if m.get("lower_bound") else "")
+              for m in models]
+    if cost.get("unpriced_tokens"):
+        parts.append("%s tok unpriced" % tokens_text(cost["unpriced_tokens"]))
+    parts.append("list prices %s" % cost["price_date"])
+    text = " · ".join(parts)
+    back, why = parse_cost(text)
+    if back is None:
+        raise ValueError("the summed Cost line would not read back: %s (%s)" % (why, text))
+    return text
+
+
+def sum_costs(costs):
+    """Several sessions' parsed Cost lines as one, in `parse_cost`'s shape.
+
+    Totals, tokens and unpriced tokens add; models merge by name, a `+` on
+    any session's model keeping it on the sum; the price date is the newest.
+    Each session's figure stays priced at its own table: nothing is repriced.
+    """
+    costs = list(costs)
+    if not costs:
+        raise ValueError("no Cost line to sum")
+    models = {}
+    for cost in costs:
+        for m in cost["models"]:
+            one = models.setdefault(m["model"], {"model": m["model"], "usd": 0.0, "lower_bound": False})
+            one["usd"] = round(one["usd"] + m["usd"], 2)
+            one["lower_bound"] = one["lower_bound"] or bool(m.get("lower_bound"))
+    unpriced = sum(c.get("unpriced_tokens") or 0 for c in costs)
+    merged = sorted(models.values(), key=lambda m: (-m["usd"], m["model"]))
+    return {
+        "usd": round(sum(c["usd"] for c in costs), 2),
+        "tokens": sum(c["tokens"] for c in costs),
+        "models": merged,
+        "unpriced_tokens": unpriced,
+        "lower_bound": any(m["lower_bound"] for m in merged) or bool(unpriced),
+        "price_date": max(c["price_date"] for c in costs),
+    }
+
+
+def _entry_text(e):
+    outcomes = [w for w in _OUTCOME_ORDER if e["outcomes"].get(w)]
+    outcomes += sorted(w for w in e["outcomes"] if w not in _OUTCOME_ORDER and e["outcomes"][w])
+    usd = "$—" if e["usd"] is None else "%s%s" % (_usd_text(e["usd"]), "+" if e.get("usd_lower_bound") else "")
+    models = sorted(e["models"], key=lambda m: (-m["runs"], m["model"]))
+    mix = models[0]["model"] if len(models) == 1 else ", ".join(
+        "%s ×%d" % (m["model"], m["runs"]) for m in models)
+    if e.get("requested"):
+        mix += " (req %s)" % e["requested"]
+    return " · ".join([
+        "%s %d run%s" % (e["type"], e["runs"], "" if e["runs"] == 1 else "s"),
+        " ".join("%d %s" % (e["outcomes"][w], w) for w in outcomes),
+        "%s tok" % tokens_text(e["tokens"]),
+        usd, mix, duration_text(e["seconds"])])
+
+
+def format_agents(entries):
+    """The Agents line's text (after `**Agents**: `) for `parse_agents` entries.
+
+    Types by cost, then tokens, largest first (agent-watch's order); `none`
+    for no entry, which records a session that ran no agent.
+    """
+    if not entries:
+        return "none"
+    ordered = sorted(entries, key=lambda e: (-(e["usd"] or 0), -e["tokens"], e["type"]))
+    text = "; ".join(_entry_text(e) for e in ordered)
+    back, why = parse_agents(text)
+    if back is None:
+        raise ValueError("the summed Agents line would not read back: %s (%s)" % (why, text))
+    return text
+
+
+def sum_agent_lines(entry_lists):
+    """Several sessions' parsed Agents lines as one list of entries.
+
+    Per type: runs, outcomes, tokens and seconds add; the model mix adds its
+    runs; dollars add over priced entries, `$—` with a priced one becoming
+    `$<usd>+`, and `$—` only while no session priced the type. A line holds
+    one requested model per type, so where sessions requested different ones
+    the one asked for over the most runs is kept.
+    """
+    by_type = {}
+    for entries in entry_lists:
+        for e in entries or ():
+            t = by_type.setdefault(e["type"], {
+                "type": e["type"], "runs": 0, "outcomes": {}, "tokens": 0, "usd": None,
+                "usd_lower_bound": False, "models": {}, "requested": {}, "seconds": 0})
+            t["runs"] += e["runs"]
+            for word, n in e["outcomes"].items():
+                t["outcomes"][word] = t["outcomes"].get(word, 0) + n
+            t["tokens"] += e["tokens"]
+            if e["usd"] is None:
+                t["usd_lower_bound"] = True
+            else:
+                t["usd"] = round((t["usd"] or 0.0) + e["usd"], 2)
+                t["usd_lower_bound"] = t["usd_lower_bound"] or bool(e.get("usd_lower_bound"))
+            for m in e["models"]:
+                t["models"][m["model"]] = t["models"].get(m["model"], 0) + m["runs"]
+            if e.get("requested"):
+                t["requested"][e["requested"]] = t["requested"].get(e["requested"], 0) + e["runs"]
+            t["seconds"] += e["seconds"]
+    out = []
+    for t in by_type.values():
+        # `$—` alone stays `$—`: the `+` means a priced part with runs left out.
+        if t["usd"] is None:
+            t["usd_lower_bound"] = False
+        t["models"] = [{"model": k, "runs": v} for k, v in t["models"].items()]
+        asked = sorted(t["requested"].items(), key=lambda kv: (-kv[1], kv[0]))
+        t["requested"] = asked[0][0] if asked else None
+        out.append(t)
+    return out
