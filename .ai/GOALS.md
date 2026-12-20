@@ -810,6 +810,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T064_RetireWindowsDuplicate.md
 - [x] S019.T065 — Ad-hoc 063, 074 and 078 move to sigma-infrastructure, which owns them
   .ai/tasks/S019.T065_MoveInfrastructureItems.md
+- [x] S019.T066 — Ad-hoc 069 is dropped until a mod is wanted in OpenCode
+  .ai/tasks/S019.T066_DropOpenCodeModPort.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -843,8 +845,6 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
 - B-057 Unexercised: secrets `provision`, and `put` to GitLab and GitHub (`S016.T051`, `S016.T052`)
   .ai/35.AD_HOC_TASKS.md
 - B-058 Unexercised: an `ansible-ops` guest-level change behind a real PVE snapshot (`S016.T011`)
-  .ai/35.AD_HOC_TASKS.md
-- B-069 task-compass's OpenCode port, built: closes with B-076's live check
   .ai/35.AD_HOC_TASKS.md
 - B-076 task-compass's ports: OpenCode seen live, and a workspace admin imports the Codex bundle
   .ai/35.AD_HOC_TASKS.md
