@@ -812,6 +812,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T065_MoveInfrastructureItems.md
 - [x] S019.T066 — Ad-hoc 069 is dropped until a mod is wanted in OpenCode
   .ai/tasks/S019.T066_DropOpenCodeModPort.md
+- [x] S019.T067 — Ad-hoc 076 waits only on the Codex bundle's import; its OpenCode check is dropped
+  .ai/tasks/S019.T067_NarrowCompassPorts.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -846,7 +848,7 @@ Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
   .ai/35.AD_HOC_TASKS.md
 - B-058 Unexercised: an `ansible-ops` guest-level change behind a real PVE snapshot (`S016.T011`)
   .ai/35.AD_HOC_TASKS.md
-- B-076 task-compass's ports: OpenCode seen live, and a workspace admin imports the Codex bundle
+- B-076 task-compass's Codex bundle imported by a workspace admin
   .ai/35.AD_HOC_TASKS.md
 - B-082 The session model beside the "Two workflow profiles" plan: reconcile them
   .ai/35.AD_HOC_TASKS.md
