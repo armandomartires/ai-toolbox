@@ -816,6 +816,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T067_NarrowCompassPorts.md
 - [x] S019.T068 — Closed briefs carry agent-watch's Cost and Agents lines, summed over sessions
   .ai/tasks/S019.T068_CostLinesAtClose.md
+- [x] S019.T069 — Current state trimmed to state: no recent changes, no release notes in its cells
+  .ai/tasks/S019.T069_TrimCurrentState.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
