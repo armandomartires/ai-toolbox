@@ -1,6 +1,6 @@
 # ADR-0067 — A forge tracker can be changed back to files: a read-only export, and a switch that names its ADR
 
-**Status**: proposed
+**Status**: accepted (the owner, 2026-12-21, `S019.T070`)
 **Date**: 2026-11-15
 **Task**: `S019.T001`
 **Amends**: ADR-0037 clauses 1 and 5
@@ -41,4 +41,5 @@ ADR-0037 lets a project track its work in files, on GitLab or on GitHub, and `S0
 ## Consequences
 
 - `check-tracker.sh` proves the mapping, the refusals and the read-only calls against a fake forge (`fixtures/forge/fake_forge.py`), 89 cases. No real forge has been read yet: `gh` on the authoring host is not logged in, and `glab` is not installed.
+- **Exercised live on GitLab, 2026-12-12** (`S019.T001`'s Verification): `glab` 1.119 exported the archived `forge-tracker-pilot` project; the run fixed the `auth status` check and a nested fence (`check-tracker.sh` → 94 cases). GitHub is still proven only against the fake forge; its path differs in the CLI calls alone.
 - `project-workflow` is 8.1.0 and `project-migration` is 6.0.1.

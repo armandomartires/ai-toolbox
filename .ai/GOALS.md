@@ -818,6 +818,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T068_CostLinesAtClose.md
 - [x] S019.T069 — Current state trimmed to state: no recent changes, no release notes in its cells
   .ai/tasks/S019.T069_TrimCurrentState.md
+- [x] S019.T070 — ADR-0067 accepted: the way back from a forge tracker to files
+  .ai/tasks/S019.T070_AcceptAdr0067.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
