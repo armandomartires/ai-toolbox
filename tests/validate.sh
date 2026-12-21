@@ -1440,6 +1440,15 @@ if ! HANDOVER_OUT="$(bash skills/project-workflow/scripts/check-handover.sh 2>&1
   printf '%s\n' "$HANDOVER_OUT" | grep -v '^PASS' | sed 's/^/HANDOVER: /'
   fail=1
 fi
+# check-brief-cost.sh proves brief_cost.py and check-artifact.sh's close note
+# (S019.T068, ADR-0078): a session's Cost and Agents lines recorded on a brief
+# and read back by pm_briefs, two sessions summed into one line, the same
+# session replacing its record, refusals, and "no cost recorded" as a note that
+# passes. Hermetic, mktemp files. Unconditional, as above.
+if ! BRIEFCOST_OUT="$(bash skills/project-workflow/scripts/check-brief-cost.sh 2>&1)"; then
+  printf '%s\n' "$BRIEFCOST_OUT" | grep -v '^PASS' | sed 's/^/BRIEF-COST: /'
+  fail=1
+fi
 # check-repo-home.sh proves repo-home.sh (S020.T005, ADR-0074): the home from
 # each URL form, clone, and an audit that lists and moves nothing. Hermetic:
 # fake remote URLs, never fetched. WHAT IT DOES NOT PROVE: this host's layout,

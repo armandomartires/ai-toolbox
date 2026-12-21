@@ -4,7 +4,7 @@ description: "Scaffolds and maintains a project's .ai/ planning layer - a plan/d
 license: MIT
 metadata:
   author: armando.martires
-  version: "13.8.1"
+  version: "13.9.0"
 ---
 
 # project-workflow
@@ -108,7 +108,7 @@ Proved offline by `scripts/check-index.sh` (fixtures `index/`, `index-handwritte
 
 **Files tracker only.** On a forge, `build-dashboard.sh` exits 2 with `not applicable`, `publish-dashboard.sh decision` answers `not applicable`, and `render --check` reports a conf that still declares targets (`references/dashboard.md`, *Files tracker only*).
 
-`scripts/build-dashboard.sh --root .ai --out docs/dashboard.html` renders the layer as one self-contained HTML file: burn-up, burn-down, flow, velocity, estimated cost, cycle time, dependencies, backlog, roadmap and forecast, in the AMcarbon look (light and dark). It detects both corpus layouts. A brief's optional `**Cost**:` and `**Agents**:` lines are written at close from agent-watch's totals: an estimate at list prices, not the bill, and the runs, outcomes, tokens, models and time per agent type (ADR-0070).
+`scripts/build-dashboard.sh --root .ai --out docs/dashboard.html` renders the layer as one self-contained HTML file: burn-up, burn-down, flow, velocity, estimated cost, cycle time, dependencies, backlog, roadmap and forecast, in the AMcarbon look (light and dark). It detects both corpus layouts. A brief's `**Cost**:` and `**Agents**:` lines are written at each session's end on the task wherever agent-watch is loaded: its `cost` tool's answer piped into `scripts/brief_cost.py record <brief>`, which keeps one record per session, takes off what the same session recorded on another brief, and writes the sum (ADR-0078). An estimate at list prices, not the bill, and the runs, outcomes, tokens, models and time per agent type (ADR-0070). Without agent-watch there is no line, never $0, and `check-artifact.sh` notes "no cost recorded" on a completed brief without passing judgement.
 
 `references/dashboard.md` covers what each metric does not prove, and which fields and headings must keep their shape.
 

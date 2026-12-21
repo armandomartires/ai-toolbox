@@ -817,6 +817,20 @@ test('/agent-watch cost prints the cost line and the agents line, ready to paste
   expect(agents).toMatch(/^\*\*Agents\*\*: Explore 3 runs · 1 ok 1 failed 1 running · 3M tok · \$17\.00\+ · m ×1, m1 ×1, opus-5-5 ×1 · \d+s; builder 1 run · 1 running · 0 tok · \$— · m \(req sonnet-5-5\) · \d+s$/)
 })
 
+test('the cost tool answers the same two lines and the session id, for brief_cost.py to record (ADR-0078)', TREE, async ($, on) => {
+  const registered: string[] = []
+  on('tool.register', (_, e) => {
+    registered.push(e.name)
+    return { value: { tool: `mcp__agent-watch__${e.name}` } }
+  })
+  on('session.id', () => ({ value: 'sess-A' }))
+  await priced($, on)
+  expect(registered).toContain('cost')
+  const { text } = (await $.command.run({ command: 'agent-watch', args: 'cost' } as never)) as { text: string }
+  const ran = (await $.tool.call({ tool: 'mcp__agent-watch__cost' } as never)) as { result: string }
+  expect(ran.result).toBe(`${text}\nSession: sess-A`)
+})
+
 test('AGENT TYPES is folded to its toggle; a press lists one line per type, in the row budget', TREE, async ($, on) => {
   await priced($, on)
   for (const surface of SURFACES) {

@@ -1,6 +1,6 @@
 {
   "name": "agent-watch",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "category": "observability",
   "description": "An Agents pane beside the chat, in your Claude Code theme: the Sessions panel (KPI row, status sunburst, selected-element panel, hierarchy table) of this session and its sub-sessions with their background shells and monitors, a progress meter under Compass's board when Compass is loaded, a toast when an agent fails, and a clickable meter above the prompt that follows the task-orchestrator run, or the task list's progress when no run is open.",
   "license": "MIT",
