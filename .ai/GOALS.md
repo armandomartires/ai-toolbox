@@ -820,6 +820,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T069_TrimCurrentState.md
 - [x] S019.T070 — ADR-0067 accepted: the way back from a forge tracker to files
   .ai/tasks/S019.T070_AcceptAdr0067.md
+- [x] S019.T071 — agent-watch prices and names Opus 5.6 and Sonnet 5.6
+  .ai/tasks/S019.T071_AgentWatch56Models.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13

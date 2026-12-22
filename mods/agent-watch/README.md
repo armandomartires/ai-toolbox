@@ -57,7 +57,7 @@ Lines printed within 200 ms reach the mod as one event, and each of its lines is
 
 ## Cost
 
-Since 0.14.0 (`S019.T023`) the pane shows each agent's model (a short name: `opus5.5`, `son5.5`, `haiku5.5`) and **an estimate** of what its turns cost, and the session's total in the COST block, the status line (`2 AGENTS RUNNING · $1.23 EST.`) and the SELECTED panel.
+Since 0.14.0 (`S019.T023`) the pane shows each agent's model (a short name: `opus5.6`, `son5.6`, `haiku5.5`) and **an estimate** of what its turns cost, and the session's total in the COST block, the status line (`2 AGENTS RUNNING · $1.23 EST.`) and the SELECTED panel.
 
 - **What the figure is.** Each turn's token counts (input, output, cache reads, cache writes split into 5-minute and 1-hour as the engine reports them) multiplied by Anthropic's **list prices** for the model that answered, from a dated table in the mod (`hooks/price.ts`, `PRICES_AS_OF`, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing)). Each turn is priced at its own model, and a session adds up its agents' and its own main loop's turns. TOKENS still counts the subagents only.
 - **What it is not.** It is not the bill. On a Claude subscription, usage inside the plan has no per-token bill at all, so the figure only says what the same work would cost at API list prices. Real billed totals come from the Claude Console's Usage and Cost Analytics API (organization-wide, 4-24 hours late, not split by agent), which the mod does not read.
@@ -71,7 +71,9 @@ Since 0.14.0 (`S019.T023`) the pane shows each agent's model (a short name: `opu
 
 ## Not yet verified
 
-Version 0.17.0 (`S019.T068`, `ADR-0078`): the `cost` tool. Tested in the mod test kit: it is registered, and its answer is `/agent-watch cost`'s text with `Session: <id>` after it. Not yet called live by an agent.
+Version 0.17.1 (`S019.T071`): Opus 5.6 and Sonnet 5.6 are priced and named (`opus5.6`, `son5.6`), and a bare `opus` or `sonnet` means them. Until then their turns read `—` and the COST total carried a `+`. Tested in the mod test kit; not yet seen live.
+
+Version 0.17.0 (`S019.T068`, `ADR-0078`): the `cost` tool. Tested in the mod test kit: it is registered, and its answer is `/agent-watch cost`'s text with `Session: <id>` after it. Called live by an agent on 2026-12-22: it answers, but a turn is counted when it completes, so a call in a session's first turn reads `$0.00 est. · 0 tok`, and any call leaves out the turn it is made in.
 
 Version 0.16.0 (`S019.T054`, `ADR-0076`): the sessions a session started, in its totals, table and sunburst (above). Tested in the mod test kit with the owner's tree of 2026-12-16 (seven sessions, four levels): the top pane's cost, tokens and agents equal the sum of all seven, the middle session's the sum of its four, a leaf's its own. A session that started one before this version keeps its rows without the app's id until it reloads the mod (a reload writes them again); until then it is drawn by name with no figures. Run read-only over that tree's kept rows on this host, all seven panes equal an independent sum. Seen live in the desktop app by the owner on 2026-12-16: a session's pane showing its real sub-sessions.
 

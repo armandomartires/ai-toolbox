@@ -28,6 +28,9 @@ test('costOf prices each part of a split at its rate: input, output, cache reads
   near(costOf('claude-haiku-5-5', one({ input: M, output: M, cacheRead: M })), 0.1 + 0.5 + 0.01)
   near(costOf('claude-fable-5-2', one({ input: M, output: M, cacheRead: M })), 8 + 40 + 0.2)
   near(costOf('claude-opus-5', one({ input: M, output: M, cacheRead: M })), 5 + 25 + 0.5)
+  // The 5.6 models, every rate: input, output, read, a 5m write and a 1h write.
+  near(costOf('claude-opus-5-6', one({ input: M, output: M, cacheRead: M, cacheWrite: 2 * M, cacheWrite1h: M })), 4 + 20 + 0.2 + 5 + 8)
+  near(costOf('claude-sonnet-5-6', one({ input: M, output: M, cacheRead: M, cacheWrite: 2 * M, cacheWrite1h: M })), 2 + 10 + 0.1 + 2.5 + 4)
   near(costOf('claude-sonnet-5', one({ input: M, output: M, cacheRead: M })), 2 + 10 + 0.2)
   // Nothing spent costs nothing on a known model.
   expect(costOf('claude-opus-5-5', NO_USAGE)).toBe(0)
@@ -47,8 +50,9 @@ test('Haiku 5.5 goes at its ≤ 100K-prompt row; its long-prompt row is in the t
 
 test('the normaliser reads full ids, aliases, dates, provider prefixes and context tags', () => {
   expect(normalizeModel('claude-opus-5-5')).toBe('claude-opus-5-5')
-  expect(normalizeModel('opus')).toBe('claude-opus-5-5')
-  expect(normalizeModel('Sonnet')).toBe('claude-sonnet-5-5')
+  expect(normalizeModel('claude-opus-5-6')).toBe('claude-opus-5-6')
+  expect(normalizeModel('opus')).toBe('claude-opus-5-6')
+  expect(normalizeModel('Sonnet')).toBe('claude-sonnet-5-6')
   expect(normalizeModel('haiku')).toBe('claude-haiku-5-5')
   expect(normalizeModel('fable')).toBe('claude-fable-5-2')
   expect(normalizeModel('claude-opus-5-5[1m]')).toBe('claude-opus-5-5')
@@ -66,6 +70,8 @@ test('the normaliser reads full ids, aliases, dates, provider prefixes and conte
 })
 
 test('a short model name for the narrow column', () => {
+  expect(shortModel('claude-opus-5-6')).toBe('opus5.6')
+  expect(shortModel('claude-sonnet-5-6')).toBe('son5.6')
   expect(shortModel('claude-opus-5-5')).toBe('opus5.5')
   expect(shortModel('claude-sonnet-5-5')).toBe('son5.5')
   expect(shortModel('haiku')).toBe('haiku5.5')

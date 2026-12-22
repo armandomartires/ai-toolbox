@@ -34,14 +34,14 @@ test('tokens with no model record (an agent counted before 0.14.0, or from the l
 
 test('the agents line: each type by cost, its runs, outcomes, tokens, cost, model mix and summed duration', () => {
   const rows = [
-    row('w1', 'completed', { type: 'task-orchestrator:reviewer', tokens: 1_000_000, usd: 2, model: 'claude-sonnet-5-5', endedAt: 120_000 }),
-    row('w2', 'completed', { type: 'task-orchestrator:reviewer', tokens: 230_000, usd: 0.4, model: 'claude-sonnet-5-5', endedAt: 106_000 }),
-    row('w3', 'completed', { type: 'task-orchestrator:investigator', tokens: 243_000, usd: 0.49, model: 'claude-sonnet-5-5', endedAt: 130_000 }),
+    row('w1', 'completed', { type: 'task-orchestrator:reviewer', tokens: 1_000_000, usd: 2, model: 'claude-sonnet-5-6', endedAt: 120_000 }),
+    row('w2', 'completed', { type: 'task-orchestrator:reviewer', tokens: 230_000, usd: 0.4, model: 'claude-sonnet-5-6', endedAt: 106_000 }),
+    row('w3', 'completed', { type: 'task-orchestrator:investigator', tokens: 243_000, usd: 0.49, model: 'claude-sonnet-5-6', endedAt: 130_000 }),
     row('e1', 'failed', { tokens: 1_200, model: 'm1', unpricedTurns: 1, endedAt: 5_000 }),
   ]
   const ledger = [task('T1', 'reviewer', 'completed', 'w1'), task('T2', 'reviewer', 'partial', 'w2'), task('T3', 'investigator', 'completed', 'w3')]
   expect(agentsLine(rows, ledger, 999_999)).toBe(
-    '**Agents**: reviewer 2 runs · 1 ok 1 partial · 1.2M tok · $2.40 · sonnet-5-5 · 3m46s; investigator 1 run · 1 ok · 243k tok · $0.49 · sonnet-5-5 · 2m10s; Explore 1 run · 1 failed · 1.2k tok · $— · m1 · 5s',
+    '**Agents**: reviewer 2 runs · 1 ok 1 partial · 1.2M tok · $2.40 · sonnet-5-6 · 3m46s; investigator 1 run · 1 ok · 243k tok · $0.49 · sonnet-5-6 · 2m10s; Explore 1 run · 1 failed · 1.2k tok · $— · m1 · 5s',
   )
   expect(agentsLine([], [], 0)).toBe('**Agents**: none')
 })
@@ -69,9 +69,9 @@ test('model mix: one model bare, several with counts, the requested model when i
   expect(modelMix({ models: { 'sonnet-5-5': 2 }, requested: [] })).toBe('sonnet-5-5')
   expect(modelMix({ models: { 'sonnet-5-5': 2, 'opus-5-5': 1 }, requested: [] })).toBe('sonnet-5-5 ×2, opus-5-5 ×1')
   expect(modelMix({ models: {}, requested: [] })).toBe('—')
-  const rows = [row('b1', 'completed', { type: 'x', model: 'claude-sonnet-5-5' }), row('b2', 'completed', { type: 'x', model: 'claude-opus-5-5' })]
+  const rows = [row('b1', 'completed', { type: 'x', model: 'claude-sonnet-5-6' }), row('b2', 'completed', { type: 'x', model: 'claude-opus-5-6' })]
   const [one] = typeStats(rows, [task('T1', 'builder', 'completed', 'b1', 'opus'), task('T2', 'builder', 'completed', 'b2', 'opus')], 0)
-  expect(modelMix(one!)).toBe('opus-5-5 ×1, sonnet-5-5 ×1 (req opus-5-5)')
+  expect(modelMix(one!)).toBe('opus-5-6 ×1, sonnet-5-6 ×1 (req opus-5-6)')
 })
 
 test('a type cost: priced, part unpriced with +, none priced $—; durations', () => {

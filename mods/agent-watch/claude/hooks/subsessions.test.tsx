@@ -122,8 +122,8 @@ test('the chart draws every sub-session inside its parent: the Svg names each on
   await terminal.unmount()
 })
 
-test('the version line says 0.17.0', () => {
-  expect(VERSION).toBe('0.17.0')
+test('the version line says 0.17.1', () => {
+  expect(VERSION).toBe('0.17.1')
 })
 
 // ---- the band ---------------------------------------------------------------------------
