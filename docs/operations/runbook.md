@@ -197,7 +197,7 @@ A project scaffolded by `project-workflow` chooses where its secrets live
 1. **Declare:** `vault_secrets.py init --backend local|vault|gitlab|github --project <name>`.
    - Add `--gitlab-project group/name` or `--github-repo owner/name` for those backends.
    - Commit `secrets.conf`, `.gitignore`, `.env.example` and, for `vault`, `secrets.map`.
-2. **Vault only: provision (a Vault admin).**
+2. **Vault only: provision (a Vault admin). Experimental:** never run against a real Vault (`S019.T072`, ADR-0039); a new project prefers `init --role` (ADR-0057).
    - Run `vault_secrets.py provision --dry-run` first, to see what will be created.
    - Then run `provision` itself, with the admin's LDAP login or `VAULT_TOKEN` holding `secrets-provisioner` (`vault-layout.md`, *A project's own mount*).
    - A second run must print only `unchanged:` lines.
@@ -823,7 +823,7 @@ the next reader knows the file's state.
 
 ## Adopting the session model
 
-The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.13
+The session operating model (`ADR-0073`) ships in `ai-toolbox-skills` 0.2.14
 (project-workflow 13.9.0, after the llm-lab-console pilot, `S019.T038`, and its
 second pass, `S019.T050`). A release changes no project (`ADR-0075` clause 4):
 each project adopts it in **its own session, in its own repository, as one

@@ -822,6 +822,8 @@ Dates: 2026-11-15 →
   .ai/tasks/S019.T070_AcceptAdr0067.md
 - [x] S019.T071 — agent-watch prices and names Opus 5.6 and Sonnet 5.6
   .ai/tasks/S019.T071_AgentWatch56Models.md
+- [x] S019.T072 — Vault `provision` retired as experimental; ad-hoc 057 narrowed to the GitLab and GitHub `put`
+  .ai/tasks/S019.T072_RetireProvisionLiveClaim.md
 
 ## S020 — Session operating model
 Goal: One session operating model in every project (ADR-0073); approved 2026-12-13
@@ -852,7 +854,7 @@ Goal: One session operating model in every project (ADR-0073); approved 2026-12-
 
 ## Backlog — open items
 Goal: Waiting on the human or on a real run; see .ai/35.AD_HOC_TASKS.md
-- B-057 Unexercised: secrets `provision`, and `put` to GitLab and GitHub (`S016.T051`, `S016.T052`)
+- B-057 Unexercised: secrets `put` to GitLab and GitHub (`S016.T052`)
   .ai/35.AD_HOC_TASKS.md
 - B-058 Unexercised: an `ansible-ops` guest-level change behind a real PVE snapshot (`S016.T011`)
   .ai/35.AD_HOC_TASKS.md
