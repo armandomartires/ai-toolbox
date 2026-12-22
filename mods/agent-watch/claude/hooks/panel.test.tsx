@@ -814,7 +814,7 @@ test('/agent-watch cost prints the cost line and the agents line, ready to paste
   expect(rest).toEqual([])
   // Scan docs' $17 and the main loop's $0.40, all on Opus 5.5; review:tests' 1.2k tokens on m1 are unpriced.
   expect(cost).toMatch(/^\*\*Cost\*\*: \$17\.40 est\. · 3\.1M tok · opus-5-5 \$17\.40 · 1\.2k tok unpriced · list prices \d{4}-\d{2}-\d{2}$/)
-  expect(agents).toMatch(/^\*\*Agents\*\*: Explore 3 runs · 1 ok 1 failed 1 running · 3M tok · \$17\.00\+ · m ×1, m1 ×1, opus-5-5 ×1 · \d+s; builder 1 run · 1 running · 0 tok · \$— · m \(req sonnet-5-5\) · \d+s$/)
+  expect(agents).toMatch(/^\*\*Agents\*\*: Explore 3 runs · 1 ok 1 failed 1 running · 3M tok · \$17\.00\+ · m ×1, m1 ×1, opus-5-5 ×1 · \d+s; builder 1 run · 1 running · 0 tok · \$— · m \(req sonnet-5-6\) · \d+s$/)
 })
 
 test('the cost tool answers the same two lines and the session id, for brief_cost.py to record (ADR-0078)', TREE, async ($, on) => {

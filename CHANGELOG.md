@@ -1,5 +1,8 @@
 # Changelog
 
+## agent-watch 0.17.1
+- Opus 5.6 and Sonnet 5.6 are priced (list prices of 2026-12-22, the same as the 5.5 models') and named `opus5.6` and `son5.6`; a bare `opus` or `sonnet` now means them (`S019.T071`). Until then their turns read `—` and the totals over them carried a `+`.
+
 ## project-workflow 13.9.0 (ai-toolbox-skills 0.2.13), agent-watch 0.17.0
 - Closing a task records what it cost (`S019.T068`, `ADR-0078`). agent-watch registers a `cost` tool that answers `/agent-watch cost`'s two lines and the session's id, so the agent gets them itself. At each session's end on a task, `scripts/brief_cost.py record <brief>` writes them on the brief, summed over sessions: one `<!-- cost session … -->` record each, the same session replaced and never added twice, and the session's share on another brief taken off. The lines' shape is ADR-0070's, unchanged.
 - `check-artifact.sh` notes a completed brief without the lines (`no cost recorded`) and passes: a session without agent-watch is legitimate, and its cost stays unknown, never $0.

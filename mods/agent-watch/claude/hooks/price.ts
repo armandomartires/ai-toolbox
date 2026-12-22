@@ -11,7 +11,7 @@
 // any parenthetical link dropped.
 
 /** The day the prices below were read from PRICE_SOURCE. */
-export const PRICES_AS_OF = '2026-12-11'
+export const PRICES_AS_OF = '2026-12-22'
 /** Where the prices come from: the model pricing table. */
 export const PRICE_SOURCE = 'https://platform.claude.com/docs/en/about-claude/pricing.md'
 
@@ -25,6 +25,7 @@ export const PRICES: readonly Price[] = [
   { id: 'claude-mythos-5-1', page: 'Claude Mythos 5.1', input: 10, write5m: 12.5, write1h: 20, read: 0.25, output: 50 },
   { id: 'claude-fable-5', page: 'Claude Fable 5', input: 10, write5m: 12.5, write1h: 20, read: 1, output: 50 },
   { id: 'claude-mythos-5', page: 'Claude Mythos 5', input: 10, write5m: 12.5, write1h: 20, read: 1, output: 50 },
+  { id: 'claude-opus-5-6', page: 'Claude Opus 5.6', input: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
   { id: 'claude-opus-5-5', page: 'Claude Opus 5.5', input: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
   { id: 'claude-opus-5', page: 'Claude Opus 5', input: 5, write5m: 6.25, write1h: 10, read: 0.5, output: 25 },
   { id: 'claude-opus-4-8', page: 'Claude Opus 4.8', input: 5, write5m: 6.25, write1h: 10, read: 0.5, output: 25 },
@@ -33,6 +34,7 @@ export const PRICES: readonly Price[] = [
   { id: 'claude-opus-4-5', page: 'Claude Opus 4.5', input: 5, write5m: 6.25, write1h: 10, read: 0.5, output: 25 },
   { id: 'claude-opus-4-1', page: 'Claude Opus 4.1', input: 15, write5m: 18.75, write1h: 30, read: 1.5, output: 75 },
   { id: 'claude-opus-4', page: 'Claude Opus 4', input: 15, write5m: 18.75, write1h: 30, read: 1.5, output: 75 },
+  { id: 'claude-sonnet-5-6', page: 'Claude Sonnet 5.6', input: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
   { id: 'claude-sonnet-5-5', page: 'Claude Sonnet 5.5', input: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
   { id: 'claude-sonnet-5', page: 'Claude Sonnet 5', input: 2, write5m: 2.5, write1h: 4, read: 0.2, output: 10 },
   { id: 'claude-sonnet-4-6', page: 'Claude Sonnet 4.6', input: 3, write5m: 3.75, write1h: 6, read: 0.3, output: 15 },
@@ -45,8 +47,8 @@ export const PRICES: readonly Price[] = [
 
 /** A bare family name resolves to its newest model in PRICES. */
 const ALIASES: ReadonlyMap<string, string> = new Map(Object.entries({
-  opus: 'claude-opus-5-5',
-  sonnet: 'claude-sonnet-5-5',
+  opus: 'claude-opus-5-6',
+  sonnet: 'claude-sonnet-5-6',
   haiku: 'claude-haiku-5-5',
   fable: 'claude-fable-5-2',
   mythos: 'claude-mythos-5-2',
