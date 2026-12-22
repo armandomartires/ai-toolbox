@@ -4,7 +4,7 @@ description: "Retrofit an existing repository into project-workflow's one planni
 license: MIT
 metadata:
   author: armando.martires
-  version: 6.5.2
+  version: 6.5.3
 ---
 
 # Project migration to the one planning convention
@@ -105,7 +105,7 @@ This phase uses the `vault-secrets` skill's `scripts/vault_secrets.py`. Each ste
    - It writes `secrets.conf` and the `.env` ignores, and creates `.env.example`; for `vault` it also creates `secrets.map`.
    - It never overwrites a file.
 2. **Name the variables:** list every variable from the inventory in `.env.example`. For `vault`, also map each one in `secrets.map`.
-   - A Vault admin runs `provision` to create the project's mount; it is never the agent's step.
+   - A Vault admin runs `provision` to create the project's mount; it is never the agent's step. `provision` is experimental, never run against a real Vault (vault-secrets, `S019.T072`).
 3. **Move the values:** `vault_secrets.py import --from <old env file> --dry-run` lists which names would move and which are skipped. An agent may run it.
    - The real `import` writes values, so the human runs it.
    - A value that lives only in a shell profile or a CI settings page is written with `put VAR`, by the human.

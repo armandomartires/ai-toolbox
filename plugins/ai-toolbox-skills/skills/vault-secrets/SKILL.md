@@ -5,7 +5,7 @@ license: MIT
 disable-model-invocation: true
 metadata:
   author: armando.martires
-  version: "2.6.1"
+  version: "2.6.2"
 ---
 
 # vault-secrets
@@ -126,7 +126,7 @@ Run from the repository root, which holds `secrets.conf` and `secrets.map`; or p
 | `import --from FILE [VAR…]` | Moves values from an existing env file, such as a migrated repository's old `.env`, into the declared backend. It writes the named variables, or every one the file sets. A variable missing from `.env.example`, empty in the file, or (for `vault`) unmapped is skipped by name. A comment after a value is dropped; a line that is not `UPPER_CASE=value`, or a multi-line quoted value, is skipped by line number and never echoed. Naming one that cannot be imported writes nothing. Values go straight from the file to the store, nothing is printed, and the source file is left in place. It writes values, so it is the human's step; `--dry-run` contacts nothing and lists names only, so an agent may run it. |
 | `logout` | Aligned: revoke the daily session and its descendants, then clear its keychain item. Legacy: revoke the stored token and remove its file; if Vault cannot be reached the file is still removed, and the exit status is 1 because the token was not revoked. |
 | `issue --agent NAME --token-fd FD` | Issue `NAME-agent` only for this repository's `vault_role`; hand off through a pipe/socket, never stdout/file. Windows also accepts `--token-handle HANDLE`. The future launcher owns revocation after successful handoff. |
-| `provision [--dry-run]` | **Superseded for aligned development projects; retained for legacy Vault projects, a human admin step.** Creates the project's own KV v2 mount `<project>/`, the policies `<project>-read`, `-write` and `-app`, and the AppRole `<project>`. It takes the admin token from `VAULT_TOKEN`, a fresh LDAP login or a prompt, holds it in memory, and refuses a root token or an AppRole identity. It reads everything first and refuses, before any write, anything that exists in another shape. It never deletes, never edits another policy, and never enables an auth method. `--dry-run` contacts nothing and prints the plan, so an agent may run it. |
+| `provision [--dry-run]` | **Superseded for aligned development projects; retained for legacy Vault projects, a human admin step. Experimental: never run against a real Vault, only against stubs; retired under ADR-0039 (`S019.T072`).** Creates the project's own KV v2 mount `<project>/`, the policies `<project>-read`, `-write` and `-app`, and the AppRole `<project>`. It takes the admin token from `VAULT_TOKEN`, a fresh LDAP login or a prompt, holds it in memory, and refuses a root token or an AppRole identity. It reads everything first and refuses, before any write, anything that exists in another shape. It never deletes, never edits another policy, and never enables an auth method. `--dry-run` contacts nothing and prints the plan, so an agent may run it. |
 
 Exit status: 0 ok, 1 failure, 2 usage, 3 not logged in or token rejected.
 

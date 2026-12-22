@@ -155,6 +155,11 @@ path "kv/metadata/ai-toolbox/*" { capabilities = ["read", "list"] }
 
 ## A project's own mount (ADR-0034)
 
+**Experimental.** `provision` has run only against stubs. Its one live attempt
+(2026-12-22) stopped at its first read, a 403, for want of `secrets-provisioner`,
+and it was retired under ADR-0039 rather than granted (`S019.T072`). What follows
+is what it is built to do, not what has been seen.
+
 A project whose `secrets.conf` says `backend = vault` gets these from
 `vault_secrets.py provision`, which a Vault admin runs:
 
